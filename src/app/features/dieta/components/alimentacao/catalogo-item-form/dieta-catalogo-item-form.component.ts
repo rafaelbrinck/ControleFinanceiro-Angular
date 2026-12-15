@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AlertaService } from '@app/core/services/alerta.service';
 import { CatalogoAlimento, CatalogoEntrada, CategoriaCatalogo } from '@app/shared/models/dieta';
 import { DietaCatalogoService } from '../../../services/dieta-catalogo.service';
+import { PreenchimentoCatalogo } from '../../../utils/dieta-codigo-barras';
 import { avisarSucesso } from '../../../utils/dieta-feedback';
 import {
   CATALOGO_NOME_MAX,
@@ -40,6 +41,8 @@ export class DietaCatalogoItemFormComponent implements OnInit {
   readonly item = input<CatalogoAlimento | null>(null);
   /** Nome digitado na busca, para já vir preenchido. */
   readonly nomeInicial = input('');
+  /** Dados vindos da leitura do código de barras (novo item). */
+  readonly preenchimento = input<PreenchimentoCatalogo | null>(null);
   readonly salvo = output<CatalogoAlimento>();
   readonly excluido = output<void>();
   readonly cancelado = output<void>();
@@ -101,6 +104,18 @@ export class DietaCatalogoItemFormComponent implements OnInit {
     const i = this.item();
     if (!i) {
       this.nome.set(this.nomeInicial().trim());
+      const p = this.preenchimento();
+      if (p) {
+        if (p.nome) this.nome.set(p.nome);
+        this.categoria.set('industrializados');
+        this.unidade.set(p.unidade);
+        this.kcal.set(txt(p.kcal100));
+        this.proteinas.set(txt(p.proteinas100));
+        this.carboidratos.set(txt(p.carboidratos100));
+        this.gorduras.set(txt(p.gorduras100));
+        this.porcaoNome.set(p.porcaoNome ?? '');
+        this.porcaoQtd.set(txt(p.porcaoQuantidade));
+      }
       return;
     }
     this.nome.set(i.nome);
@@ -129,7 +144,9 @@ export class DietaCatalogoItemFormComponent implements OnInit {
         this.duplicado.set(existente);
         return;
       }
-      const res = atual ? await this.catalogo.atualizar(atual.id, e.valor) : await this.catalogo.criar(e.valor);
+      const res = atual
+        ? await this.catalogo.atualizar(atual.id, e.valor)
+        : await this.catalogo.criar(e.valor, this.preenchimento()?.codigoBarras ?? null);
       if (!res.ok) {
         this.erro.set(res.erro);
         return;

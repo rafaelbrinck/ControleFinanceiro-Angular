@@ -28,9 +28,11 @@ import { chaveDiaLocal } from '../../../utils/dieta-datas';
 import { avisarSucesso } from '../../../utils/dieta-feedback';
 import { deDatetimeLocal, paraDatetimeLocal } from '../../../utils/dieta-validacoes';
 import { DietaCatalogoItemFormComponent } from '../catalogo-item-form/dieta-catalogo-item-form.component';
+import { DietaLeitorCodigoComponent } from '../leitor-codigo/dieta-leitor-codigo.component';
+import { PreenchimentoCatalogo, preenchimentoVazio } from '../../../utils/dieta-codigo-barras';
 
 /** busca → (catálogo | manual | cadastro no catálogo). */
-type Etapa = 'busca' | 'catalogo' | 'manual' | 'cadastro';
+type Etapa = 'busca' | 'catalogo' | 'manual' | 'cadastro' | 'leitor';
 
 const fmtNum = (n: number | null) => (n === null || n === undefined ? '' : String(n).replace('.', ','));
 const ATRASO_BUSCA_MS = 300;
@@ -40,7 +42,7 @@ const MULTIPLOS_PORCAO = [0.5, 1, 2, 3];
 @Component({
   selector: 'app-dieta-alimento-form',
   standalone: true,
-  imports: [FormsModule, DietaCatalogoItemFormComponent],
+  imports: [FormsModule, DietaCatalogoItemFormComponent, DietaLeitorCodigoComponent],
   templateUrl: './dieta-alimento-form.component.html',
   styleUrl: './dieta-alimento-form.component.scss',
 })
@@ -81,6 +83,9 @@ export class DietaAlimentoFormComponent implements OnInit {
   protected readonly qtdTexto = signal('');
   protected readonly porcoes = signal<number | null>(null);
   protected readonly itemEmEdicao = signal<CatalogoAlimento | null>(null);
+  protected readonly preenchimento = signal<PreenchimentoCatalogo | null>(null);
+  protected readonly buscandoCodigo = signal(false);
+  protected readonly erroCodigo = signal<string | null>(null);
 
   // Manual
   protected readonly nome = signal('');
@@ -254,7 +259,37 @@ export class DietaAlimentoFormComponent implements OnInit {
     this.etapa.set('manual');
   }
 
-  protected irParaCadastro(item: CatalogoAlimento | null = null): void {
+  protected abrirLeitor(): void {
+    this.erroCodigo.set(null);
+    this.etapa.set('leitor');
+  }
+
+  /** Código lido: catálogo de vocês → Open Food Facts → cadastro com o código. */
+  protected async aoLerCodigo(codigo: string): Promise<void> {
+    this.etapa.set('busca');
+    this.buscandoCodigo.set(true);
+    try {
+      const r = await this.catalogo.buscarPorCodigo(codigo);
+      switch (r.tipo) {
+        case 'catalogo':
+          this.escolherItem(r.item);
+          break;
+        case 'externo':
+          this.irParaCadastro(null, r.preenchimento);
+          break;
+        case 'nao_encontrado':
+          this.irParaCadastro(null, preenchimentoVazio(codigo));
+          break;
+        default:
+          this.erroCodigo.set(r.erro);
+      }
+    } finally {
+      this.buscandoCodigo.set(false);
+    }
+  }
+
+  protected irParaCadastro(item: CatalogoAlimento | null = null, preenchimento: PreenchimentoCatalogo | null = null): void {
+    this.preenchimento.set(item ? null : preenchimento);
     this.itemEmEdicao.set(item);
     this.etapa.set('cadastro');
   }

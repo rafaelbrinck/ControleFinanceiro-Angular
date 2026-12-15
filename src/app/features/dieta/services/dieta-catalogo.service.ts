@@ -7,6 +7,12 @@ import {
   ordenarResultados,
   validarCatalogoEntrada,
 } from '../utils/dieta-catalogo';
+import {
+  PreenchimentoCatalogo,
+  codigoBarrasValido,
+  converterOpenFoodFacts,
+  normalizarCodigoBarras,
+} from '../utils/dieta-codigo-barras';
 import { DietaConquistasService } from './dieta-conquistas.service';
 import { DietaGamificacaoService } from './dieta-gamificacao.service';
 import { obterIdUsuarioAutenticado } from './dieta-recurso';
@@ -16,6 +22,16 @@ const COLUNAS =
 const LIMITE_BUSCA = 20;
 const MSG_SESSAO = 'Sua sessão expirou. Entre novamente para continuar.';
 const MSG_SEM_CATALOGO = 'O catálogo ainda não foi ativado no banco (falta rodar o SQL da etapa 09).';
+const MSG_SEM_CODIGO = 'O código de barras ainda não foi ativado no banco. Rode o arquivo database/dieta/15-codigo-barras.sql no Supabase.';
+const OPEN_FOOD_FACTS = 'https://world.openfoodfacts.org/api/v2/product/';
+const CAMPOS_OFF =
+  'product_name,product_name_pt,generic_name,generic_name_pt,brands,quantity,serving_size,serving_quantity,nutriments';
+
+export type ResultadoCodigo =
+  | { tipo: 'catalogo'; item: CatalogoAlimento }
+  | { tipo: 'externo'; preenchimento: PreenchimentoCatalogo }
+  | { tipo: 'nao_encontrado' }
+  | { tipo: 'erro'; erro: string };
 
 export type ResultadoCatalogo =
   | { ok: true; item: CatalogoAlimento; conquistas?: ConquistaNova[] }
@@ -48,6 +64,45 @@ export class DietaCatalogoService {
     return normalizarLinha(data as CatalogoAlimento);
   }
 
+  /**
+   * Procura o código no catálogo de vocês e, se não houver, no Open Food Facts
+   * (base pública). Só o número do código é enviado para fora.
+   */
+  async buscarPorCodigo(texto: string): Promise<ResultadoCodigo> {
+    const codigo = normalizarCodigoBarras(texto);
+    if (!codigoBarrasValido(codigo)) return { tipo: 'erro', erro: 'Código de barras inválido. Confira os números.' };
+
+    const { data, error } = await supabase
+      .from('dieta_catalogo_alimentos')
+      .select(COLUNAS)
+      .eq('codigo_barras', codigo)
+      .limit(1);
+    if (error) {
+      console.error('Catálogo (código de barras):', error.message);
+      if (/codigo_barras|42703|PGRST204/.test(error.message)) return { tipo: 'erro', erro: MSG_SEM_CODIGO };
+      return { tipo: 'erro', erro: this.traduzir(error.message, 'Não foi possível buscar no catálogo.') };
+    }
+    if (data?.length) return { tipo: 'catalogo', item: normalizarLinha(data[0] as CatalogoAlimento) };
+
+    const controle = new AbortController();
+    const limite = setTimeout(() => controle.abort(), 10000);
+    try {
+      const resp = await fetch(`${OPEN_FOOD_FACTS}${codigo}.json?fields=${CAMPOS_OFF}`, { signal: controle.signal });
+      if (resp.status === 404) return { tipo: 'nao_encontrado' };
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const json = (await resp.json()) as { status?: number; product?: unknown };
+      if (json.status !== 1 || !json.product) return { tipo: 'nao_encontrado' };
+      const p = converterOpenFoodFacts(codigo, json.product);
+      return p ? { tipo: 'externo', preenchimento: p } : { tipo: 'nao_encontrado' };
+    } catch (e) {
+      console.error('Open Food Facts:', e);
+      // Sem resposta da base externa: segue para o cadastro manual com o código.
+      return { tipo: 'nao_encontrado' };
+    } finally {
+      clearTimeout(limite);
+    }
+  }
+
   /** Itens com o mesmo nome normalizado (para avisar antes de cadastrar). */
   async existeNome(nome: string, ignorarId?: string): Promise<CatalogoAlimento | null> {
     const t = normalizarNomeAlimento(nome);
@@ -67,7 +122,7 @@ export class DietaCatalogoService {
     this.idUsuario = await obterIdUsuarioAutenticado();
   }
 
-  async criar(e: CatalogoEntrada): Promise<ResultadoCatalogo> {
+  async criar(e: CatalogoEntrada, codigoBarras: string | null = null): Promise<ResultadoCatalogo> {
     const invalido = validarCatalogoEntrada(e);
     if (invalido) return { ok: false, erro: invalido };
     const idUsuario = await obterIdUsuarioAutenticado();
@@ -77,7 +132,13 @@ export class DietaCatalogoService {
     // origem e criado_por também são forçados pelo banco (gatilho + RLS).
     const { data, error } = await supabase
       .from('dieta_catalogo_alimentos')
-      .insert({ ...this.colunas(e), origem: 'comunidade', criado_por: idUsuario })
+      .insert({
+        ...this.colunas(e),
+        origem: 'comunidade',
+        criado_por: idUsuario,
+        // A coluna só existe após o SQL 15: enviada apenas quando há código.
+        ...(codigoBarras ? { codigo_barras: normalizarCodigoBarras(codigoBarras) } : {}),
+      })
       .select(COLUNAS)
       .single();
     if (error) return { ok: false, erro: this.traduzir(error.message, 'Não foi possível cadastrar o alimento.') };
@@ -137,6 +198,8 @@ export class DietaCatalogoService {
 
   private traduzir(detalhe: string, padrao: string): string {
     console.error('Catálogo de alimentos:', detalhe);
+    if (/dieta_catalogo_codigo_barras_unico/.test(detalhe)) return 'Esse código de barras já está cadastrado no catálogo.';
+    if (/codigo_barras/.test(detalhe)) return MSG_SEM_CODIGO;
     if (/LIMITE_CATALOGO/.test(detalhe)) return 'Você atingiu o limite de 30 alimentos cadastrados por dia. Tente amanhã.';
     if (/duplicate key|dieta_catalogo_nome_unico|23505/.test(detalhe)) {
       return 'Já existe um alimento com esse nome no catálogo. Use o existente ou escolha outro nome.';

@@ -2,10 +2,13 @@
   <app-dieta-catalogo-item-form
     [item]="itemEmEdicao()"
     [nomeInicial]="termo()"
+    [preenchimento]="preenchimento()"
     (salvo)="aoSalvarItem($event)"
     (excluido)="aoExcluirItem()"
     (cancelado)="cancelarCadastro()"
   />
+} @else if (etapa() === 'leitor') {
+  <app-dieta-leitor-codigo (lido)="aoLerCodigo($event)" (cancelado)="voltarParaBusca()" />
 } @else {
   <form (ngSubmit)="salvar()" novalidate autocomplete="off">
     <!-- Refeição -->
@@ -30,12 +33,28 @@
       @switch (etapa()) {
         <!-- ─── 1. Busca ─────────────────────────────────── -->
         @case ('busca') {
-          <div class="busca mb-2">
-            <i class="bi bi-search busca-icone" aria-hidden="true"></i>
-            <input id="dietaAlimBusca" name="busca" type="search" class="form-control rounded-4 busca-input"
-                   placeholder="Buscar alimento (ex.: arroz, banana)" aria-label="Buscar alimento"
-                   [ngModel]="termo()" (ngModelChange)="termo.set($event)" />
+          <div class="d-flex gap-2 mb-2">
+            <div class="busca flex-grow-1">
+              <i class="bi bi-search busca-icone" aria-hidden="true"></i>
+              <input id="dietaAlimBusca" name="busca" type="search" class="form-control rounded-4 busca-input"
+                     placeholder="Buscar alimento (ex.: arroz, banana)" aria-label="Buscar alimento"
+                     [ngModel]="termo()" (ngModelChange)="termo.set($event)" />
+            </div>
+            <button type="button" class="btn btn-light rounded-4 px-3 btn-codigo" title="Ler código de barras"
+                    aria-label="Ler código de barras" [disabled]="buscandoCodigo()" (click)="abrirLeitor()">
+              @if (buscandoCodigo()) {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-upc-scan" aria-hidden="true"></i>
+              }
+            </button>
           </div>
+          @if (buscandoCodigo()) {
+            <p class="small text-muted px-1" aria-live="polite">Procurando o produto…</p>
+          }
+          @if (erroCodigo(); as m) {
+            <p class="small text-danger px-1" role="alert">{{ m }}</p>
+          }
 
           @if (recentes().length) {
             <p class="lista-titulo">{{ termo().trim() ? 'Você já registrou' : 'Seus frequentes' }}</p>

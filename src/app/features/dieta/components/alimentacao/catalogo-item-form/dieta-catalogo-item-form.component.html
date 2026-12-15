@@ -4,6 +4,20 @@
   </button>
 
   <h3 class="h6 fw-bold text-dark mb-1">{{ edicao() ? 'Editar alimento do catálogo' : 'Novo alimento no catálogo' }}</h3>
+  @if (preenchimento(); as p) {
+    <div class="aviso small p-2 px-3 mb-2 d-flex gap-2">
+      <i class="bi bi-upc-scan mt-1" aria-hidden="true"></i>
+      <span>
+        Código {{ p.codigoBarras }}.
+        @if (p.externo) {
+          Dados do <strong>Open Food Facts</strong> (base colaborativa): confira com o rótulo antes de salvar.
+        } @else {
+          Produto ainda não cadastrado em nenhuma base. Preencha com a tabela nutricional da embalagem
+          (os valores <strong>por 100 g ou 100 ml</strong>).
+        }
+      </span>
+    </div>
+  }
   @if (!edicao()) {
     <p class="small text-muted mb-3">
       O alimento fica disponível para <strong>todos os usuários</strong>. Use os valores do rótulo ou de uma tabela confiável.
