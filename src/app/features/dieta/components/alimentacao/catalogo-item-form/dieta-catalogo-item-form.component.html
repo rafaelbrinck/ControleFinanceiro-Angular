@@ -1,0 +1,130 @@
+<form (ngSubmit)="salvar()" novalidate autocomplete="off">
+  <button type="button" class="btn btn-link btn-sm p-0 mb-2 fw-semibold link-voltar" (click)="cancelado.emit()">
+    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Voltar
+  </button>
+
+  <h3 class="h6 fw-bold text-dark mb-1">{{ edicao() ? 'Editar alimento do catálogo' : 'Novo alimento no catálogo' }}</h3>
+  @if (!edicao()) {
+    <p class="small text-muted mb-3">
+      O alimento fica disponível para <strong>todos os usuários</strong>. Use os valores do rótulo ou de uma tabela confiável.
+    </p>
+  }
+
+  <div class="form-floating mb-2">
+    <input id="dietaCatNome" name="nome" type="text" class="form-control rounded-4" placeholder="Nome"
+           [maxlength]="NOME_MAX" [ngModel]="nome()" (ngModelChange)="nome.set($event)"
+           [class.is-invalid]="tentou() && nome().trim().length < 2" />
+    <label for="dietaCatNome">Nome do alimento (ex.: Pão de forma integral Marca X)</label>
+  </div>
+
+  <div class="row g-2 mb-2">
+    <div class="col-8">
+      <div class="form-floating">
+        <select id="dietaCatCategoria" name="categoria" class="form-select rounded-4"
+                [ngModel]="categoria()" (ngModelChange)="categoria.set($event)">
+          @for (c of categorias; track c.codigo) {
+            <option [value]="c.codigo">{{ c.rotulo }}</option>
+          }
+        </select>
+        <label for="dietaCatCategoria">Categoria</label>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="btn-group w-100 h-100" role="group" aria-label="Unidade">
+        <button type="button" class="btn unidade" [class.btn-warning]="unidade() === 'g'" [class.btn-light]="unidade() !== 'g'"
+                [attr.aria-pressed]="unidade() === 'g'" (click)="unidade.set('g')">g</button>
+        <button type="button" class="btn unidade" [class.btn-warning]="unidade() === 'ml'" [class.btn-light]="unidade() !== 'ml'"
+                [attr.aria-pressed]="unidade() === 'ml'" (click)="unidade.set('ml')">ml</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="small fw-semibold text-muted mb-1 mt-3">Valores em 100 {{ unidade() }}</p>
+  <div class="row g-2 mb-2">
+    <div class="col-6">
+      <div class="form-floating">
+        <input id="dietaCatKcal" name="kcal" type="text" inputmode="decimal" class="form-control rounded-4 valor"
+               placeholder="0" [ngModel]="kcal()" (ngModelChange)="kcal.set($event)"
+               [class.is-invalid]="tentou() && !kcal().trim()" />
+        <label for="dietaCatKcal">Calorias (kcal)</label>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="form-floating">
+        <input id="dietaCatProt" name="prot" type="text" inputmode="decimal" class="form-control rounded-4"
+               placeholder="0" [ngModel]="proteinas()" (ngModelChange)="proteinas.set($event)" />
+        <label for="dietaCatProt">Proteínas (g)</label>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="form-floating">
+        <input id="dietaCatCarb" name="carb" type="text" inputmode="decimal" class="form-control rounded-4"
+               placeholder="0" [ngModel]="carboidratos()" (ngModelChange)="carboidratos.set($event)" />
+        <label for="dietaCatCarb">Carboidratos (g)</label>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="form-floating">
+        <input id="dietaCatGord" name="gord" type="text" inputmode="decimal" class="form-control rounded-4"
+               placeholder="0" [ngModel]="gorduras()" (ngModelChange)="gorduras.set($event)" />
+        <label for="dietaCatGord">Gorduras (g)</label>
+      </div>
+    </div>
+  </div>
+
+  <p class="small fw-semibold text-muted mb-1 mt-3">Porção caseira (opcional)</p>
+  <div class="row g-2 mb-2">
+    <div class="col-7">
+      <div class="form-floating">
+        <input id="dietaCatPorcao" name="porcao" type="text" class="form-control rounded-4" placeholder="1 unidade"
+               [maxlength]="PORCAO_NOME_MAX" [ngModel]="porcaoNome()" (ngModelChange)="porcaoNome.set($event)" />
+        <label for="dietaCatPorcao">Ex.: 1 unidade, 1 fatia</label>
+      </div>
+    </div>
+    <div class="col-5">
+      <div class="form-floating">
+        <input id="dietaCatPorcaoQtd" name="porcaoQtd" type="text" inputmode="decimal" class="form-control rounded-4"
+               placeholder="0" [ngModel]="porcaoQtd()" (ngModelChange)="porcaoQtd.set($event)" />
+        <label for="dietaCatPorcaoQtd">Quanto ({{ unidade() }})</label>
+      </div>
+    </div>
+  </div>
+
+  @if (tentou() && erroCampos(); as msg) {
+    <p class="small text-danger mb-2">{{ msg }}</p>
+  }
+
+  @if (duplicado(); as d) {
+    <div class="aviso p-3 my-2 small">
+      <p class="mb-2">
+        Já existe <strong>{{ d.nome }}</strong> no catálogo ({{ d.kcal_100 }} kcal / 100 {{ d.unidade }}).
+      </p>
+      <button type="button" class="btn btn-sm btn-warning rounded-pill fw-semibold" (click)="usarExistente()">Usar este alimento</button>
+    </div>
+  }
+
+  @if (erro(); as mensagem) {
+    <div class="alert alert-danger rounded-4 py-2 small d-flex gap-2 mt-2" role="alert">
+      <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i><span>{{ mensagem }}</span>
+    </div>
+  }
+
+  <div class="d-flex gap-2 mt-3">
+    <button type="button" class="btn btn-light rounded-pill fw-semibold flex-fill acao" (click)="cancelado.emit()" [disabled]="salvando()">
+      Cancelar
+    </button>
+    <button type="submit" class="btn btn-success rounded-pill fw-bold flex-fill acao" [disabled]="salvando()">
+      @if (salvando()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Salvando…
+      } @else {
+        <i class="bi bi-check-lg me-1" aria-hidden="true"></i> {{ edicao() ? 'Salvar alimento' : 'Cadastrar no catálogo' }}
+      }
+    </button>
+  </div>
+
+  @if (edicao()) {
+    <button type="button" class="btn btn-link text-danger w-100 mt-2 fw-semibold small" (click)="excluir()" [disabled]="salvando()">
+      <i class="bi bi-trash3 me-1" aria-hidden="true"></i> Excluir do catálogo
+    </button>
+  }
+</form>

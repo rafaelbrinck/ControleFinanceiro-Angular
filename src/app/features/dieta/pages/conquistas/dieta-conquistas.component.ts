@@ -12,8 +12,9 @@ import { formatarInteiro } from '../../utils/dieta-datas';
 const CATEGORIAS: Record<string, { titulo: string; icone: string; ordem: number }> = {
   peso: { titulo: 'Peso', icone: 'bi-speedometer', ordem: 1 },
   exercicio: { titulo: 'Exercícios', icone: 'bi-lightning-charge', ordem: 2 },
-  sequencia: { titulo: 'Sequência', icone: 'bi-fire', ordem: 3 },
-  metas: { titulo: 'Metas', icone: 'bi-bullseye', ordem: 4 },
+  alimentacao: { titulo: 'Alimentação', icone: 'bi-egg-fried', ordem: 3 },
+  sequencia: { titulo: 'Sequência', icone: 'bi-fire', ordem: 4 },
+  metas: { titulo: 'Metas', icone: 'bi-bullseye', ordem: 5 },
 };
 const OUTRAS = { titulo: 'Outras', icone: 'bi-stars', ordem: 99 };
 

@@ -15,13 +15,17 @@ import { DietaPesoService } from '../../services/dieta-peso.service';
 import { DietaSheetComponent } from '../../components/sheet/dieta-sheet.component';
 import { DietaMetaFormComponent } from '../../components/metas/meta-form/dieta-meta-form.component';
 import { DietaPesoMetaFormComponent } from '../../components/metas/peso-meta-form/dieta-peso-meta-form.component';
+import { DietaCaloriasMetaFormComponent } from '../../components/metas/calorias-meta-form/dieta-calorias-meta-form.component';
+import { DietaAlimentacaoCardComponent } from '../../components/dashboard/alimentacao-card/dieta-alimentacao-card.component';
+import { DietaAlimentacaoService } from '../../services/dieta-alimentacao.service';
 import { DietaMeta } from '@app/shared/models/dieta';
 import { calcularProgressoPesoMeta } from '../../utils/dieta-metas';
 
 type PainelMeta =
   | { modo: 'nova' }
   | { modo: 'editar'; meta: DietaMeta }
-  | { modo: 'peso' };
+  | { modo: 'peso' }
+  | { modo: 'calorias' };
 
 const MENSAGENS_PADRAO = [
   'Pequenos passos todos os dias fazem a diferença.',
@@ -47,6 +51,8 @@ const MENSAGENS_PADRAO = [
     DietaSheetComponent,
     DietaMetaFormComponent,
     DietaPesoMetaFormComponent,
+    DietaCaloriasMetaFormComponent,
+    DietaAlimentacaoCardComponent,
   ],
   templateUrl: './dieta-inicio.component.html',
   styleUrl: './dieta-inicio.component.scss',
@@ -58,6 +64,7 @@ export class DietaInicioComponent implements OnInit {
   private readonly gamificacaoService = inject(DietaGamificacaoService);
   private readonly metasService = inject(DietaMetasService);
   private readonly conquistasService = inject(DietaConquistasService);
+  private readonly alimentacaoService = inject(DietaAlimentacaoService);
 
   readonly primeiroNome = signal<string | null>(null);
 
@@ -66,6 +73,7 @@ export class DietaInicioComponent implements OnInit {
   readonly gamificacao = this.gamificacaoService.resumo.estado;
   readonly metas = this.metasService.ativas.estado;
   readonly conquistas = this.conquistasService.recentes.estado;
+  readonly alimentacao = this.alimentacaoService.resumo.estado;
 
   readonly saudacao = computed(() => {
     const h = new Date().getHours();
@@ -82,6 +90,14 @@ export class DietaInicioComponent implements OnInit {
     }
     if (ex?.exercitouHoje) return 'Treino de hoje registrado. Mandou bem!';
     if (ex && ex.sequenciaAtual > 0) return 'Treine hoje para manter sua sequência viva!';
+    const al = this.alimentacao().dados;
+    if (al && al.hoje.itens === 0 && new Date().getHours() >= 10) {
+      return 'Que tal registrar o que você comeu hoje? Cada refeição vale XP.';
+    }
+    if (al?.metaCalorias && al.hoje.itens > 0) {
+      const restam = al.metaCalorias - al.hoje.calorias;
+      if (restam >= 0) return `Restam ${restam.toLocaleString('pt-BR')} kcal para a sua meta de hoje.`;
+    }
     return MENSAGENS_PADRAO[new Date().getDate() % MENSAGENS_PADRAO.length]!;
   });
 
@@ -110,7 +126,9 @@ export class DietaInicioComponent implements OnInit {
 
   readonly tituloPainel = computed(() => {
     const p = this.painelMeta();
-    return p?.modo === 'peso' ? 'Meta de peso' : p?.modo === 'editar' ? 'Editar meta' : 'Nova meta semanal';
+    if (p?.modo === 'peso') return 'Meta de peso';
+    if (p?.modo === 'calorias') return 'Meta diária de calorias';
+    return p?.modo === 'editar' ? 'Editar meta' : 'Nova meta semanal';
   });
 
   metaEmEdicao(): DietaMeta | null {
@@ -126,6 +144,11 @@ export class DietaInicioComponent implements OnInit {
     void this.gamificacaoService.resumo.carregar();
     void this.metasService.ativas.carregar();
     void this.conquistasService.recentes.carregar();
+    void this.alimentacaoService.resumo.carregar();
+  }
+
+  recarregarAlimentacao(): void {
+    void this.alimentacaoService.resumo.carregar(true);
   }
 
   recarregarPeso(): void {

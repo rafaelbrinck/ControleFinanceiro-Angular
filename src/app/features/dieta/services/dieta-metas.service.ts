@@ -14,6 +14,8 @@ import {
   validarMetaSemanal,
   validarPesoMeta,
 } from '../utils/dieta-metas';
+import { validarMetaCalorias } from '../utils/dieta-alimentacao';
+import { DietaAlimentacaoService } from './dieta-alimentacao.service';
 import { DietaConquistasService } from './dieta-conquistas.service';
 import { DietaGamificacaoService } from './dieta-gamificacao.service';
 import { DietaPesoService } from './dieta-peso.service';
@@ -30,6 +32,7 @@ export class DietaMetasService {
   private readonly pesoService = inject(DietaPesoService);
   private readonly gamificacao = inject(DietaGamificacaoService);
   private readonly conquistas = inject(DietaConquistasService);
+  private readonly alimentacao = inject(DietaAlimentacaoService);
 
   /** Metas ativas e vigentes hoje. O progresso é sempre calculado, nunca lido do banco. */
   readonly ativas = new RecursoDieta<DietaMeta[]>(
@@ -136,11 +139,39 @@ export class DietaMetasService {
       const invalido = validarPesoMeta(valor);
       if (invalido) return { ok: false, erro: invalido };
     }
+    const msg = valor === null ? 'Não foi possível remover a meta de peso.' : 'Não foi possível salvar a meta de peso.';
+    const res = await this.salvarNoPerfil({ peso_meta: valor }, valor === null, msg);
+    if (!res.ok) return res;
+    // O resumo de peso lê a meta do perfil; o histórico em cache é reaproveitado.
+    await this.pesoService.resumo.carregar(true);
+    return this.concluir();
+  }
 
+  /** Define (valor) ou remove (null) a meta diária de calorias (dieta_perfil.meta_calorias). */
+  async salvarMetaCalorias(valor: number | null): Promise<ResultadoOperacao> {
+    if (valor !== null) {
+      const invalido = validarMetaCalorias(valor);
+      if (invalido) return { ok: false, erro: invalido };
+    }
+    const msg = valor === null ? 'Não foi possível remover a meta de calorias.' : 'Não foi possível salvar a meta de calorias.';
+    const res = await this.salvarNoPerfil({ meta_calorias: valor }, valor === null, msg);
+    if (!res.ok) return res;
+    await this.alimentacao.resumo.carregar(true);
+    return this.concluir();
+  }
+
+  /**
+   * Atualiza o perfil do usuário (o mais antigo, mesmo critério da leitura) ou cria
+   * um, quando não existe. `remocao` evita criar perfil só para gravar nulo.
+   */
+  private async salvarNoPerfil(
+    campos: Record<string, number | null>,
+    remocao: boolean,
+    msg: string,
+  ): Promise<ResultadoOperacao> {
     const idUsuario = await obterIdUsuarioAutenticado();
     if (!idUsuario) return { ok: false, erro: MSG_SESSAO };
 
-    const msg = valor === null ? 'Não foi possível remover a meta de peso.' : 'Não foi possível salvar a meta de peso.';
     const perfil = await supabase
       .from('dieta_perfil')
       .select('id')
@@ -153,25 +184,21 @@ export class DietaMetasService {
     if (idPerfil) {
       const { data, error } = await supabase
         .from('dieta_perfil')
-        .update({ peso_meta: valor, updated_at: new Date().toISOString() })
+        .update({ ...campos, updated_at: new Date().toISOString() })
         .eq('id', idPerfil)
         .eq('id_usuario', idUsuario)
         .select('id');
       if (error) return this.falha('Erro ao atualizar perfil', error.message, msg);
       if (!data?.length) return { ok: false, erro: MSG_SEM_PERMISSAO };
-    } else {
-      if (valor === null) return { ok: true }; // nada a remover
+    } else if (!remocao) {
       const { error } = await supabase
         .from('dieta_perfil')
-        .insert({ id_usuario: idUsuario, peso_meta: valor })
+        .insert({ id_usuario: idUsuario, ...campos })
         .select('id')
         .single();
       if (error) return this.falha('Erro ao criar perfil', error.message, msg);
     }
-
-    // O resumo de peso lê a meta do perfil; o histórico em cache é reaproveitado.
-    await this.pesoService.resumo.carregar(true);
-    return this.concluir();
+    return { ok: true };
   }
 
   /**

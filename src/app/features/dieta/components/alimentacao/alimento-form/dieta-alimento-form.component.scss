@@ -1,0 +1,168 @@
+fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.refeicoes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.refeicao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 56px;
+  padding: 0.35rem 0.15rem;
+  border: 2px solid transparent;
+  border-radius: 0.9rem;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.1;
+
+  i {
+    font-size: 1.1rem;
+  }
+}
+
+.refeicao--ativa {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #b45309;
+}
+
+.busca {
+  position: relative;
+}
+
+.busca-icone {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+}
+
+.busca-input {
+  min-height: 48px;
+  padding-left: 2.4rem;
+}
+
+.lista-titulo {
+  margin: 0.5rem 0 0.25rem;
+  padding: 0 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: #f8fafc;
+  text-align: left;
+  color: #0f172a;
+
+  &:hover,
+  &:focus-visible {
+    background: #f1f5f9;
+  }
+}
+
+.opcao-icone {
+  color: #94a3b8;
+}
+
+.opcao-kcal {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #b45309;
+}
+
+.selo-base {
+  color: #047857;
+  font-weight: 600;
+}
+
+.selo-comunidade {
+  color: #7c3aed;
+  font-weight: 600;
+}
+
+.escolhido {
+  padding: 0.75rem 0.9rem;
+  border-radius: 1rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.chip {
+  min-width: 52px;
+  min-height: 38px;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 700;
+}
+
+.chip--ativo {
+  background: #f59e0b;
+  color: #fff;
+}
+
+.qtd {
+  min-height: 48px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.resultado {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 1rem;
+  background: #f0fdf4;
+}
+
+.resultado-kcal {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #047857;
+}
+
+.link-ambar {
+  color: #b45309;
+  text-decoration: none;
+}
+
+.acao {
+  min-height: 48px;
+}
+
+.acao-sec {
+  min-height: 44px;
+}

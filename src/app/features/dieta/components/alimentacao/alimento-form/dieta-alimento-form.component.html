@@ -1,0 +1,245 @@
+@if (etapa() === 'cadastro') {
+  <app-dieta-catalogo-item-form
+    [item]="itemEmEdicao()"
+    [nomeInicial]="termo()"
+    (salvo)="aoSalvarItem($event)"
+    (excluido)="aoExcluirItem()"
+    (cancelado)="cancelarCadastro()"
+  />
+} @else {
+  <form (ngSubmit)="salvar()" novalidate autocomplete="off">
+    <!-- Refeição -->
+    <fieldset class="mb-3">
+      <legend class="visually-hidden">Refeição</legend>
+      <div class="refeicoes" role="radiogroup" aria-label="Refeição">
+        @for (r of refeicoes; track r.codigo) {
+          <button type="button" class="refeicao" role="radio" [class.refeicao--ativa]="tipo() === r.codigo"
+                  [attr.aria-checked]="tipo() === r.codigo" (click)="escolherTipo(r.codigo)">
+            <i [class]="'bi ' + r.icone" aria-hidden="true"></i>
+            <span>{{ r.rotulo }}</span>
+          </button>
+        }
+      </div>
+    </fieldset>
+
+    @if (carregandoItem()) {
+      <div class="text-center text-muted small py-4">
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Carregando alimento…
+      </div>
+    } @else {
+      @switch (etapa()) {
+        <!-- ─── 1. Busca ─────────────────────────────────── -->
+        @case ('busca') {
+          <div class="busca mb-2">
+            <i class="bi bi-search busca-icone" aria-hidden="true"></i>
+            <input id="dietaAlimBusca" name="busca" type="search" class="form-control rounded-4 busca-input"
+                   placeholder="Buscar alimento (ex.: arroz, banana)" aria-label="Buscar alimento"
+                   [ngModel]="termo()" (ngModelChange)="termo.set($event)" />
+          </div>
+
+          @if (recentes().length) {
+            <p class="lista-titulo">{{ termo().trim() ? 'Você já registrou' : 'Seus frequentes' }}</p>
+            <div class="lista mb-2">
+              @for (s of recentes(); track s.nome) {
+                <button type="button" class="opcao" (click)="escolherRecente(s)">
+                  <i class="bi bi-clock-history opcao-icone" aria-hidden="true"></i>
+                  <span class="flex-grow-1 min-w-0 text-truncate">
+                    {{ s.nome }}@if (s.quantidade) {<span class="text-muted"> · {{ s.quantidade }}</span>}
+                  </span>
+                  <span class="opcao-kcal">{{ s.calorias }} kcal</span>
+                </button>
+              }
+            </div>
+          }
+
+          @if (termo().trim().length >= 2) {
+            <p class="lista-titulo">Catálogo</p>
+            @if (buscando() && !resultados().length) {
+              <p class="small text-muted px-2"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Buscando…</p>
+            } @else if (erroBusca()) {
+              <p class="small text-danger px-2">{{ erroBusca() }}</p>
+            } @else if (!resultados().length) {
+              <p class="small text-muted px-2 mb-2">Nenhum alimento encontrado para "{{ termo().trim() }}".</p>
+            }
+            <div class="lista mb-2">
+              @for (c of resultados(); track c.id) {
+                <button type="button" class="opcao" (click)="escolherItem(c)">
+                  <span class="flex-grow-1 min-w-0">
+                    <span class="d-block text-truncate">{{ c.nome }}</span>
+                    <span class="d-block small text-muted">
+                      {{ fmt(c.kcal_100) }} kcal / 100 {{ c.unidade }}
+                      · <span [class.selo-base]="c.origem === 'base'" [class.selo-comunidade]="c.origem === 'comunidade'">
+                          {{ c.origem === 'base' ? 'Referência' : 'Comunidade' }}</span>
+                    </span>
+                  </span>
+                  <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
+                </button>
+              }
+            </div>
+          } @else if (!recentes().length) {
+            <p class="small text-muted px-1">Digite pelo menos 2 letras para buscar no catálogo.</p>
+          }
+
+          <div class="d-flex flex-column gap-1 mt-2">
+            <button type="button" class="btn btn-light rounded-pill fw-semibold acao-sec" (click)="irParaCadastro()">
+              <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
+              {{ termo().trim() ? 'Cadastrar "' + termo().trim() + '" no catálogo' : 'Cadastrar alimento no catálogo' }}
+            </button>
+            <button type="button" class="btn btn-link btn-sm fw-semibold link-ambar" (click)="irParaManual()">
+              Prefiro digitar as calorias
+            </button>
+          </div>
+
+          <button type="button" class="btn btn-light rounded-pill fw-semibold w-100 mt-2 acao" (click)="cancelado.emit()">Cancelar</button>
+        }
+
+        <!-- ─── 2. Alimento do catálogo ─────────────────── -->
+        @case ('catalogo') {
+          @if (item(); as i) {
+            <div class="escolhido mb-3">
+              <div class="d-flex align-items-start gap-2">
+                <div class="flex-grow-1 min-w-0">
+                  <p class="fw-bold text-dark mb-0">{{ i.nome }}</p>
+                  <p class="small text-muted mb-0">
+                    {{ fmt(i.kcal_100) }} kcal / 100 {{ i.unidade }} ·
+                    <span [class.selo-base]="i.origem === 'base'" [class.selo-comunidade]="i.origem === 'comunidade'">
+                      {{ i.origem === 'base' ? 'Referência (aproximado)' : 'Comunidade' }}</span>
+                  </p>
+                </div>
+                @if (catalogo.ehMeu(i)) {
+                  <button type="button" class="btn btn-light btn-sm rounded-3" (click)="irParaCadastro(i)" aria-label="Editar alimento no catálogo">
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                  </button>
+                }
+              </div>
+              @if (!edicao()) {
+                <button type="button" class="btn btn-link btn-sm p-0 mt-1 fw-semibold link-ambar" (click)="voltarParaBusca()">Trocar alimento</button>
+              }
+            </div>
+
+            @if (i.porcao_nome && i.porcao_quantidade) {
+              <p class="lista-titulo">{{ i.porcao_nome }} = {{ fmt(i.porcao_quantidade) }} {{ i.unidade }}</p>
+              <div class="d-flex gap-1 mb-2 flex-wrap">
+                @for (m of multiplos; track m) {
+                  <button type="button" class="btn btn-sm rounded-pill chip" [class.chip--ativo]="porcoes() === m" (click)="usarPorcao(m)">
+                    {{ rotuloMultiplo(m) }}
+                  </button>
+                }
+              </div>
+            }
+
+            <div class="input-group mb-2">
+              <input id="dietaAlimQtdCat" name="qtd" type="text" inputmode="decimal" class="form-control qtd"
+                     aria-label="Quantidade" [ngModel]="qtdTexto()" (ngModelChange)="digitarQuantidade($event)"
+                     [class.is-invalid]="tentou() && !calculado()" />
+              <span class="input-group-text">{{ i.unidade }}</span>
+            </div>
+
+            @if (calculado(); as v) {
+              <div class="resultado mb-2">
+                <span class="resultado-kcal">{{ v.calorias }} kcal</span>
+                @if (v.proteinas !== null || v.carboidratos !== null || v.gorduras !== null) {
+                  <span class="small text-muted">
+                    P {{ fmt(v.proteinas ?? 0) }} g · C {{ fmt(v.carboidratos ?? 0) }} g · G {{ fmt(v.gorduras ?? 0) }} g
+                  </span>
+                }
+              </div>
+            }
+          }
+        }
+
+        <!-- ─── 3. Manual ────────────────────────────────── -->
+        @case ('manual') {
+          @if (!edicao()) {
+            <button type="button" class="btn btn-link btn-sm p-0 mb-2 fw-semibold link-ambar" (click)="voltarParaBusca()">
+              <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Buscar no catálogo
+            </button>
+          }
+          <div class="form-floating mb-2">
+            <input id="dietaAlimNome" name="nome" type="text" class="form-control rounded-4" placeholder="Alimento"
+                   [maxlength]="NOME_MAX" [ngModel]="nome()" (ngModelChange)="nome.set($event)"
+                   [class.is-invalid]="tentou() && !nome().trim()" />
+            <label for="dietaAlimNome">Alimento</label>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-7">
+              <div class="form-floating">
+                <input id="dietaAlimQtd" name="quantidade" type="text" class="form-control rounded-4" placeholder="Quantidade"
+                       [maxlength]="QUANTIDADE_MAX" [ngModel]="quantidade()" (ngModelChange)="quantidade.set($event)" />
+                <label for="dietaAlimQtd">Quantidade (opcional)</label>
+              </div>
+            </div>
+            <div class="col-5">
+              <div class="form-floating">
+                <input id="dietaAlimKcal" name="calorias" type="text" inputmode="numeric" class="form-control rounded-4 fw-bold"
+                       placeholder="0" [ngModel]="calorias()" (ngModelChange)="calorias.set($event)"
+                       [class.is-invalid]="tentou() && !calorias().trim()" />
+                <label for="dietaAlimKcal">Calorias (kcal)</label>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-link btn-sm p-0 mb-2 fw-semibold link-ambar"
+                  [attr.aria-expanded]="mostrarMacros()" (click)="mostrarMacros.set(!mostrarMacros())">
+            <i [class]="'bi ' + (mostrarMacros() ? 'bi-dash-circle' : 'bi-plus-circle')" aria-hidden="true"></i>
+            Proteínas, carboidratos e gorduras (opcional)
+          </button>
+          @if (mostrarMacros()) {
+            <div class="row g-2 mb-2">
+              <div class="col-4">
+                <div class="form-floating">
+                  <input id="dietaAlimProt" name="proteinas" type="text" inputmode="decimal" class="form-control rounded-4"
+                         placeholder="0" [ngModel]="proteinas()" (ngModelChange)="proteinas.set($event)" />
+                  <label for="dietaAlimProt">Prot. (g)</label>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="form-floating">
+                  <input id="dietaAlimCarb" name="carboidratos" type="text" inputmode="decimal" class="form-control rounded-4"
+                         placeholder="0" [ngModel]="carboidratos()" (ngModelChange)="carboidratos.set($event)" />
+                  <label for="dietaAlimCarb">Carb. (g)</label>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="form-floating">
+                  <input id="dietaAlimGord" name="gorduras" type="text" inputmode="decimal" class="form-control rounded-4"
+                         placeholder="0" [ngModel]="gorduras()" (ngModelChange)="gorduras.set($event)" />
+                  <label for="dietaAlimGord">Gord. (g)</label>
+                </div>
+              </div>
+            </div>
+          }
+        }
+      }
+
+      @if (etapa() === 'catalogo' || etapa() === 'manual') {
+        <div class="form-floating mb-1 mt-2">
+          <input id="dietaAlimData" name="dataHora" type="datetime-local" class="form-control rounded-4"
+                 [max]="maxData" [ngModel]="dataHora()" (ngModelChange)="dataHora.set($event)" />
+          <label for="dietaAlimData">Data e hora</label>
+        </div>
+
+        @if (tentou() && erroCampos(); as msg) {
+          <p class="small text-danger mb-2">{{ msg }}</p>
+        }
+        @if (erro(); as mensagem) {
+          <div class="alert alert-danger rounded-4 py-2 small d-flex gap-2 mt-2" role="alert">
+            <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i><span>{{ mensagem }}</span>
+          </div>
+        }
+
+        <div class="d-flex gap-2 mt-3">
+          <button type="button" class="btn btn-light rounded-pill fw-semibold flex-fill acao" (click)="cancelado.emit()" [disabled]="salvando()">
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-success rounded-pill fw-bold flex-fill acao" [disabled]="salvando()">
+            @if (salvando()) {
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Salvando…
+            } @else {
+              <i class="bi bi-check-lg me-1" aria-hidden="true"></i> {{ edicao() ? 'Salvar alterações' : 'Adicionar' }}
+            }
+          </button>
+        </div>
+      }
+    }
+  </form>
+}

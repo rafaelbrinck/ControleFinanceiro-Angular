@@ -1,0 +1,135 @@
+.min-w-0 {
+  min-width: 0;
+}
+
+.dia-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dia-seta {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 0.9rem;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.dia-titulo {
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #0f172a;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}
+
+.link-hoje {
+  color: var(--dieta-accent, #059669);
+  text-decoration: none;
+  font-size: 0.78rem;
+}
+
+.kcal-total {
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #0f172a;
+}
+
+.kcal-meta {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.kcal-track {
+  height: 12px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+.kcal-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fcd34d, #f59e0b);
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.kcal-fill--acima {
+  background: linear-gradient(90deg, #fb923c, #dc2626);
+}
+
+.macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  font-size: 0.8rem;
+  color: #64748b;
+
+  strong {
+    color: #0f172a;
+  }
+}
+
+.ref-icone {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.ref-kcal {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #b45309;
+}
+
+.ref-add {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.item {
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.9rem;
+  background: #f8fafc;
+}
+
+.item-kcal {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #0f172a;
+}
+
+.acao {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  color: #475569;
+}
+
+.acao--excluir:hover {
+  color: #dc2626;
+}

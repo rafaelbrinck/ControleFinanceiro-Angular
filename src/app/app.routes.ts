@@ -272,6 +272,13 @@ export const routes: Routes = [
           ).then((m) => m.DietaExerciciosComponent),
       },
       {
+        path: 'alimentacao',
+        loadComponent: () =>
+          import(
+            './features/dieta/pages/alimentacao/dieta-alimentacao.component'
+          ).then((m) => m.DietaAlimentacaoComponent),
+      },
+      {
         path: 'conquistas',
         loadComponent: () =>
           import(

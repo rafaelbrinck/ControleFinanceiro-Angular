@@ -56,7 +56,7 @@
   opacity: 0.9;
 }
 
-/* Ações rápidas: 2 principais em destaque + 2 atalhos */
+/* Ações rápidas: 3 principais em destaque + 2 atalhos */
 .acoes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -103,6 +103,15 @@
   color: #ea580c;
 }
 
+.acao--refeicao {
+  grid-column: 1 / -1;
+}
+
+.acao--refeicao .acao-icone {
+  background: #fef3c7;
+  color: #d97706;
+}
+
 .acao--secundaria {
   justify-content: center;
   min-height: 40px;
@@ -115,7 +124,11 @@
 
 @media (min-width: 768px) {
   .acoes {
-    grid-template-columns: 1fr 1fr auto auto;
+    grid-template-columns: 1fr 1fr 1fr auto auto;
+  }
+
+  .acao--refeicao {
+    grid-column: auto;
   }
 
   .acao--secundaria {

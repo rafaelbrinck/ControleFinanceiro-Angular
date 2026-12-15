@@ -21,6 +21,12 @@ describe('Dieta — conquistas', () => {
     expect(g[3]!.itens.length).toBe(2);
   });
 
+  it('alimentação aparece entre exercícios e sequência', () => {
+    const g = agruparConquistas([c('s', 'sequencia'), c('al', 'alimentacao'), c('ex', 'exercicio')]);
+    expect(g.map((x) => x.chave)).toEqual(['exercicio', 'alimentacao', 'sequencia']);
+    expect(g[1]!.titulo).toBe('Alimentação');
+  });
+
   it('aviso comum sem conquistas e comemoração com conquistas', () => {
     const chamadas: [string, string][] = [];
     const alerta = { sucesso: (t: string, m: string) => chamadas.push([t, m]) } as unknown as AlertaService;

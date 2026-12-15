@@ -28,6 +28,10 @@
       <span class="acao-icone" aria-hidden="true"><i class="bi bi-lightning-charge-fill"></i></span>
       <span>Registrar exercício</span>
     </a>
+    <a class="acao acao--principal acao--refeicao" routerLink="/dieta/alimentacao" [queryParams]="{ acao: 'registrar' }">
+      <span class="acao-icone" aria-hidden="true"><i class="bi bi-egg-fried"></i></span>
+      <span>Registrar refeição</span>
+    </a>
     <a class="acao acao--secundaria" routerLink="/dieta/peso">
       <i class="bi bi-clock-history" aria-hidden="true"></i> Histórico de peso
     </a>
@@ -51,7 +55,11 @@
       <app-dieta-exercicios-card [secao]="exercicios()" (recarregar)="recarregarExercicios()" />
     </div>
 
-    <div class="col-12">
+    <div class="col-12 col-lg-5">
+      <app-dieta-alimentacao-card [secao]="alimentacao()" (recarregar)="recarregarAlimentacao()" />
+    </div>
+
+    <div class="col-12 col-lg-7">
       <app-dieta-metas-card
         [secao]="metas()"
         [progresso]="progressoMetas()"
@@ -61,6 +69,9 @@
         (novaMeta)="painelMeta.set({ modo: 'nova' })"
         (editarMeta)="painelMeta.set({ modo: 'editar', meta: $event })"
         (editarPesoMeta)="painelMeta.set({ modo: 'peso' })"
+        [metaCalorias]="alimentacao().dados?.metaCalorias ?? null"
+        [caloriasPronto]="alimentacao().estado === 'pronto'"
+        (editarMetaCalorias)="painelMeta.set({ modo: 'calorias' })"
       />
     </div>
 
@@ -72,7 +83,13 @@
 
 @if (painelMeta(); as p) {
   <app-dieta-sheet [titulo]="tituloPainel()" (fechar)="painelMeta.set(null)">
-    @if (p.modo === 'peso') {
+    @if (p.modo === 'calorias') {
+      <app-dieta-calorias-meta-form
+        [metaAtual]="alimentacao().dados?.metaCalorias ?? null"
+        (salvo)="painelMeta.set(null)"
+        (cancelado)="painelMeta.set(null)"
+      />
+    } @else if (p.modo === 'peso') {
       <app-dieta-peso-meta-form
         [metaAtual]="peso().dados?.pesoMeta ?? null"
         [pesoAtual]="peso().dados?.atual?.peso ?? null"

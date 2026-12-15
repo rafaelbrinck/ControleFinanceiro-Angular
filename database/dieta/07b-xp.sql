@@ -21,6 +21,9 @@
 
 begin;
 
+-- Sua tabela de XP exige "chave_evento" (identificador único do lançamento).
+-- Os lançamentos automáticos usam: origem:usuário:referência.
+
 -- ─── 1. Cálculo do XP de um usuário ────────────────────────────────────────
 -- Devolve os lançamentos que o usuário DEVERIA ter, a partir dos registros atuais.
 create or replace function public.dieta_xp_calculado(p_usuario text)
@@ -96,8 +99,9 @@ begin
         and c.pontos = h.pontos and c.descricao is not distinct from h.descricao
     );
 
-  insert into public.dieta_historico_xp (id, id_usuario, pontos, origem, referencia_id, descricao, created_at)
-  select gen_random_uuid(), p_usuario, c.pontos, c.origem, c.ref, c.descricao, c.quando
+  insert into public.dieta_historico_xp (id, id_usuario, pontos, origem, referencia_id, chave_evento, descricao, created_at)
+  select gen_random_uuid(), p_usuario, c.pontos, c.origem, c.ref,
+         c.origem || ':' || p_usuario || ':' || c.ref, c.descricao, c.quando
   from public.dieta_xp_calculado(p_usuario) c
   where not exists (
     select 1 from public.dieta_historico_xp h

@@ -1,0 +1,155 @@
+<div class="mx-auto" style="max-width: 900px">
+  <app-dieta-page-header
+    titulo="Alimentação"
+    subtitulo="Registre suas refeições e acompanhe as calorias do dia"
+    icone="bi-egg-fried"
+  >
+    <button type="button" class="btn btn-dieta rounded-pill fw-bold px-4" (click)="abrirNovo()">
+      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Adicionar alimento
+    </button>
+  </app-dieta-page-header>
+
+  <!-- Navegação entre dias -->
+  <nav class="dia-nav mb-3" aria-label="Escolher o dia">
+    <button type="button" class="btn btn-light dia-seta" (click)="mudarDia(-1)" aria-label="Dia anterior">
+      <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    </button>
+    <div class="text-center flex-grow-1 min-w-0">
+      <p class="dia-titulo mb-0 text-truncate">{{ tituloDia() }}</p>
+      @if (!ehHoje()) {
+        <button type="button" class="btn btn-link btn-sm p-0 fw-semibold link-hoje" (click)="irParaHoje()">Voltar para hoje</button>
+      }
+    </div>
+    <button type="button" class="btn btn-light dia-seta" (click)="mudarDia(1)" [disabled]="ehHoje()" aria-label="Próximo dia">
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
+  </nav>
+
+  @switch (historico().estado) {
+    @case ('pronto') {
+      <!-- Calorias do dia -->
+      <section class="card border-0 shadow-sm rounded-4 mb-3" aria-labelledby="kcal-titulo">
+        <div class="card-body p-3 p-md-4">
+          <div class="d-flex align-items-start justify-content-between gap-2">
+            <div>
+              <h2 id="kcal-titulo" class="small text-muted fw-semibold mb-1">Calorias</h2>
+              <p class="kcal-total mb-0">
+                {{ fmt(totais().calorias) }}
+                @if (metaCalorias(); as meta) {<span class="kcal-meta"> / {{ fmt(meta) }} kcal</span>} @else {<span class="kcal-meta"> kcal</span>}
+              </p>
+            </div>
+            <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold" (click)="abrirMeta()">
+              <i class="bi bi-bullseye me-1" aria-hidden="true"></i>{{ metaCalorias() ? 'Meta' : 'Definir meta' }}
+            </button>
+          </div>
+
+          @if (progresso(); as p) {
+            <div class="kcal-track mt-3" role="progressbar" [attr.aria-valuenow]="p.pct" aria-valuemin="0"
+                 aria-valuemax="100" aria-label="Calorias consumidas em relação à meta">
+              <div class="kcal-fill" [class.kcal-fill--acima]="p.acima" [style.width.%]="p.largura"></div>
+            </div>
+            <p class="small mb-0 mt-2" [class.text-danger]="p.acima" [class.text-muted]="!p.acima">
+              @if (p.acima) {
+                {{ fmt(-p.restante) }} kcal acima da meta
+              } @else {
+                Restam <strong class="text-dark">{{ fmt(p.restante) }} kcal</strong> para a meta
+              }
+            </p>
+          } @else {
+            <p class="small text-muted mb-0 mt-2">Defina uma meta diária para acompanhar quanto falta.</p>
+          }
+
+          @if (totais().temMacros) {
+            <div class="macros mt-3">
+              <span><strong>{{ dec(totais().proteinas) }} g</strong> proteínas</span>
+              <span><strong>{{ dec(totais().carboidratos) }} g</strong> carboidratos</span>
+              <span><strong>{{ dec(totais().gorduras) }} g</strong> gorduras</span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- Refeições -->
+      <div class="d-flex flex-column gap-2">
+        @for (g of grupos(); track g.def.codigo) {
+          <section class="card border-0 shadow-sm rounded-4" [attr.aria-labelledby]="'ref-' + g.def.codigo">
+            <div class="card-body p-3">
+              <div class="d-flex align-items-center gap-2">
+                <span class="ref-icone" aria-hidden="true"><i [class]="'bi ' + g.def.icone"></i></span>
+                <h2 [id]="'ref-' + g.def.codigo" class="h6 fw-bold mb-0 flex-grow-1">{{ g.def.rotulo }}</h2>
+                @if (g.itens.length) {
+                  <span class="ref-kcal">{{ fmt(g.calorias) }} kcal</span>
+                }
+                <button type="button" class="btn btn-light ref-add" (click)="abrirNovo(g.def.codigo)"
+                        [attr.aria-label]="'Adicionar alimento: ' + g.def.rotulo">
+                  <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                </button>
+              </div>
+
+              @if (g.itens.length) {
+                <ul class="list-unstyled mb-0 mt-2 d-flex flex-column gap-1">
+                  @for (a of g.itens; track a.id) {
+                    <li class="item d-flex align-items-center gap-2">
+                      <div class="flex-grow-1 min-w-0">
+                        <p class="mb-0 fw-semibold text-dark text-truncate">{{ a.nome }}</p>
+                        <p class="mb-0 small text-muted text-truncate">
+                          {{ hora(a.data_registro) }}@if (a.quantidade) { · {{ a.quantidade }}}
+                        </p>
+                      </div>
+                      <span class="item-kcal">{{ fmt(a.calorias) }}</span>
+                      <button type="button" class="btn btn-light acao" (click)="abrirEdicao(a)" [attr.aria-label]="'Editar ' + a.nome">
+                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                      </button>
+                      <button type="button" class="btn btn-light acao acao--excluir" (click)="confirmarExclusao(a)"
+                              [disabled]="excluindoId() === a.id" [attr.aria-label]="'Excluir ' + a.nome">
+                        @if (excluindoId() === a.id) {
+                          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        } @else {
+                          <i class="bi bi-trash3" aria-hidden="true"></i>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          </section>
+        }
+      </div>
+
+      @if (doDia().length === 0) {
+        <p class="text-center small text-muted mt-3 mb-0">
+          Nenhum alimento registrado {{ ehHoje() ? 'hoje' : 'neste dia' }}. Toque em <strong>+</strong> em uma refeição para começar.
+        </p>
+      }
+    }
+    @case ('erro') {
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-3 p-md-4">
+          <app-dieta-secao-estado estado="erro" [mensagem]="historico().erro" (tentarNovamente)="recarregar()" />
+        </div>
+      </div>
+    }
+    @default {
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-3 p-md-4"><app-dieta-secao-estado [linhas]="6" /></div>
+      </div>
+    }
+  }
+</div>
+
+@if (painel(); as p) {
+  <app-dieta-sheet [titulo]="tituloPainel()" (fechar)="fecharPainel()">
+    @if (p.modo === 'meta') {
+      <app-dieta-calorias-meta-form [metaAtual]="metaCalorias()" (salvo)="fecharPainel()" (cancelado)="fecharPainel()" />
+    } @else {
+      <app-dieta-alimento-form
+        [registro]="registroEmEdicao()"
+        [dia]="dia()"
+        [tipoInicial]="tipoNovo()"
+        (salvo)="fecharPainel()"
+        (cancelado)="fecharPainel()"
+      />
+    }
+  </app-dieta-sheet>
+}

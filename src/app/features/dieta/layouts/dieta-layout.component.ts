@@ -49,6 +49,12 @@ export class DietaLayoutComponent {
       icon: 'bi-lightning-charge',
     },
     {
+      label: 'Alimentação',
+      labelCurto: 'Refeições',
+      path: '/dieta/alimentacao',
+      icon: 'bi-egg-fried',
+    },
+    {
       label: 'Conquistas',
       labelCurto: 'Conquistas',
       path: '/dieta/conquistas',

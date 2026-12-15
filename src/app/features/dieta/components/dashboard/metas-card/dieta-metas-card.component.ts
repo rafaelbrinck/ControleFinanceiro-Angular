@@ -57,6 +57,24 @@ import { DietaSecaoEstadoComponent } from '../../secao-estado/dieta-secao-estado
           </button>
         }
 
+        <!-- Meta diária de calorias -->
+        @if (metaCalorias(); as kcal) {
+          <button type="button" class="peso-meta peso-meta--kcal mb-3" (click)="editarMetaCalorias.emit()" aria-label="Editar meta de calorias">
+            <i class="bi bi-fire peso-meta-icone kcal-icone" aria-hidden="true"></i>
+            <span class="flex-grow-1 text-start">
+              <span class="d-block fw-semibold text-dark">Meta diária: {{ fmt(kcal) }} kcal</span>
+              <span class="d-block small text-muted">Acompanhe na aba Alimentação</span>
+            </span>
+            <i class="bi bi-pencil text-muted" aria-hidden="true"></i>
+          </button>
+        } @else if (caloriasPronto()) {
+          <button type="button" class="peso-meta peso-meta--vazia peso-meta--kcal-vazia mb-3" (click)="editarMetaCalorias.emit()">
+            <i class="bi bi-fire peso-meta-icone kcal-icone" aria-hidden="true"></i>
+            <span class="flex-grow-1 text-start fw-semibold">Definir meta diária de calorias</span>
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+          </button>
+        }
+
         @switch (secao().estado) {
           @case ('pronto') {
             @if (progresso().length === 0) {
@@ -128,6 +146,9 @@ import { DietaSecaoEstadoComponent } from '../../secao-estado/dieta-secao-estado
     }
     .peso-meta--vazia { background: transparent; border: 2px dashed #a7f3d0; color: #047857; }
     .peso-meta-icone { font-size: 1.15rem; color: #059669; }
+    .peso-meta--kcal { background: #fffbeb; }
+    .peso-meta--kcal-vazia { background: transparent; border-color: #fde68a; color: #b45309; }
+    .kcal-icone { color: #d97706; }
   `,
 })
 export class DietaMetasCardComponent {
@@ -142,6 +163,11 @@ export class DietaMetasCardComponent {
   readonly novaMeta = output<void>();
   readonly editarMeta = output<DietaMeta>();
   readonly editarPesoMeta = output<void>();
+  /** Meta diária de calorias; nula quando não definida. */
+  readonly metaCalorias = input<number | null>(null);
+  /** O resumo de alimentação carregou (só então dá para afirmar que não há meta). */
+  readonly caloriasPronto = input(false);
+  readonly editarMetaCalorias = output<void>();
 
   protected readonly fmt = (n: number) => formatarInteiro(Number(n));
   protected readonly kg = formatarPeso;

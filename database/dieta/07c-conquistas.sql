@@ -32,25 +32,28 @@ as $$
 $$;
 
 -- ─── 2. Catálogo de conquistas (insere só os códigos que ainda não existem) ─
-insert into public.dieta_conquistas (id, codigo, nome, descricao, icone, xp_recompensa, categoria, ativa)
-select gen_random_uuid(), v.codigo, v.nome, v.descricao, v.icone, v.xp, v.categoria, true
+-- Sua tabela exige criterio_tipo e criterio_valor: são só descritivos (quem decide
+-- o desbloqueio é a função abaixo, pelo código da conquista).
+insert into public.dieta_conquistas
+  (id, codigo, nome, descricao, icone, xp_recompensa, categoria, criterio_tipo, criterio_valor, ativa)
+select gen_random_uuid(), v.codigo, v.nome, v.descricao, v.icone, v.xp, v.categoria, v.criterio_tipo, v.criterio_valor, true
 from (values
-  ('primeira_pesagem',   'Primeiro passo',        'Registre sua primeira pesagem.',                       '⚖️', 20,  'peso'),
-  ('pesagens_10',        'De olho na balança',    'Registre seu peso em 10 dias diferentes.',             '📊', 50,  'peso'),
-  ('pesagens_30',        'Acompanhamento firme',  'Registre seu peso em 30 dias diferentes.',             '📈', 120, 'peso'),
-  ('meta_peso_atingida', 'Meta de peso atingida', 'Chegue ao peso da sua meta (diferença de até 0,1 kg).', '🎯', 200, 'peso'),
-  ('primeiro_treino',    'Primeiro treino',       'Registre seu primeiro exercício.',                     '🏁', 20,  'exercicio'),
-  ('treinos_10',         'Pegando o ritmo',       'Complete 10 treinos.',                                 '💪', 50,  'exercicio'),
-  ('treinos_50',         'Treino é rotina',       'Complete 50 treinos.',                                 '🏋️', 150, 'exercicio'),
-  ('horas_10',           '10 horas de suor',      'Some 10 horas de exercício.',                          '⏱️', 100, 'exercicio'),
-  ('horas_50',           '50 horas de suor',      'Some 50 horas de exercício.',                          '🔥', 250, 'exercicio'),
-  ('variedade_4',        'Eclético',              'Pratique 4 tipos diferentes de exercício.',            '🎨', 50,  'exercicio'),
-  ('sequencia_3',        'Três seguidos',         'Treine 3 dias seguidos.',                              '✨', 30,  'sequencia'),
-  ('sequencia_7',        'Semana completa',       'Treine 7 dias seguidos.',                              '🗓️', 100, 'sequencia'),
-  ('sequencia_30',       'Imparável',             'Treine 30 dias seguidos.',                             '👑', 400, 'sequencia'),
-  ('primeira_meta',      'Meta cumprida',         'Cumpra uma meta semanal.',                             '🏆', 30,  'metas'),
-  ('metas_10',           'Mestre das metas',      'Cumpra 10 metas semanais.',                            '🥇', 150, 'metas')
-) as v(codigo, nome, descricao, icone, xp, categoria)
+  ('primeira_pesagem',   'Primeiro passo',        'Registre sua primeira pesagem.',                       '⚖️', 20,  'peso', 'pesagens', 1),
+  ('pesagens_10',        'De olho na balança',    'Registre seu peso em 10 dias diferentes.',             '📊', 50,  'peso', 'pesagens', 10),
+  ('pesagens_30',        'Acompanhamento firme',  'Registre seu peso em 30 dias diferentes.',             '📈', 120, 'peso', 'pesagens', 30),
+  ('meta_peso_atingida', 'Meta de peso atingida', 'Chegue ao peso da sua meta (diferença de até 0,1 kg).', '🎯', 200, 'peso', 'meta_peso', 1),
+  ('primeiro_treino',    'Primeiro treino',       'Registre seu primeiro exercício.',                     '🏁', 20,  'exercicio', 'treinos', 1),
+  ('treinos_10',         'Pegando o ritmo',       'Complete 10 treinos.',                                 '💪', 50,  'exercicio', 'treinos', 10),
+  ('treinos_50',         'Treino é rotina',       'Complete 50 treinos.',                                 '🏋️', 150, 'exercicio', 'treinos', 50),
+  ('horas_10',           '10 horas de suor',      'Some 10 horas de exercício.',                          '⏱️', 100, 'exercicio', 'horas_exercicio', 10),
+  ('horas_50',           '50 horas de suor',      'Some 50 horas de exercício.',                          '🔥', 250, 'exercicio', 'horas_exercicio', 50),
+  ('variedade_4',        'Eclético',              'Pratique 4 tipos diferentes de exercício.',            '🎨', 50,  'exercicio', 'tipos_exercicio', 4),
+  ('sequencia_3',        'Três seguidos',         'Treine 3 dias seguidos.',                              '✨', 30,  'sequencia', 'sequencia_dias', 3),
+  ('sequencia_7',        'Semana completa',       'Treine 7 dias seguidos.',                              '🗓️', 100, 'sequencia', 'sequencia_dias', 7),
+  ('sequencia_30',       'Imparável',             'Treine 30 dias seguidos.',                             '👑', 400, 'sequencia', 'sequencia_dias', 30),
+  ('primeira_meta',      'Meta cumprida',         'Cumpra uma meta semanal.',                             '🏆', 30,  'metas', 'metas_cumpridas', 1),
+  ('metas_10',           'Mestre das metas',      'Cumpra 10 metas semanais.',                            '🥇', 150, 'metas', 'metas_cumpridas', 10)
+) as v(codigo, nome, descricao, icone, xp, categoria, criterio_tipo, criterio_valor)
 where not exists (select 1 from public.dieta_conquistas c where c.codigo = v.codigo);
 
 -- ─── 3. Avaliação de conquistas e metas de um usuário ──────────────────────
@@ -178,8 +181,9 @@ begin
     end;
 
     if v_valor is not null and v_valor >= r.valor_alvo then
-      insert into public.dieta_historico_xp (id, id_usuario, pontos, origem, referencia_id, descricao, created_at)
+      insert into public.dieta_historico_xp (id, id_usuario, pontos, origem, referencia_id, chave_evento, descricao, created_at)
       select gen_random_uuid(), p_usuario, 50, 'meta', r.id::text || ':' || v_semana::text,
+             'meta:' || p_usuario || ':' || r.id::text || ':' || v_semana::text,
              left('Meta cumprida: ' || coalesce(r.titulo, 'meta semanal'), 120), now()
       where not exists (
         select 1 from public.dieta_historico_xp h
@@ -229,8 +233,9 @@ begin
     values (gen_random_uuid(), p_usuario, r.id, now());
 
     if r.xp > 0 then
-      insert into public.dieta_historico_xp (id, id_usuario, pontos, origem, referencia_id, descricao, created_at)
-      select gen_random_uuid(), p_usuario, r.xp, 'conquista', r.id::text, left('Conquista: ' || r.nome, 120), now()
+      insert into public.dieta_historico_xp (id, id_usuario, pontos, origem, referencia_id, chave_evento, descricao, created_at)
+      select gen_random_uuid(), p_usuario, r.xp, 'conquista', r.id::text,
+             'conquista:' || p_usuario || ':' || r.id::text, left('Conquista: ' || r.nome, 120), now()
       where not exists (
         select 1 from public.dieta_historico_xp h
         where h.id_usuario = p_usuario and h.origem = 'conquista' and h.referencia_id = r.id::text

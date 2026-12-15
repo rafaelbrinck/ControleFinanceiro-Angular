@@ -85,6 +85,90 @@ export interface ExercicioEntrada {
   dataRegistro: Date;
 }
 
+// ─── Alimentação ─────────────────────────────────────────────
+
+export type TipoRefeicao = 'cafe_manha' | 'almoco' | 'lanche' | 'jantar' | 'ceia';
+
+/** Linha de `dieta_alimentos` (um alimento consumido). */
+export interface AlimentoRegistro {
+  id: string;
+  data_registro: string;
+  tipo_refeicao: string;
+  nome: string;
+  quantidade: string | null;
+  calorias: number;
+  proteinas: number | null;
+  carboidratos: number | null;
+  gorduras: number | null;
+  /** Item do catálogo usado (nulo em registro manual ou se o item foi excluído). */
+  id_catalogo: string | null;
+  /** Quantidade em g/ml quando veio do catálogo. */
+  gramas: number | null;
+}
+
+export interface AlimentoEntrada {
+  tipo: TipoRefeicao;
+  nome: string;
+  quantidade: string | null;
+  calorias: number;
+  proteinas: number | null;
+  carboidratos: number | null;
+  gorduras: number | null;
+  dataRegistro: Date;
+  /** Vínculo opcional com o catálogo (os valores acima são a cópia gravada). */
+  idCatalogo?: string | null;
+  gramas?: number | null;
+}
+
+export type CategoriaCatalogo =
+  | 'cereais' | 'leguminosas' | 'carnes' | 'peixes' | 'ovos' | 'laticinios' | 'frutas' | 'vegetais'
+  | 'oleaginosas' | 'oleos' | 'doces' | 'bebidas' | 'preparacoes' | 'industrializados' | 'outros';
+
+/** Linha de `dieta_catalogo_alimentos` (valores por 100 g ou 100 ml). */
+export interface CatalogoAlimento {
+  id: string;
+  nome: string;
+  categoria: string;
+  unidade: 'g' | 'ml';
+  kcal_100: number;
+  proteinas_100: number | null;
+  carboidratos_100: number | null;
+  gorduras_100: number | null;
+  porcao_nome: string | null;
+  porcao_quantidade: number | null;
+  origem: 'base' | 'comunidade';
+  criado_por: string | null;
+}
+
+export interface CatalogoEntrada {
+  nome: string;
+  categoria: CategoriaCatalogo;
+  unidade: 'g' | 'ml';
+  kcal100: number;
+  proteinas100: number | null;
+  carboidratos100: number | null;
+  gorduras100: number | null;
+  porcaoNome: string | null;
+  porcaoQuantidade: number | null;
+}
+
+export interface TotaisDia {
+  calorias: number;
+  proteinas: number;
+  carboidratos: number;
+  gorduras: number;
+  itens: number;
+  /** Algum alimento do dia tem macronutrientes informados. */
+  temMacros: boolean;
+}
+
+export interface ResumoAlimentacao {
+  hoje: TotaisDia;
+  metaCalorias: number | null;
+  /** Dias distintos com alimento registrado na semana atual. */
+  diasRegistradosSemana: number;
+}
+
 /** Conquista desbloqueada pelo banco como efeito de uma operação. */
 export interface ConquistaNova {
   nome: string;
