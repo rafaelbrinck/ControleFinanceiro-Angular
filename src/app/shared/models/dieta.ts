@@ -167,6 +167,34 @@ export interface ResumoAlimentacao {
   metaCalorias: number | null;
   /** Dias distintos com alimento registrado na semana atual. */
   diasRegistradosSemana: number;
+  /** Meta diária de proteína (g), quando definida. */
+  metaProteinas?: number | null;
+}
+
+/** Dados do perfil usados pela calculadora de meta (todos opcionais). */
+export interface PerfilCalculo {
+  sexo: 'M' | 'F' | null;
+  dataNascimento: string | null;
+  alturaCm: number | null;
+  nivelAtividade: string | null;
+  objetivo: string | null;
+  metaProteinas: number | null;
+}
+
+/** Linha de `dieta_agua`. */
+export interface AguaRegistro {
+  id: string;
+  data_registro: string;
+  ml: number;
+}
+
+export interface ResumoAgua {
+  /** Registros de hoje, do mais recente para o mais antigo. */
+  registros: AguaRegistro[];
+  totalMl: number;
+  /** Meta do perfil (ou o padrão de 2000 ml quando não definida). */
+  metaMl: number;
+  metaDefinida: boolean;
 }
 
 /** Conquista desbloqueada pelo banco como efeito de uma operação. */

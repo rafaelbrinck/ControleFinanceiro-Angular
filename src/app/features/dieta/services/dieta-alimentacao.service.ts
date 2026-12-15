@@ -8,6 +8,7 @@ import {
 } from '@app/shared/models/dieta';
 import { calcularResumoAlimentacao, validarAlimentoEntrada } from '../utils/dieta-alimentacao';
 import {
+  ErroDieta,
   RecursoDieta,
   buscarTodasPaginas,
   historicoPronto,
@@ -64,6 +65,26 @@ export class DietaAlimentacaoService {
       .single();
 
     if (error) return this.falha('Erro ao registrar alimento', error.message, 'Não foi possível registrar o alimento.');
+    await this.aposAlteracao();
+    return { ok: true, conquistas: await this.conquistas.buscarNovas() };
+  }
+
+  /** Registra vários alimentos de uma vez (repetir refeição). */
+  async copiar(entradas: AlimentoEntrada[]): Promise<ResultadoOperacao> {
+    if (!entradas.length) return { ok: false, erro: 'Não há alimentos para repetir.' };
+    for (const e of entradas) {
+      const invalido = validarAlimentoEntrada(e);
+      if (invalido) return { ok: false, erro: `${e.nome}: ${invalido}` };
+    }
+    const idUsuario = await obterIdUsuarioAutenticado();
+    if (!idUsuario) return { ok: false, erro: MSG_SESSAO };
+
+    const { error } = await supabase
+      .from('dieta_alimentos')
+      .insert(entradas.map((e) => ({ id_usuario: idUsuario, ...this.colunas(e) })))
+      .select('id');
+
+    if (error) return this.falha('Erro ao repetir refeição', error.message, 'Não foi possível repetir a refeição.');
     await this.aposAlteracao();
     return { ok: true, conquistas: await this.conquistas.buscarNovas() };
   }
@@ -165,9 +186,9 @@ export class DietaAlimentacaoService {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (TABELA_AUSENTE.test(msg)) {
-        throw new Error('A alimentação ainda não foi ativada no banco (falta rodar o SQL da etapa 08).');
+        throw new ErroDieta('A alimentação ainda não foi ativada no banco (falta rodar o SQL da etapa 08).');
       }
-      if (COLUNA_CATALOGO_AUSENTE.test(msg)) throw new Error(MSG_SQL_09);
+      if (COLUNA_CATALOGO_AUSENTE.test(msg)) throw new ErroDieta(MSG_SQL_09);
       throw e;
     }
   }
@@ -177,14 +198,22 @@ export class DietaAlimentacaoService {
       historicoPronto(this.historico),
       supabase
         .from('dieta_perfil')
-        .select('meta_calorias')
+        // '*': as colunas de metas variam conforme os SQLs já aplicados.
+        .select('*')
         .eq('id_usuario', idUsuario)
         .order('created_at', { ascending: true })
         .limit(1),
     ]);
     // A meta é complementar: sem ela (ou sem a coluna ainda), o card mostra só o consumido.
     if (perfil.error) console.error('Erro ao carregar meta de calorias:', perfil.error.message);
-    const meta = Number(perfil.data?.[0]?.meta_calorias);
-    return calcularResumoAlimentacao(registros, Number.isFinite(meta) && meta > 0 ? meta : null);
+    const linha = (perfil.data?.[0] ?? {}) as Record<string, unknown>;
+    const positivo = (v: unknown) => {
+      const n = Number(v);
+      return v !== null && v !== undefined && Number.isFinite(n) && n > 0 ? n : null;
+    };
+    return {
+      ...calcularResumoAlimentacao(registros, positivo(linha['meta_calorias'])),
+      metaProteinas: positivo(linha['meta_proteinas_g']),
+    };
   }
 }

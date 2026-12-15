@@ -18,6 +18,10 @@ import { DietaPesoMetaFormComponent } from '../../components/metas/peso-meta-for
 import { DietaCaloriasMetaFormComponent } from '../../components/metas/calorias-meta-form/dieta-calorias-meta-form.component';
 import { DietaAlimentacaoCardComponent } from '../../components/dashboard/alimentacao-card/dieta-alimentacao-card.component';
 import { DietaAlimentacaoService } from '../../services/dieta-alimentacao.service';
+import { DietaAguaCardComponent } from '../../components/agua/agua-card/dieta-agua-card.component';
+import { DietaLembretesCardComponent } from '../../components/lembretes/dieta-lembretes-card.component';
+import { DietaDuplaCardComponent } from '../../components/dashboard/dupla-card/dieta-dupla-card.component';
+import { DietaResumoSemanalComponent } from '../../components/dashboard/resumo-semanal/dieta-resumo-semanal.component';
 import { DietaMeta } from '@app/shared/models/dieta';
 import { calcularProgressoPesoMeta } from '../../utils/dieta-metas';
 
@@ -53,6 +57,10 @@ const MENSAGENS_PADRAO = [
     DietaPesoMetaFormComponent,
     DietaCaloriasMetaFormComponent,
     DietaAlimentacaoCardComponent,
+    DietaAguaCardComponent,
+    DietaResumoSemanalComponent,
+    DietaDuplaCardComponent,
+    DietaLembretesCardComponent,
   ],
   templateUrl: './dieta-inicio.component.html',
   styleUrl: './dieta-inicio.component.scss',

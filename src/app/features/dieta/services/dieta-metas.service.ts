@@ -6,6 +6,7 @@ import {
   ResultadoOperacao,
   ResumoExercicios,
   ResumoPeso,
+  PerfilCalculo,
 } from '@app/shared/models/dieta';
 import { chaveDiaLocal } from '../utils/dieta-datas';
 import {
@@ -160,12 +161,76 @@ export class DietaMetasService {
     return this.concluir();
   }
 
+  /** Dados da calculadora salvos no perfil (vazios se ainda não preenchidos ou sem o SQL 12). */
+  async carregarPerfilCalculo(): Promise<PerfilCalculo> {
+    const vazio: PerfilCalculo = {
+      sexo: null, dataNascimento: null, alturaCm: null, nivelAtividade: null, objetivo: null, metaProteinas: null,
+    };
+    const idUsuario = await obterIdUsuarioAutenticado();
+    if (!idUsuario) return vazio;
+    const { data, error } = await supabase
+      .from('dieta_perfil')
+      .select('*')
+      .eq('id_usuario', idUsuario)
+      .order('created_at', { ascending: true })
+      .limit(1);
+    if (error) {
+      console.error('Erro ao ler perfil:', error.message);
+      return vazio;
+    }
+    const l = (data?.[0] ?? {}) as Record<string, unknown>;
+    const num = (v: unknown) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
+    const sexo = l['sexo_biologico'];
+    return {
+      sexo: sexo === 'M' || sexo === 'F' ? sexo : null,
+      dataNascimento: typeof l['data_nascimento'] === 'string' ? (l['data_nascimento'] as string).slice(0, 10) : null,
+      alturaCm: num(l['altura_cm']),
+      nivelAtividade: typeof l['nivel_atividade'] === 'string' ? (l['nivel_atividade'] as string) : null,
+      objetivo: typeof l['objetivo_meta'] === 'string' ? (l['objetivo_meta'] as string) : null,
+      metaProteinas: num(l['meta_proteinas_g']),
+    };
+  }
+
+  /** Salva os dados da calculadora e as metas sugeridas (calorias e proteína). */
+  async salvarCalculo(
+    dados: { sexo: string; dataNascimento: string; alturaCm: number; nivel: string; objetivo: string },
+    metaCalorias: number,
+    metaProteinas: number,
+  ): Promise<ResultadoOperacao> {
+    const invalido = validarMetaCalorias(metaCalorias);
+    if (invalido) return { ok: false, erro: invalido };
+    const res = await this.salvarNoPerfil(
+      {
+        sexo_biologico: dados.sexo,
+        data_nascimento: dados.dataNascimento,
+        altura_cm: Math.round(dados.alturaCm),
+        nivel_atividade: dados.nivel,
+        objetivo_meta: dados.objetivo,
+        meta_calorias: metaCalorias,
+        meta_proteinas_g: metaProteinas,
+      },
+      false,
+      'Não foi possível salvar. Confira se o SQL 12 já foi aplicado no banco.',
+    );
+    if (!res.ok) return res;
+    await this.alimentacao.resumo.carregar(true);
+    return this.concluir();
+  }
+
+  /**
+   * Grava campos do perfil para outros serviços (ex.: meta de água), sem invalidar
+   * caches de metas — quem chama recarrega o que precisa.
+   */
+  salvarCampoPerfil(campos: Record<string, number | string | null>, remocao: boolean, msg: string): Promise<ResultadoOperacao> {
+    return this.salvarNoPerfil(campos, remocao, msg);
+  }
+
   /**
    * Atualiza o perfil do usuário (o mais antigo, mesmo critério da leitura) ou cria
    * um, quando não existe. `remocao` evita criar perfil só para gravar nulo.
    */
   private async salvarNoPerfil(
-    campos: Record<string, number | null>,
+    campos: Record<string, number | string | null>,
     remocao: boolean,
     msg: string,
   ): Promise<ResultadoOperacao> {

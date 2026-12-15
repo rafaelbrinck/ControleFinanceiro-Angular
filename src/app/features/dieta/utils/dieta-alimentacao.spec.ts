@@ -6,6 +6,8 @@ import {
   dataNaRefeicao,
   lerCalorias,
   lerMacro,
+  montarCopias,
+  refeicaoParaRepetir,
   refeicaoPorHorario,
   sugerirAlimentos,
   totalizar,
@@ -106,5 +108,39 @@ describe('Dieta — alimentação: dia, totais e sugestões', () => {
     expect(r.hoje.calorias).toBe(590);
     expect(r.diasRegistradosSemana).toBe(3); // 14, 15 e 16 (seg a qua)
     expect(r.metaCalorias).toBe(2000);
+  });
+});
+
+describe('Dieta — alimentação: repetir refeição', () => {
+  const regs = [
+    al('a', local(14, 7, 40), 'Pão', 150, 'cafe_manha'),
+    al('b', local(14, 7, 45), 'Café com leite', 90, 'cafe_manha', { id_catalogo: 'cat1', gramas: 200 }),
+    al('c', local(11, 12), 'Arroz', 192, 'almoco'),
+    al('d', local(3, 12), 'Feijão', 76, 'almoco'),
+  ];
+
+  it('acha a refeição mais recente do mesmo tipo nos 7 dias anteriores', () => {
+    const r = refeicaoParaRepetir(regs, '2026-12-15', 'cafe_manha');
+    expect(r?.dia).toBe('2026-12-14');
+    expect(r?.itens.map((x) => x.nome)).toEqual(['Pão', 'Café com leite']);
+    expect(r?.calorias).toBe(240);
+    expect(refeicaoParaRepetir(regs, '2026-12-15', 'almoco')?.dia).toBe('2026-12-11');
+    expect(refeicaoParaRepetir(regs, '2026-12-15', 'jantar')).toBeNull();
+    // Feijão do dia 3 está a mais de 7 dias do dia 11
+    expect(refeicaoParaRepetir(regs, '2026-12-11', 'almoco')).toBeNull();
+  });
+
+  it('copia valores e vínculo com o catálogo, no horário da refeição', () => {
+    const itens = refeicaoParaRepetir(regs, '2026-12-15', 'cafe_manha')!.itens;
+    const copias = montarCopias(itens, '2026-12-15', 'cafe_manha', local(15, 10));
+    expect(copias.length).toBe(2);
+    expect(copias[1]).toEqual(jasmine.objectContaining({ nome: 'Café com leite', calorias: 90, idCatalogo: 'cat1', gramas: 200, tipo: 'cafe_manha' }));
+    expect(copias[0]!.dataRegistro.getHours()).toBe(7);
+  });
+
+  it('não grava no futuro: usa agora se o horário da refeição ainda não chegou', () => {
+    const agora = local(15, 9, 0);
+    const copias = montarCopias([al('x', local(14, 19), 'Sopa', 200, 'jantar')], '2026-12-15', 'jantar', agora);
+    expect(copias[0]!.dataRegistro.getTime()).toBe(agora.getTime());
   });
 });

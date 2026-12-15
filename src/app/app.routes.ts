@@ -285,6 +285,13 @@ export const routes: Routes = [
             './features/dieta/pages/conquistas/dieta-conquistas.component'
           ).then((m) => m.DietaConquistasComponent),
       },
+      {
+        path: 'dupla',
+        loadComponent: () =>
+          import('./features/dieta/pages/dupla/dieta-dupla.component').then(
+            (m) => m.DietaDuplaComponent,
+          ),
+      },
     ],
   },
 

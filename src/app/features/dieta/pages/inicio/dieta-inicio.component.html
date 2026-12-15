@@ -76,7 +76,23 @@
     </div>
 
     <div class="col-12">
+      <app-dieta-dupla-card />
+    </div>
+
+    <div class="col-12">
+      <app-dieta-resumo-semanal />
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <app-dieta-agua-card />
+    </div>
+
+    <div class="col-12 col-lg-7">
       <app-dieta-conquistas-card [secao]="conquistas()" (recarregar)="recarregarConquistas()" />
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <app-dieta-lembretes-card />
     </div>
   </div>
 </div>

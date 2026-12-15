@@ -60,5 +60,14 @@ export class DietaLayoutComponent {
       path: '/dieta/conquistas',
       icon: 'bi-trophy',
     },
+    {
+      label: 'Em dupla',
+      labelCurto: 'Dupla',
+      path: '/dieta/dupla',
+      icon: 'bi-people-fill',
+    },
   ];
+
+  /** Barra inferior do celular comporta 5 abas; "Em dupla" fica acessível pelo card do Início. */
+  readonly linksMobile = this.links.filter((l) => l.path !== '/dieta/dupla');
 }

@@ -77,7 +77,7 @@
 
   <!-- Mobile: navegação inferior por abas -->
   <nav class="dieta-tabbar d-lg-none fixed-bottom bg-white border-top" aria-label="Navegação do módulo Dieta">
-    @for (link of links; track link.path) {
+    @for (link of linksMobile; track link.path) {
       <a
         class="dieta-tab"
         [routerLink]="link.path"

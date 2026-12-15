@@ -227,3 +227,68 @@ export function calcularResumoAlimentacao(
     diasRegistradosSemana: dias.size,
   };
 }
+
+// ─── Repetir refeição ────────────────────────────────────────
+
+/** Desloca uma chave de dia (yyyy-MM-dd) em N dias, no fuso local. */
+export function deslocarDia(chave: string, dias: number): string {
+  const [y, m, d] = chave.split('-').map(Number) as [number, number, number];
+  return chaveDiaLocal(new Date(y, m - 1, d + dias));
+}
+
+export interface RefeicaoParaRepetir {
+  /** Dia de origem (yyyy-MM-dd). */
+  dia: string;
+  itens: AlimentoRegistro[];
+  calorias: number;
+}
+
+export const REPETIR_DIAS_MAX = 7;
+export const REPETIR_ITENS_MAX = 20;
+
+/**
+ * Refeição do mesmo tipo mais recente nos dias anteriores a `chaveDia`
+ * (até 7 dias para trás), para repetir com 1 toque. Null se não houver.
+ */
+export function refeicaoParaRepetir(
+  registros: AlimentoRegistro[],
+  chaveDia: string,
+  tipo: TipoRefeicao,
+): RefeicaoParaRepetir | null {
+  const tipoDe = (r: AlimentoRegistro): TipoRefeicao => defRefeicao(r.tipo_refeicao)?.codigo ?? 'lanche';
+  for (let i = 1; i <= REPETIR_DIAS_MAX; i++) {
+    const dia = deslocarDia(chaveDia, -i);
+    const itens = alimentosDoDia(registros, dia).filter((r) => tipoDe(r) === tipo);
+    if (itens.length) {
+      const lista = itens.slice(0, REPETIR_ITENS_MAX);
+      return { dia, itens: lista, calorias: lista.reduce((s, r) => s + kcal(r), 0) };
+    }
+  }
+  return null;
+}
+
+/**
+ * Cópias dos itens para o dia escolhido, no horário típico da refeição
+ * (ou agora, se esse horário ainda não chegou). Os valores são copiados como estão.
+ */
+export function montarCopias(
+  itens: AlimentoRegistro[],
+  chaveDia: string,
+  tipo: TipoRefeicao,
+  agora: Date = new Date(),
+): AlimentoEntrada[] {
+  const horario = dataNaRefeicao(chaveDia, tipo);
+  const quando = horario.getTime() > agora.getTime() ? agora : horario;
+  return itens.map((r) => ({
+    tipo,
+    nome: r.nome,
+    quantidade: r.quantidade,
+    calorias: kcal(r),
+    proteinas: r.proteinas,
+    carboidratos: r.carboidratos,
+    gorduras: r.gorduras,
+    dataRegistro: new Date(quando),
+    idCatalogo: r.id_catalogo ?? null,
+    gramas: r.gramas ?? null,
+  }));
+}

@@ -10,6 +10,7 @@ import {
 } from '../../../utils/dieta-alimentacao';
 import { formatarInteiro } from '../../../utils/dieta-datas';
 import { avisarSucesso } from '../../../utils/dieta-feedback';
+import { DietaCalculadoraMetaComponent } from '../calculadora-meta/dieta-calculadora-meta.component';
 
 const PASSO = 50;
 const PADRAO = 2000;
@@ -18,8 +19,19 @@ const PADRAO = 2000;
 @Component({
   selector: 'app-dieta-calorias-meta-form',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, DietaCalculadoraMetaComponent],
   template: `
+    @if (calculando()) {
+      <app-dieta-calculadora-meta (aplicado)="salvo.emit()" (voltar)="calculando.set(false)" />
+    } @else {
+    <button type="button" class="btn calcular w-100 mb-3" (click)="calculando.set(true)">
+      <i class="bi bi-calculator me-2" aria-hidden="true"></i>
+      <span class="text-start flex-grow-1">
+        <span class="d-block fw-bold">Calcular para mim</span>
+        <span class="d-block small text-muted">Pela sua altura, idade, atividade e objetivo (inclui proteína)</span>
+      </span>
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
     <form (ngSubmit)="salvar()" novalidate>
       <label for="dietaMetaKcal" class="form-label fw-semibold small text-muted mb-2">Calorias por dia</label>
       <div class="d-flex align-items-center gap-2 mb-1">
@@ -65,12 +77,15 @@ const PADRAO = 2000;
         </button>
       }
     </form>
+    }
   `,
   styles: `
     .passo { width: 48px; height: 48px; border-radius: 0.9rem; flex-shrink: 0; }
     .valor { font-size: 1.35rem; font-weight: 700; }
     .input-group .form-control, .input-group-text { min-height: 48px; }
     .acao { min-height: 48px; }
+    .calcular { display: flex; align-items: center; gap: 0.25rem; min-height: 60px; border-radius: 1rem;
+                background: #f0fdf4; border: 1px solid #bbf7d0; color: #047857; text-align: left; }
   `,
 })
 export class DietaCaloriasMetaFormComponent implements OnInit {
@@ -89,6 +104,7 @@ export class DietaCaloriasMetaFormComponent implements OnInit {
   protected readonly salvando = signal(false);
   protected readonly tentou = signal(false);
   protected readonly erro = signal<string | null>(null);
+  protected readonly calculando = signal(false);
 
   protected readonly valor = computed(() => lerCalorias(this.texto()));
   protected readonly erroValor = computed(() => {

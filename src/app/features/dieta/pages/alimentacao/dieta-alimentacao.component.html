@@ -59,6 +59,21 @@
             <p class="small text-muted mb-0 mt-2">Defina uma meta diária para acompanhar quanto falta.</p>
           }
 
+          @if (progressoProteina(); as pr) {
+            <div class="mt-3">
+              <div class="d-flex justify-content-between small">
+                <span class="fw-semibold text-dark">Proteínas</span>
+                <span [class.text-success]="pr.atingida" [class.fw-bold]="pr.atingida">
+                  {{ dec(pr.total) }} / {{ pr.meta }} g @if (pr.atingida) {<i class="bi bi-check-circle-fill ms-1" aria-hidden="true"></i>}
+                </span>
+              </div>
+              <div class="prot-track mt-1" role="progressbar" [attr.aria-valuenow]="pr.largura" aria-valuemin="0"
+                   aria-valuemax="100" aria-label="Proteínas consumidas em relação à meta">
+                <div class="prot-fill" [style.width.%]="pr.largura"></div>
+              </div>
+            </div>
+          }
+
           @if (totais().temMacros) {
             <div class="macros mt-3">
               <span><strong>{{ dec(totais().proteinas) }} g</strong> proteínas</span>
@@ -68,6 +83,11 @@
           }
         </div>
       </section>
+
+      <!-- Água (sempre do dia de hoje) -->
+      @if (ehHoje()) {
+        <app-dieta-agua-card class="mb-3" />
+      }
 
       <!-- Refeições -->
       <div class="d-flex flex-column gap-2">
@@ -111,6 +131,18 @@
                     </li>
                   }
                 </ul>
+              } @else if (paraRepetir().has(g.def.codigo)) {
+                @let rep = paraRepetir().get(g.def.codigo)!;
+                <button type="button" class="btn btn-light btn-sm rounded-pill repetir mt-2"
+                        [disabled]="repetindo() !== null" (click)="repetir(g.def.codigo)">
+                  @if (repetindo() === g.def.codigo) {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Repetindo…
+                  } @else {
+                    <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>
+                    Repetir {{ rotuloOrigem(rep.dia) }}
+                    <span class="text-muted">· {{ rep.itens.length }} {{ rep.itens.length === 1 ? 'item' : 'itens' }} · {{ fmt(rep.calorias) }} kcal</span>
+                  }
+                </button>
               }
             </div>
           </section>

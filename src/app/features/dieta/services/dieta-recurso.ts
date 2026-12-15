@@ -36,6 +36,9 @@ export async function buscarTodasPaginas<T>(
   }
 }
 
+/** Erro com mensagem já pronta para o usuário (ex.: "falta rodar o SQL"). */
+export class ErroDieta extends Error {}
+
 const VAZIO: SecaoDados<never> = { estado: 'ocioso', dados: null, erro: null };
 
 /**
@@ -88,7 +91,8 @@ export class RecursoDieta<T> {
       } catch (e) {
         console.error(`${this.mensagemErro}:`, e);
         if (minhaSeq === this.seq) {
-          this._estado.set({ estado: 'erro', dados: null, erro: this.mensagemErro });
+          const erro = e instanceof ErroDieta ? e.message : this.mensagemErro;
+          this._estado.set({ estado: 'erro', dados: null, erro });
         }
       }
     })();

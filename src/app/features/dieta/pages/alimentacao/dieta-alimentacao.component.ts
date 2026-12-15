@@ -7,13 +7,20 @@ import { DietaAlimentoFormComponent } from '../../components/alimentacao/aliment
 import { DietaPageHeaderComponent } from '../../components/page-header/dieta-page-header.component';
 import { DietaSecaoEstadoComponent } from '../../components/secao-estado/dieta-secao-estado.component';
 import { DietaSheetComponent } from '../../components/sheet/dieta-sheet.component';
+import { DietaAguaCardComponent } from '../../components/agua/agua-card/dieta-agua-card.component';
 import { DietaAlimentacaoService } from '../../services/dieta-alimentacao.service';
 import {
+  REFEICOES,
+  RefeicaoParaRepetir,
   agruparPorRefeicao,
   alimentosDoDia,
   defRefeicao,
+  deslocarDia,
+  montarCopias,
+  refeicaoParaRepetir,
   totalizar,
 } from '../../utils/dieta-alimentacao';
+import { avisarSucesso } from '../../utils/dieta-feedback';
 import { formatarNumero } from '../../utils/dieta-catalogo';
 import { chaveDiaLocal, formatarInteiro } from '../../utils/dieta-datas';
 
@@ -24,11 +31,7 @@ type Painel =
 
 const fmtDia = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
 const fmtHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
-function deslocarDia(chave: string, dias: number): string {
-  const [y, m, d] = chave.split('-').map(Number) as [number, number, number];
-  return chaveDiaLocal(new Date(y, m - 1, d + dias));
-}
+const fmtSemana = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' });
 
 /** Alimentação — refeições de um dia, calorias contra a meta, cadastro/edição/exclusão. */
 @Component({
@@ -40,6 +43,7 @@ function deslocarDia(chave: string, dias: number): string {
     DietaSheetComponent,
     DietaAlimentoFormComponent,
     DietaCaloriasMetaFormComponent,
+    DietaAguaCardComponent,
   ],
   templateUrl: './dieta-alimentacao.component.html',
   styleUrl: './dieta-alimentacao.component.scss',
@@ -56,6 +60,7 @@ export class DietaAlimentacaoComponent implements OnInit {
   readonly dia = signal(chaveDiaLocal(new Date()));
   readonly painel = signal<Painel | null>(null);
   readonly excluindoId = signal<string | null>(null);
+  readonly repetindo = signal<TipoRefeicao | null>(null);
 
   readonly ehHoje = computed(() => this.dia() === chaveDiaLocal(new Date()));
   readonly tituloDia = computed(() => {
@@ -69,7 +74,27 @@ export class DietaAlimentacaoComponent implements OnInit {
   readonly doDia = computed(() => alimentosDoDia(this.historico().dados ?? [], this.dia()));
   readonly totais = computed(() => totalizar(this.doDia()));
   readonly grupos = computed(() => agruparPorRefeicao(this.doDia()));
+  /** Para cada refeição vazia no dia: a mesma refeição mais recente para repetir. */
+  readonly paraRepetir = computed(() => {
+    const historico = this.historico().dados ?? [];
+    const doDia = this.doDia();
+    const mapa = new Map<TipoRefeicao, RefeicaoParaRepetir>();
+    for (const def of REFEICOES) {
+      if (doDia.some((r) => (defRefeicao(r.tipo_refeicao)?.codigo ?? 'lanche') === def.codigo)) continue;
+      const r = refeicaoParaRepetir(historico, this.dia(), def.codigo);
+      if (r) mapa.set(def.codigo, r);
+    }
+    return mapa;
+  });
+
   readonly metaCalorias = computed(() => this.resumo().dados?.metaCalorias ?? null);
+  readonly metaProteinas = computed(() => this.resumo().dados?.metaProteinas ?? null);
+  readonly progressoProteina = computed(() => {
+    const meta = this.metaProteinas();
+    if (!meta) return null;
+    const total = this.totais().proteinas;
+    return { total, meta, largura: Math.min(100, Math.round((total / meta) * 100)), atingida: total >= meta };
+  });
 
   readonly progresso = computed(() => {
     const meta = this.metaCalorias();
@@ -141,6 +166,35 @@ export class DietaAlimentacaoComponent implements OnInit {
   tipoNovo(): TipoRefeicao | null {
     const p = this.painel();
     return p?.modo === 'novo' ? p.tipo : null;
+  }
+
+  /** "ontem", "anteontem" ou o dia da semana ("de segunda"). */
+  rotuloOrigem(diaOrigem: string): string {
+    if (diaOrigem === deslocarDia(this.dia(), -1)) return this.ehHoje() ? 'de ontem' : 'do dia anterior';
+    const [y, m, d] = diaOrigem.split('-').map(Number) as [number, number, number];
+    return 'de ' + fmtSemana.format(new Date(y, m - 1, d)).replace('-feira', '');
+  }
+
+  async repetir(tipo: TipoRefeicao): Promise<void> {
+    const origem = this.paraRepetir().get(tipo);
+    if (!origem || this.repetindo()) return;
+    this.repetindo.set(tipo);
+    try {
+      const res = await this.alimentacao.copiar(montarCopias(origem.itens, this.dia(), tipo));
+      if (!res.ok) {
+        this.alertaService.erro('Não foi possível repetir', res.erro);
+        return;
+      }
+      const qtd = origem.itens.length;
+      avisarSucesso(
+        this.alertaService,
+        'Refeição repetida',
+        `${defRefeicao(tipo)?.rotulo}: ${qtd} ${qtd === 1 ? 'item registrado' : 'itens registrados'} (${this.fmt(origem.calorias)} kcal).`,
+        res,
+      );
+    } finally {
+      this.repetindo.set(null);
+    }
   }
 
   confirmarExclusao(r: AlimentoRegistro): void {
