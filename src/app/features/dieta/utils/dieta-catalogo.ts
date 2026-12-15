@@ -18,6 +18,13 @@ export const CATEGORIAS_CATALOGO: readonly { codigo: CategoriaCatalogo; rotulo: 
   { codigo: 'outros', rotulo: 'Outros' },
 ];
 
+/** Selo exibido na busca e citação da fonte. */
+export function seloOrigem(origem: string, completo = false): string {
+  if (origem === 'taco') return completo ? 'TACO 4ª ed. (NEPA/UNICAMP)' : 'TACO';
+  if (origem === 'base') return completo ? 'Referência (aproximado)' : 'Referência';
+  return 'Comunidade';
+}
+
 export const CATALOGO_NOME_MIN = 2;
 export const CATALOGO_NOME_MAX = 80;
 export const KCAL_100_MAX = 900;
@@ -125,7 +132,7 @@ export function ordenarResultados(itens: CatalogoAlimento[], termo: string): Cat
   const t = normalizarNomeAlimento(termo);
   const peso = (c: CatalogoAlimento) => {
     const n = normalizarNomeAlimento(c.nome);
-    return (n.startsWith(t) ? 0 : n.split(' ').some((p) => p.startsWith(t)) ? 1 : 2) * 2 + (c.origem === 'base' ? 0 : 1);
+    return (n.startsWith(t) ? 0 : n.split(' ').some((p) => p.startsWith(t)) ? 1 : 2) * 2 + (c.origem === 'comunidade' ? 1 : 0);
   };
   return [...itens].sort((a, b) => peso(a) - peso(b) || a.nome.localeCompare(b.nome, 'pt-BR'));
 }

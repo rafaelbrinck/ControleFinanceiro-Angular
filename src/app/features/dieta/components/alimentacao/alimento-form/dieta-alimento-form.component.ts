@@ -23,6 +23,7 @@ import {
   descreverQuantidade,
   formatarNumero,
   lerDecimal,
+  seloOrigem,
 } from '../../../utils/dieta-catalogo';
 import { chaveDiaLocal } from '../../../utils/dieta-datas';
 import { avisarSucesso } from '../../../utils/dieta-feedback';
@@ -84,6 +85,7 @@ export class DietaAlimentoFormComponent implements OnInit {
   protected readonly porcoes = signal<number | null>(null);
   protected readonly itemEmEdicao = signal<CatalogoAlimento | null>(null);
   protected readonly preenchimento = signal<PreenchimentoCatalogo | null>(null);
+  protected readonly selo = seloOrigem;
   protected readonly buscandoCodigo = signal(false);
   protected readonly erroCodigo = signal<string | null>(null);
 

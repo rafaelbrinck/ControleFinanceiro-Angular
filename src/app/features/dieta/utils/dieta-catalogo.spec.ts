@@ -6,6 +6,7 @@ import {
   lerDecimal,
   normalizarNomeAlimento,
   ordenarResultados,
+  seloOrigem,
   validarCatalogoEntrada,
 } from './dieta-catalogo';
 
@@ -46,6 +47,13 @@ describe('Dieta — catálogo: busca e nomes', () => {
       'Arroz integral cozido',
       'Feijão com arroz',
     ]);
+  });
+  it('TACO conta como referência na ordenação e tem selo com a fonte', () => {
+    const lista = [item('Arroz, tipo 1, cozido (meu)', { origem: 'comunidade' }), item('Arroz, tipo 1, cozido', { origem: 'taco' })];
+    expect(ordenarResultados(lista, 'arroz')[0]!.origem).toBe('taco');
+    expect(seloOrigem('taco')).toBe('TACO');
+    expect(seloOrigem('taco', true)).toContain('NEPA/UNICAMP');
+    expect(seloOrigem('comunidade')).toBe('Comunidade');
   });
 });
 

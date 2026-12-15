@@ -136,7 +136,8 @@ export interface CatalogoAlimento {
   gorduras_100: number | null;
   porcao_nome: string | null;
   porcao_quantidade: number | null;
-  origem: 'base' | 'comunidade';
+  /** base = referência inicial; taco = Tabela TACO (NEPA/UNICAMP); comunidade = cadastrado por usuários. */
+  origem: 'base' | 'taco' | 'comunidade';
   criado_por: string | null;
 }
 

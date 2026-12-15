@@ -87,8 +87,8 @@
                     <span class="d-block text-truncate">{{ c.nome }}</span>
                     <span class="d-block small text-muted">
                       {{ fmt(c.kcal_100) }} kcal / 100 {{ c.unidade }}
-                      · <span [class.selo-base]="c.origem === 'base'" [class.selo-comunidade]="c.origem === 'comunidade'">
-                          {{ c.origem === 'base' ? 'Referência' : 'Comunidade' }}</span>
+                      · <span [class.selo-base]="c.origem !== 'comunidade'" [class.selo-comunidade]="c.origem === 'comunidade'">
+                          {{ selo(c.origem) }}</span>
                     </span>
                   </span>
                   <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
@@ -121,8 +121,8 @@
                   <p class="fw-bold text-dark mb-0">{{ i.nome }}</p>
                   <p class="small text-muted mb-0">
                     {{ fmt(i.kcal_100) }} kcal / 100 {{ i.unidade }} ·
-                    <span [class.selo-base]="i.origem === 'base'" [class.selo-comunidade]="i.origem === 'comunidade'">
-                      {{ i.origem === 'base' ? 'Referência (aproximado)' : 'Comunidade' }}</span>
+                    <span [class.selo-base]="i.origem !== 'comunidade'" [class.selo-comunidade]="i.origem === 'comunidade'">
+                      {{ selo(i.origem, true) }}</span>
                   </p>
                 </div>
                 @if (catalogo.ehMeu(i)) {
