@@ -1,0 +1,109 @@
+<form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <!-- Tipo -->
+  <fieldset class="mb-3">
+    <legend class="form-label fw-semibold small text-muted mb-2">Tipo de exercício</legend>
+    <div class="tipos" role="radiogroup" aria-label="Tipo de exercício">
+      @for (t of tipos; track t.rotulo) {
+        <button
+          type="button"
+          class="tipo"
+          role="radio"
+          [class.tipo--ativo]="tipoSelecionado() === t.rotulo"
+          [attr.aria-checked]="tipoSelecionado() === t.rotulo"
+          (click)="escolherTipo(t.rotulo)"
+        >
+          <i class="bi" [class]="'bi ' + t.icone" aria-hidden="true"></i>
+          <span>{{ t.rotulo }}</span>
+        </button>
+      }
+    </div>
+    @if (invalido('tipo')) {
+      <p class="small text-danger mb-0 mt-1">Escolha o tipo de exercício.</p>
+    }
+    @if (tipoSelecionado() === TIPO_OUTRO) {
+      <div class="form-floating mt-2">
+        <input
+          id="dietaExTipoOutro"
+          type="text"
+          class="form-control rounded-4"
+          formControlName="tipoOutro"
+          [maxlength]="TIPO_MAX"
+          placeholder="Qual atividade?"
+          [class.is-invalid]="invalido('tipoOutro')"
+        />
+        <label for="dietaExTipoOutro">Qual atividade? (opcional)</label>
+      </div>
+    }
+  </fieldset>
+
+  <!-- Duração -->
+  <fieldset class="mb-3">
+    <legend class="form-label fw-semibold small text-muted mb-2">Duração</legend>
+    <div class="d-flex flex-wrap gap-1 mb-2">
+      @for (min of atalhos; track min) {
+        <button type="button" class="btn btn-sm rounded-pill atalho" [class.atalho--ativo]="atalhoAtivo(min)" (click)="aplicarAtalho(min)">
+          {{ min < 60 ? min + ' min' : min === 60 ? '1h' : '1h ' + (min - 60) + 'min' }}
+        </button>
+      }
+    </div>
+    <div class="row g-2">
+      <div class="col-6">
+        <div class="form-floating">
+          <input id="dietaExHoras" type="text" inputmode="numeric" class="form-control rounded-4 duracao"
+                 formControlName="horas" placeholder="0" [class.is-invalid]="tentouSalvar() && !!erroDuracao()" />
+          <label for="dietaExHoras">Horas</label>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="form-floating">
+          <input id="dietaExMinutos" type="text" inputmode="numeric" class="form-control rounded-4 duracao"
+                 formControlName="minutos" placeholder="0" [class.is-invalid]="tentouSalvar() && !!erroDuracao()" />
+          <label for="dietaExMinutos">Minutos</label>
+        </div>
+      </div>
+    </div>
+    @if (tentouSalvar() && erroDuracao(); as msg) {
+      <p class="small text-danger mb-0 mt-1">{{ msg }}</p>
+    } @else if (resumoDuracao()) {
+      <p class="small text-muted mb-0 mt-1">Total: <strong class="text-dark">{{ resumoDuracao() }}</strong></p>
+    }
+  </fieldset>
+
+  <!-- Data -->
+  <div class="form-floating mb-1">
+    <input
+      id="dietaExData"
+      type="datetime-local"
+      class="form-control rounded-4"
+      formControlName="dataHora"
+      [max]="maxData"
+      [class.is-invalid]="invalido('dataHora')"
+    />
+    <label for="dietaExData">Data e hora do exercício</label>
+  </div>
+  @if (invalido('dataHora')) {
+    <p class="small text-danger mb-3">Informe uma data válida que não esteja no futuro.</p>
+  } @else {
+    <p class="small text-muted mb-3">Pode ser um treino de outro dia.</p>
+  }
+
+  @if (erro(); as mensagem) {
+    <div class="alert alert-danger rounded-4 py-2 small d-flex gap-2 align-items-start" role="alert">
+      <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i>
+      <span>{{ mensagem }}</span>
+    </div>
+  }
+
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-light rounded-pill fw-semibold flex-fill acao" (click)="cancelado.emit()" [disabled]="salvando()">
+      Cancelar
+    </button>
+    <button type="submit" class="btn btn-success rounded-pill fw-bold flex-fill acao" [disabled]="salvando()">
+      @if (salvando()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Salvando…
+      } @else {
+        <i class="bi bi-check-lg me-1" aria-hidden="true"></i> {{ edicao() ? 'Salvar alterações' : 'Registrar' }}
+      }
+    </button>
+  </div>
+</form>

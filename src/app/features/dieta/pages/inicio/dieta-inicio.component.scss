@@ -1,0 +1,135 @@
+.dieta-page {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.hero {
+  color: #fff;
+  background: linear-gradient(135deg, #047857 0%, #059669 60%, #0d9488 100%);
+  box-shadow: 0 12px 28px rgba(4, 120, 87, 0.22);
+}
+
+.hero-title {
+  font-size: clamp(1.3rem, 5vw, 1.85rem);
+  letter-spacing: -0.02em;
+}
+
+.hero-sub {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.9rem;
+}
+
+.nivel-badge {
+  flex-shrink: 0;
+  width: 76px;
+  padding: 0.45rem 0.35rem;
+  border-radius: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.nivel-label {
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+
+.nivel-valor {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.nivel-nome {
+  max-width: 100%;
+  font-size: 0.65rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+/* Ações rápidas: 2 principais em destaque + 2 atalhos */
+.acoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.acao {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+  border-radius: 1rem;
+  font-weight: 700;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.acao--principal {
+  min-height: 56px;
+  padding: 0.6rem 0.8rem;
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  font-size: 0.92rem;
+}
+
+.acao-icone {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+
+.acao--peso .acao-icone {
+  background: #d1fae5;
+  color: #059669;
+}
+
+.acao--exercicio .acao-icone {
+  background: #ffedd5;
+  color: #ea580c;
+}
+
+.acao--secundaria {
+  justify-content: center;
+  min-height: 40px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f9;
+}
+
+@media (min-width: 768px) {
+  .acoes {
+    grid-template-columns: 1fr 1fr auto auto;
+  }
+
+  .acao--secundaria {
+    padding: 0.4rem 1rem;
+  }
+}
+
+@media (hover: hover) {
+  .acao:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  }
+}
+
+.acao:active {
+  transform: scale(0.98);
+}

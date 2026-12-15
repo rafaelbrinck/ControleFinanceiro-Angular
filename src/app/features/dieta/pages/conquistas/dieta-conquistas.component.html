@@ -1,0 +1,111 @@
+<div class="mx-auto" style="max-width: 1100px">
+  <app-dieta-page-header
+    titulo="Conquistas"
+    subtitulo="Desbloqueie medalhas registrando sua rotina"
+    icone="bi-trophy"
+  />
+
+  <div class="row g-3 mb-3 mb-md-4">
+    <div class="col-12 col-lg-7">
+      <app-dieta-nivel-card [secao]="gamificacao()" (recarregar)="recarregarGamificacao()" />
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <section class="card border-0 shadow-sm rounded-4 h-100" aria-labelledby="resumo-conq-titulo">
+        <div class="card-body p-3 p-md-4">
+          <h2 id="resumo-conq-titulo" class="h6 fw-bold mb-3">
+            <i class="bi bi-trophy-fill text-warning me-1" aria-hidden="true"></i> Sua coleção
+          </h2>
+          @switch (catalogo().estado) {
+            @case ('pronto') {
+              <div class="d-flex align-items-end gap-2 mb-2">
+                <span class="contador">{{ desbloqueadas() }}</span>
+                <span class="text-muted fw-semibold pb-1">de {{ total() }} conquistas</span>
+              </div>
+              <div class="trilha" role="progressbar" [attr.aria-valuenow]="percentual()" aria-valuemin="0"
+                   aria-valuemax="100" aria-label="Conquistas desbloqueadas">
+                <div class="trilha-fill" [style.width.%]="percentual()"></div>
+              </div>
+              <p class="small text-muted mb-0 mt-2">
+                @if (xpConquistas() > 0) {
+                  <strong class="text-dark">+{{ fmt(xpConquistas()) }} XP</strong> ganhos com conquistas.
+                } @else {
+                  Cada conquista dá XP extra para subir de nível.
+                }
+              </p>
+            }
+            @case ('erro') {
+              <app-dieta-secao-estado estado="erro" [mensagem]="catalogo().erro" (tentarNovamente)="recarregarCatalogo()" />
+            }
+            @default {
+              <app-dieta-secao-estado [linhas]="2" />
+            }
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+
+  @switch (catalogo().estado) {
+    @case ('pronto') {
+      @if (total() === 0) {
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="card-body p-3 p-md-4">
+            <app-dieta-empty-state
+              icone="bi-trophy"
+              titulo="Catálogo de conquistas vazio"
+              descricao="As conquistas aparecem aqui assim que o catálogo for configurado no banco."
+            />
+          </div>
+        </div>
+      } @else {
+        <div class="d-flex flex-column gap-3">
+          @for (g of grupos(); track g.chave) {
+            <section class="card border-0 shadow-sm rounded-4" [attr.aria-labelledby]="'grupo-' + g.chave">
+              <div class="card-body p-3 p-md-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                  <h2 [id]="'grupo-' + g.chave" class="h6 fw-bold mb-0">
+                    <i [class]="'bi ' + g.icone + ' me-1 text-dieta'" aria-hidden="true"></i> {{ g.titulo }}
+                  </h2>
+                  <span class="small text-muted fw-semibold">{{ g.desbloqueadas }}/{{ g.itens.length }}</span>
+                </div>
+                <ul class="medalhas list-unstyled mb-0">
+                  @for (c of g.itens; track c.id) {
+                    <li class="medalha" [class.medalha--bloqueada]="!c.desbloqueada_em">
+                      <span class="medalha-icone">
+                        <app-dieta-icone [valor]="c.icone" padrao="bi-trophy-fill" />
+                        @if (!c.desbloqueada_em) {
+                          <span class="cadeado"><i class="bi bi-lock-fill" aria-hidden="true"></i></span>
+                        }
+                      </span>
+                      <span class="medalha-nome">{{ c.nome }}</span>
+                      @if (c.descricao) {
+                        <span class="medalha-desc">{{ c.descricao }}</span>
+                      }
+                      <span class="medalha-rodape">
+                        @if (c.desbloqueada_em; as quando) {
+                          <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
+                          <span class="visually-hidden">Desbloqueada em</span> {{ dataDesbloqueio(quando) }}
+                        } @else if (c.xp_recompensa) {
+                          <span class="visually-hidden">Bloqueada. Recompensa:</span> +{{ c.xp_recompensa }} XP
+                        } @else {
+                          <span>Bloqueada</span>
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            </section>
+          }
+        </div>
+      }
+    }
+    @case ('erro') {}
+    @default {
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-3 p-md-4"><app-dieta-secao-estado [linhas]="5" /></div>
+      </div>
+    }
+  }
+</div>

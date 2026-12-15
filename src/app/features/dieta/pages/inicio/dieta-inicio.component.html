@@ -1,0 +1,91 @@
+<div class="dieta-page">
+  <!-- Boas-vindas -->
+  <section class="hero card border-0 rounded-4 mb-3" aria-labelledby="dieta-hero-titulo">
+    <div class="card-body p-3 p-md-4 d-flex align-items-center gap-3">
+      <div class="flex-grow-1 min-w-0">
+        <h1 id="dieta-hero-titulo" class="hero-title fw-bolder mb-1">
+          {{ saudacao() }}{{ primeiroNome() ? ', ' + primeiroNome() : '' }}!
+        </h1>
+        <p class="hero-sub mb-0">{{ mensagem() }}</p>
+      </div>
+      @if (nivelAtual(); as nivel) {
+        <div class="nivel-badge" [attr.aria-label]="'Nível ' + nivel.nivel + ': ' + nivel.nome">
+          <span class="nivel-label">Nível</span>
+          <span class="nivel-valor">{{ nivel.nivel }}</span>
+          <span class="nivel-nome text-truncate">{{ nivel.nome }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Ações rápidas -->
+  <nav class="acoes mb-3 mb-md-4" aria-label="Ações rápidas">
+    <a class="acao acao--principal acao--peso" routerLink="/dieta/peso" [queryParams]="{ acao: 'registrar' }">
+      <span class="acao-icone" aria-hidden="true"><i class="bi bi-speedometer"></i></span>
+      <span>Registrar peso</span>
+    </a>
+    <a class="acao acao--principal acao--exercicio" routerLink="/dieta/exercicios" [queryParams]="{ acao: 'registrar' }">
+      <span class="acao-icone" aria-hidden="true"><i class="bi bi-lightning-charge-fill"></i></span>
+      <span>Registrar exercício</span>
+    </a>
+    <a class="acao acao--secundaria" routerLink="/dieta/peso">
+      <i class="bi bi-clock-history" aria-hidden="true"></i> Histórico de peso
+    </a>
+    <a class="acao acao--secundaria" routerLink="/dieta/exercicios">
+      <i class="bi bi-list-check" aria-hidden="true"></i> Histórico de exercícios
+    </a>
+  </nav>
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-7">
+      <app-dieta-nivel-card [secao]="gamificacao()" (recarregar)="recarregarGamificacao()" />
+    </div>
+    <div class="col-12 col-lg-5">
+      <app-dieta-sequencia-card [secao]="exercicios()" (recarregar)="recarregarExercicios()" />
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-5">
+      <app-dieta-peso-card [secao]="peso()" (recarregar)="recarregarPeso()" />
+    </div>
+    <div class="col-12 col-md-6 col-lg-7">
+      <app-dieta-exercicios-card [secao]="exercicios()" (recarregar)="recarregarExercicios()" />
+    </div>
+
+    <div class="col-12">
+      <app-dieta-metas-card
+        [secao]="metas()"
+        [progresso]="progressoMetas()"
+        [pesoMeta]="pesoMeta()"
+        [pesoPronto]="peso().estado === 'pronto'"
+        (recarregar)="recarregarMetas()"
+        (novaMeta)="painelMeta.set({ modo: 'nova' })"
+        (editarMeta)="painelMeta.set({ modo: 'editar', meta: $event })"
+        (editarPesoMeta)="painelMeta.set({ modo: 'peso' })"
+      />
+    </div>
+
+    <div class="col-12">
+      <app-dieta-conquistas-card [secao]="conquistas()" (recarregar)="recarregarConquistas()" />
+    </div>
+  </div>
+</div>
+
+@if (painelMeta(); as p) {
+  <app-dieta-sheet [titulo]="tituloPainel()" (fechar)="painelMeta.set(null)">
+    @if (p.modo === 'peso') {
+      <app-dieta-peso-meta-form
+        [metaAtual]="peso().dados?.pesoMeta ?? null"
+        [pesoAtual]="peso().dados?.atual?.peso ?? null"
+        (salvo)="painelMeta.set(null)"
+        (cancelado)="painelMeta.set(null)"
+      />
+    } @else {
+      <app-dieta-meta-form
+        [meta]="metaEmEdicao()"
+        [tiposOcupados]="tiposOcupados()"
+        (salvo)="painelMeta.set(null)"
+        (cancelado)="painelMeta.set(null)"
+      />
+    }
+  </app-dieta-sheet>
+}

@@ -1,0 +1,70 @@
+<form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <label for="dietaPeso" class="form-label fw-semibold small text-muted mb-1">Peso (kg)</label>
+  <div class="peso-linha d-flex align-items-stretch gap-2 mb-1">
+    <button type="button" class="btn btn-light ajuste" (click)="ajustar(-0.1)" aria-label="Diminuir 0,1 kg">
+      <i class="bi bi-dash-lg" aria-hidden="true"></i>
+    </button>
+    <input
+      id="dietaPeso"
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      class="form-control rounded-4 text-center peso-input"
+      formControlName="peso"
+      [placeholder]="placeholderPeso"
+      [class.is-invalid]="invalido('peso')"
+      aria-describedby="dietaPesoAjuda"
+    />
+    <button type="button" class="btn btn-light ajuste" (click)="ajustar(0.1)" aria-label="Aumentar 0,1 kg">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+    </button>
+  </div>
+  <p id="dietaPesoAjuda" class="small mb-3" [class.text-danger]="invalido('peso')" [class.text-muted]="!invalido('peso')">
+    @if (invalido('peso') && form.controls.peso.hasError('required')) {
+      Informe o seu peso.
+    } @else if (invalido('peso') && form.controls.peso.hasError('formato')) {
+      Use até duas casas decimais, por exemplo 78,5.
+    } @else if (invalido('peso') && form.controls.peso.hasError('faixa')) {
+      O peso deve estar entre {{ PESO_MIN }} e {{ PESO_MAX }} kg.
+    } @else {
+      Use vírgula ou ponto para as casas decimais.
+    }
+  </p>
+
+  <div class="form-floating mb-1">
+    <input
+      id="dietaPesoData"
+      type="datetime-local"
+      class="form-control rounded-4"
+      formControlName="dataHora"
+      [max]="maxData"
+      [class.is-invalid]="invalido('dataHora')"
+    />
+    <label for="dietaPesoData">Data e hora da pesagem</label>
+  </div>
+  @if (invalido('dataHora')) {
+    <p class="small text-danger mb-3">Informe uma data válida que não esteja no futuro.</p>
+  } @else {
+    <p class="small text-muted mb-3">Pode ser uma pesagem de outro dia.</p>
+  }
+
+  @if (erro(); as mensagem) {
+    <div class="alert alert-danger rounded-4 py-2 small d-flex gap-2 align-items-start" role="alert">
+      <i class="bi bi-exclamation-triangle-fill mt-1" aria-hidden="true"></i>
+      <span>{{ mensagem }}</span>
+    </div>
+  }
+
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-light rounded-pill fw-semibold flex-fill acao" (click)="cancelado.emit()" [disabled]="salvando()">
+      Cancelar
+    </button>
+    <button type="submit" class="btn btn-success rounded-pill fw-bold flex-fill acao" [disabled]="salvando()">
+      @if (salvando()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Salvando…
+      } @else {
+        <i class="bi bi-check-lg me-1" aria-hidden="true"></i> {{ edicao() ? 'Salvar alterações' : 'Registrar' }}
+      }
+    </button>
+  </div>
+</form>

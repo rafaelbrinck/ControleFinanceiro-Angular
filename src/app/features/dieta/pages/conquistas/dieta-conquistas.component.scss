@@ -1,0 +1,120 @@
+.text-dieta {
+  color: var(--dieta-accent, #059669);
+}
+
+.contador {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #0f172a;
+}
+
+.trilha {
+  height: 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+.trilha-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #fcd34d, #f59e0b);
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.medalhas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1200px) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.medalha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.25rem;
+  padding: 0.9rem 0.5rem;
+  border-radius: 1rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.medalha-icone {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 0.2rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.7rem;
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.cadeado {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  background: #64748b;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+.medalha-nome {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.medalha-desc {
+  font-size: 0.72rem;
+  color: #64748b;
+  line-height: 1.25;
+}
+
+.medalha-rodape {
+  margin-top: auto;
+  padding-top: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.medalha--bloqueada {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+
+  .medalha-icone {
+    background: #e2e8f0;
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+
+  .medalha-nome {
+    color: #475569;
+  }
+
+  .medalha-rodape {
+    color: #7c3aed;
+  }
+}

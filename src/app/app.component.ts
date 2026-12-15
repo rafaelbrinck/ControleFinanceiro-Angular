@@ -105,6 +105,7 @@ export class AppComponent implements OnInit {
       '/contas-casa',
       '/veiculos',
       '/jornada',
+      '/dieta',
     ];
     return !modulos.some(
       (prefix) => url === prefix || url.startsWith(`${prefix}/`),

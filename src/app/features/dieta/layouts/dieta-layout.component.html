@@ -1,0 +1,93 @@
+<div class="module-shell dieta-shell" [class.sidebar-collapsed]="sidebar.collapsed()">
+  <!-- Mobile: barra superior compacta -->
+  <header class="dieta-topbar d-lg-none sticky-top bg-white border-bottom">
+    <div class="d-flex align-items-center gap-2 px-3">
+      <span class="dieta-brand-icon" aria-hidden="true">
+        <i class="bi bi-heart-pulse-fill"></i>
+      </span>
+      <span class="fw-bolder text-dark fs-6 me-auto">{{ tituloModulo }}</span>
+      <a
+        class="btn btn-light border-0 rounded-pill dieta-hub-btn d-inline-flex align-items-center gap-1"
+        routerLink="/hub"
+        aria-label="Voltar ao Hub"
+      >
+        <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+        <span class="small fw-semibold">Hub</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="module-body">
+    <!-- Desktop: sidebar padrão dos módulos -->
+    <aside class="module-sidebar d-none d-lg-flex flex-column" aria-label="Menu do módulo Dieta">
+      <div class="module-sidebar-brand">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <span class="dieta-brand-icon dieta-brand-icon--sidebar" aria-hidden="true">
+            <i class="bi bi-heart-pulse-fill"></i>
+          </span>
+          <h5 class="module-sidebar-title text-truncate">{{ tituloModulo }}</h5>
+        </div>
+        <button
+          type="button"
+          class="btn btn-light border-0 module-collapse-btn"
+          (click)="sidebar.toggle()"
+          [attr.aria-label]="sidebar.collapsed() ? 'Expandir menu' : 'Recolher menu'"
+          [attr.title]="sidebar.collapsed() ? 'Expandir menu' : 'Recolher menu'"
+        >
+          <i
+            class="bi"
+            [ngClass]="sidebar.collapsed() ? 'bi-chevron-right' : 'bi-chevron-left'"
+            aria-hidden="true"
+          ></i>
+        </button>
+      </div>
+
+      <nav class="list-group list-group-flush flex-grow-1 py-2">
+        @for (link of links; track link.path) {
+          <a
+            class="list-group-item list-group-item-action border-0 module-nav-link d-flex align-items-center gap-3"
+            [routerLink]="link.path"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: !!link.exact }"
+            [attr.title]="link.label"
+          >
+            <i class="bi" [ngClass]="link.icon" aria-hidden="true"></i>
+            <span class="fw-semibold module-nav-label">{{ link.label }}</span>
+          </a>
+        }
+      </nav>
+
+      <div class="p-3 border-top mt-auto module-sidebar-footer">
+        <a
+          class="btn btn-primary w-100 rounded-pill fw-bold module-hub-btn d-flex align-items-center justify-content-center gap-1"
+          routerLink="/hub"
+          title="Voltar ao Hub"
+        >
+          <i class="bi bi-arrow-left module-hub-icon" aria-hidden="true"></i>
+          <span class="module-hub-label">Voltar ao Hub</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="container-fluid px-3 px-md-4 py-3 py-md-4 module-content dieta-content">
+      <router-outlet />
+    </div>
+  </div>
+
+  <!-- Mobile: navegação inferior por abas -->
+  <nav class="dieta-tabbar d-lg-none fixed-bottom bg-white border-top" aria-label="Navegação do módulo Dieta">
+    @for (link of links; track link.path) {
+      <a
+        class="dieta-tab"
+        [routerLink]="link.path"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: !!link.exact }"
+      >
+        <i class="bi" [ngClass]="link.icon" aria-hidden="true"></i>
+        <span>{{ link.labelCurto }}</span>
+      </a>
+    }
+  </nav>
+</div>

@@ -241,6 +241,46 @@ export const routes: Routes = [
     ],
   },
 
+  // --- Dieta (evolução física e gamificação) ---
+  {
+    path: 'dieta',
+    canActivate: [ValidacaoGuard],
+    loadComponent: () =>
+      import('./features/dieta/layouts/dieta-layout.component').then(
+        (m) => m.DietaLayoutComponent,
+      ),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/dieta/pages/inicio/dieta-inicio.component').then(
+            (m) => m.DietaInicioComponent,
+          ),
+      },
+      {
+        path: 'peso',
+        loadComponent: () =>
+          import('./features/dieta/pages/peso/dieta-peso.component').then(
+            (m) => m.DietaPesoComponent,
+          ),
+      },
+      {
+        path: 'exercicios',
+        loadComponent: () =>
+          import(
+            './features/dieta/pages/exercicios/dieta-exercicios.component'
+          ).then((m) => m.DietaExerciciosComponent),
+      },
+      {
+        path: 'conquistas',
+        loadComponent: () =>
+          import(
+            './features/dieta/pages/conquistas/dieta-conquistas.component'
+          ).then((m) => m.DietaConquistasComponent),
+      },
+    ],
+  },
+
   // --- Compatibilidade com URLs antigas ---
   { path: 'inicio', redirectTo: 'negocios', pathMatch: 'full' },
   { path: 'financeiro', redirectTo: 'negocios', pathMatch: 'full' },

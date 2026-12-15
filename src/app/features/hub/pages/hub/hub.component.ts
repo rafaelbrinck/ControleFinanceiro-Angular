@@ -62,6 +62,14 @@ export class HubComponent implements OnInit {
       cor: 'jornada',
       resumo: 'Registre sua jornada do dia',
     },
+    {
+      titulo: 'Dieta',
+      descricao: 'Acompanhe sua evolução e seus hábitos',
+      icone: 'bi-heart-pulse-fill',
+      rota: '/dieta',
+      cor: 'dieta',
+      resumo: 'Peso, exercícios e conquistas',
+    },
   ];
 
   async ngOnInit(): Promise<void> {
