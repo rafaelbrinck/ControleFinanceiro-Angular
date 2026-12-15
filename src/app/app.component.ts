@@ -18,8 +18,8 @@ import { AlertaService } from '@app/core/services/alerta.service';
 import { OrcamentoService } from '@app/core/services/orcamento.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { filter } from 'rxjs/operators';
-import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
+import { AtualizacaoAppService } from '@app/core/services/atualizacao-app.service';
+import { AvisoAtualizacaoComponent } from '@app/shared/components/aviso-atualizacao/aviso-atualizacao.component';
 import { unlockUi } from '@app/shared/utils/ui-lock';
 
 declare var bootstrap: any;
@@ -27,12 +27,12 @@ declare var bootstrap: any;
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, CommonModule, AlertaComponent],
+  imports: [RouterOutlet, RouterLink, CommonModule, AlertaComponent, AvisoAtualizacaoComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
 export class AppComponent implements OnInit {
-  title = 'Controle Financeiro';
+  title = 'My Hub';
   usuario: UserLogado | undefined;
   validaNavBar = true;
 
@@ -44,7 +44,7 @@ export class AppComponent implements OnInit {
     private loginService: LoginService,
     private alertaService: AlertaService,
     private orcamentoService: OrcamentoService,
-    private swUpdate: SwUpdate, // 2. SwUpdate injetado no construtor
+    private atualizacaoApp: AtualizacaoAppService,
     private destroyRef: DestroyRef,
   ) {}
 
@@ -53,27 +53,8 @@ export class AppComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    // 3. Lógica do PWA: Fica escutando atualizações da Vercel
-    if (this.swUpdate.isEnabled) {
-      this.swUpdate.versionUpdates
-        .pipe(
-          filter(
-            (evt): evt is VersionReadyEvent => evt.type === 'VERSION_READY',
-          ),
-          takeUntilDestroyed(this.destroyRef),
-        )
-        .subscribe(() => {
-          // Mantive o confirm nativo do navegador pois ele trava a tela e força a resposta do usuário,
-          // mas você pode trocar pelo seu 'alertaService' no futuro se preferir um visual mais limpo.
-          if (
-            confirm(
-              'Nova versão do sistema disponível! Deseja atualizar agora?',
-            )
-          ) {
-            window.location.reload();
-          }
-        });
-    }
+    // PWA: atualização silenciosa (aplicada na próxima troca de tela).
+    this.atualizacaoApp.iniciar();
 
     // ✅ Restaura sessão se existir ao carregar o app
     await this.loginService.restaurarSessao();

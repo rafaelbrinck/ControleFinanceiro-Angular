@@ -4,8 +4,25 @@
     {
       "name": "angular-dev",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["ng", "serve", "--port", "4200"],
+      "runtimeArgs": [
+        "ng",
+        "serve",
+        "--port",
+        "4200"
+      ],
       "port": 4200
+    },
+    {
+      "name": "pwa-prod",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4300",
+        "--directory",
+        "dist/controle-financeiro/browser"
+      ],
+      "port": 4300
     }
   ]
 }
