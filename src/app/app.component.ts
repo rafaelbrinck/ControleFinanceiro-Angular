@@ -8,6 +8,7 @@ import {
   NavigationEnd,
   Router,
   RouterLink,
+  RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -21,20 +22,22 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AtualizacaoAppService } from '@app/core/services/atualizacao-app.service';
 import { AvisoAtualizacaoComponent } from '@app/shared/components/aviso-atualizacao/aviso-atualizacao.component';
 import { unlockUi } from '@app/shared/utils/ui-lock';
+import { deveExibirNavGlobal } from '@app/core/layout/nav-global';
 
 declare var bootstrap: any;
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, CommonModule, AlertaComponent, AvisoAtualizacaoComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CommonModule, AlertaComponent, AvisoAtualizacaoComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
 export class AppComponent implements OnInit {
   title = 'My Hub';
   usuario: UserLogado | undefined;
-  validaNavBar = true;
+  /** Barra global (topo + abas do celular). Começa escondida: só aparece quando a tela atual pede. */
+  validaNavBar = false;
 
   @ViewChild('alertaGlobal', { static: false })
   alertaGlobal!: AlertaComponent;
@@ -46,7 +49,19 @@ export class AppComponent implements OnInit {
     private orcamentoService: OrcamentoService,
     private atualizacaoApp: AtualizacaoAppService,
     private destroyRef: DestroyRef,
-  ) {}
+  ) {
+    // Vigia a navegação desde já. Antes isto ficava depois do restaurarSessao():
+    // a primeira navegação (ao abrir o app) terminava antes de alguém escutar,
+    // e a barra global ficava por cima do Hub até a próxima troca de tela.
+    this.router.events
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => {
+        if (event instanceof NavigationEnd) {
+          this.validaNavBar = deveExibirNavGlobal(event.urlAfterRedirects);
+          unlockUi();
+        }
+      });
+  }
 
   ngAfterViewInit(): void {
     this.alertaService.registrar(this.alertaGlobal);
@@ -63,34 +78,6 @@ export class AppComponent implements OnInit {
       .subscribe((user) => {
         this.usuario = user;
       });
-
-    // ✅ Detecta troca de rota e atualiza apenas a navbar
-    this.router.events
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((event) => {
-        if (event instanceof NavigationEnd) {
-          const url = event.urlAfterRedirects.split('?')[0] ?? '';
-          this.validaNavBar = this.deveExibirNavGlobal(url);
-          unlockUi();
-        }
-      });
-  }
-
-  /** Navbar global só em telas avulsas (ex.: perfil). Hub e módulos usam shell próprio. */
-  private deveExibirNavGlobal(url: string): boolean {
-    if (url.includes('login') || url === '/hub' || url.startsWith('/hub/')) {
-      return false;
-    }
-    const modulos = [
-      '/negocios',
-      '/contas-casa',
-      '/veiculos',
-      '/jornada',
-      '/dieta',
-    ];
-    return !modulos.some(
-      (prefix) => url === prefix || url.startsWith(`${prefix}/`),
-    );
   }
 
   async logout() {

@@ -12,14 +12,8 @@
           <i class="bi bi-grid-1x2-fill me-1"></i> Hub
         </a>
       </li>
-      <li class="nav-item">
-        <a class="nav-link-desktop px-3 py-2 rounded-pill fw-medium transition-all" routerLink="/negocios" routerLinkActive="active-desktop">
-          <i class="bi bi-briefcase me-1"></i> Negócios
-        </a>
-      </li>
-
       <li class="nav-item dropdown ms-2 position-relative">
-        <a class="nav-link-desktop px-3 py-2 rounded-pill fw-medium transition-all dropdown-toggle d-flex align-items-center gap-1" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" [class.active-desktop]="router.url.includes('/negocios') || router.url.includes('/contas-casa') || router.url.includes('/veiculos') || router.url.includes('/jornada') || router.url.includes('/dieta')">
+        <a class="nav-link-desktop px-3 py-2 rounded-pill fw-medium transition-all dropdown-toggle d-flex align-items-center gap-1" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
           <i class="bi bi-grid-fill text-primary opacity-75"></i> Módulos
         </a>
         
@@ -106,58 +100,18 @@
 
 <div class="offcanvas offcanvas-bottom rounded-top-4 border-0 shadow" tabindex="-1" id="menuMaisMobile" style="height: auto; max-height: 85vh;">
   <div class="offcanvas-header border-bottom px-4">
-    <h6 class="offcanvas-title fw-bold text-dark">Módulos</h6>
-    <button type="button" class="btn-close bg-light rounded-circle p-2" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    <h6 class="offcanvas-title fw-bold text-dark">Mais</h6>
+    <button type="button" class="btn-close bg-light rounded-circle p-2" data-bs-dismiss="offcanvas" aria-label="Fechar"></button>
   </div>
   
   <div class="offcanvas-body p-0">
     <div class="list-group list-group-flush">
       
-      <a class="list-group-item list-group-item-action py-3 px-4 d-flex align-items-center gap-3 border-0" routerLink="/negocios/produtos" data-bs-dismiss="offcanvas">
-        <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
-          <i class="bi bi-box fs-5"></i>
-        </div>
-        <span class="fw-bold text-dark">Produtos</span>
-        <i class="bi bi-chevron-right ms-auto text-muted small"></i>
-      </a>
-
-      <a class="list-group-item list-group-item-action py-3 px-4 d-flex align-items-center gap-3 border-0" routerLink="/negocios/cartoes" data-bs-dismiss="offcanvas">
-        <div class="bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
-          <i class="bi bi-credit-card fs-5"></i>
-        </div>
-        <span class="fw-bold text-dark">Cartões</span>
-        <i class="bi bi-chevron-right ms-auto text-muted small"></i>
-      </a>
-
-      <a class="list-group-item list-group-item-action py-3 px-4 d-flex align-items-center gap-3 border-0" routerLink="/negocios/fornecedores" data-bs-dismiss="offcanvas">
-        <div class="bg-warning-subtle text-warning rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
-          <i class="bi bi-buildings fs-5"></i>
-        </div>
-        <span class="fw-bold text-dark">Fornecedores</span>
-        <i class="bi bi-chevron-right ms-auto text-muted small"></i>
-      </a>
-
       <a class="list-group-item list-group-item-action py-3 px-4 d-flex align-items-center gap-3 border-0" routerLink="/jornada" data-bs-dismiss="offcanvas">
         <div class="bg-danger-subtle text-danger rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
           <i class="bi bi-clock-history fs-5"></i>
         </div>
         <span class="fw-bold text-dark">Jornada</span>
-        <i class="bi bi-chevron-right ms-auto text-muted small"></i>
-      </a>
-
-      <a class="list-group-item list-group-item-action py-3 px-4 d-flex align-items-center gap-3 border-0" routerLink="/contas-casa" data-bs-dismiss="offcanvas">
-        <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
-          <i class="bi bi-house-heart fs-5"></i>
-        </div>
-        <span class="fw-bold text-dark">Contas de Casa</span>
-        <i class="bi bi-chevron-right ms-auto text-muted small"></i>
-      </a>
-
-      <a class="list-group-item list-group-item-action py-3 px-4 d-flex align-items-center gap-3 border-0" routerLink="/veiculos" data-bs-dismiss="offcanvas">
-        <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
-          <i class="bi bi-car-front fs-5"></i>
-        </div>
-        <span class="fw-bold text-dark">Veículos</span>
         <i class="bi bi-chevron-right ms-auto text-muted small"></i>
       </a>
 
