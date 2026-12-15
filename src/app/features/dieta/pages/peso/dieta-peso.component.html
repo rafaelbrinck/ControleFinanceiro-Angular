@@ -1,14 +1,26 @@
 <div class="mx-auto" style="max-width: 1100px">
   <app-dieta-page-header
     titulo="Meu Peso"
-    subtitulo="Acompanhe suas pesagens e sua evolução"
+    subtitulo="Pesagens, medidas e sua evolução"
     icone="bi-speedometer"
   >
-    <button type="button" class="btn btn-dieta rounded-pill fw-bold px-4" (click)="abrirNovo()">
-      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Adicionar pesagem
+    <button type="button" class="btn btn-dieta rounded-pill fw-bold px-4" (click)="adicionar()">
+      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> {{ aba() === 'medidas' ? 'Adicionar medidas' : 'Adicionar pesagem' }}
     </button>
   </app-dieta-page-header>
 
+  <div class="abas mb-3" role="tablist" aria-label="Peso ou medidas">
+    <button type="button" role="tab" class="aba" [class.aba--ativa]="aba() === 'peso'" [attr.aria-selected]="aba() === 'peso'" (click)="trocarAba('peso')">
+      <i class="bi bi-speedometer me-1" aria-hidden="true"></i> Peso
+    </button>
+    <button type="button" role="tab" class="aba" [class.aba--ativa]="aba() === 'medidas'" [attr.aria-selected]="aba() === 'medidas'" (click)="trocarAba('medidas')">
+      <i class="bi bi-rulers me-1" aria-hidden="true"></i> Medidas
+    </button>
+  </div>
+
+  @if (aba() === 'medidas') {
+    <app-dieta-medidas-painel />
+  } @else {
   @switch (historico().estado) {
     @case ('pronto') {
       <section class="row g-2 g-md-3 mb-3 mb-md-4" aria-label="Resumo do peso">
@@ -86,6 +98,7 @@
         </div>
       </div>
     }
+  }
   }
 </div>
 

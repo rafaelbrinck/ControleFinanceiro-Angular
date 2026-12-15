@@ -1,0 +1,144 @@
+<!-- Semana -->
+<nav class="semana mb-2" aria-label="Escolher a semana">
+  <button type="button" class="btn btn-light seta" (click)="mudarSemana(-1)" aria-label="Semana anterior">
+    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+  </button>
+  <div class="text-center flex-grow-1 min-w-0">
+    <p class="fw-bold mb-0">{{ ehEstaSemana() ? 'Esta semana' : rotulo() }}</p>
+    @if (ehEstaSemana()) {
+      <small class="text-muted">{{ rotulo() }}</small>
+    } @else {
+      <button type="button" class="btn btn-link btn-sm p-0 fw-semibold link" (click)="irParaEstaSemana()">Voltar para esta semana</button>
+    }
+  </div>
+  <button type="button" class="btn btn-light seta" (click)="mudarSemana(1)" aria-label="Próxima semana">
+    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+  </button>
+</nav>
+
+<!-- Dias -->
+<div class="dias mb-3" role="tablist" aria-label="Dia da semana">
+  @for (d of dias(); track d.dia) {
+    <button type="button" role="tab" class="dia" [class.dia--ativo]="dia() === d.dia" [class.dia--hoje]="d.dia === hoje"
+      [attr.aria-selected]="dia() === d.dia" (click)="dia.set(d.dia)">
+      <span class="dia-curto">{{ d.curto }}</span>
+      <span class="dia-num">{{ d.numero }}</span>
+      <span class="dia-ponto" [class.dia-ponto--cheio]="d.kcal > 0" aria-hidden="true"></span>
+    </button>
+  }
+</div>
+
+@switch (estado().estado) {
+  @case ('erro') {
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-3"><app-dieta-secao-estado estado="erro" [mensagem]="$any(estado()).erro" (tentarNovamente)="recarregar()" /></div>
+    </div>
+  }
+  @case ('carregando') {
+    <div class="card border-0 shadow-sm rounded-4"><div class="card-body p-3"><app-dieta-secao-estado [linhas]="5" /></div></div>
+  }
+  @default {
+    @if (semanaVazia() && semanaPassada().length) {
+      <div class="aviso mb-3">
+        <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+        <span class="flex-grow-1">A semana está vazia. Quer repetir o cardápio da semana passada?</span>
+        <button type="button" class="btn btn-success btn-sm rounded-pill fw-bold px-3" (click)="copiarSemanaPassada()" [disabled]="!!ocupado()">Repetir</button>
+      </div>
+    }
+
+    <!-- Total do dia -->
+    <section class="card border-0 shadow-sm rounded-4 mb-3">
+      <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-baseline gap-2">
+          <span class="small text-muted fw-semibold">Planejado</span>
+          <span class="total">
+            {{ fmt(totais().calorias) }}@if (metaCalorias(); as m) {<span class="meta"> / {{ fmt(m) }} kcal</span>} @else {<span class="meta"> kcal</span>}
+          </span>
+        </div>
+        @if (barraKcal(); as b) {
+          <div class="barra mt-2" role="progressbar" [attr.aria-valuenow]="b.pct" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="b.pct + '% da meta'">
+            <div class="barra-cheia" [class.barra-cheia--acima]="b.acima" [style.width.%]="b.largura"></div>
+          </div>
+        }
+        <small class="text-muted d-block mt-1">
+          {{ fmt(totais().proteinas) }} g de proteína@if (metaProteinas(); as mp) { de {{ fmt(mp) }} g}
+        </small>
+      </div>
+    </section>
+
+    <!-- Refeições -->
+    @for (r of refeicoes(); track r.tipo) {
+      <section class="card border-0 shadow-sm rounded-4 mb-2 refeicao">
+        <div class="card-body p-3">
+          <div class="d-flex align-items-center gap-2">
+            <i [class]="'bi ' + r.icone + ' ref-icone'" aria-hidden="true"></i>
+            <h3 class="h6 fw-bold mb-0 flex-grow-1">{{ r.rotulo }}</h3>
+            @if (r.itens.length) {
+              <span class="small fw-bold kcal">{{ fmt(r.calorias) }} kcal</span>
+            }
+            <button type="button" class="btn btn-light rounded-circle btn-icone" (click)="abrirItem(r.tipo)" [attr.aria-label]="'Adicionar em ' + r.rotulo">
+              <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            </button>
+          </div>
+          @if (r.itens.length) {
+            <ul class="list-unstyled mb-0 mt-2 itens">
+              @for (i of r.itens; track i.id) {
+                <li class="d-flex align-items-center gap-2">
+                  <span class="flex-grow-1 min-w-0">
+                    <span class="d-block text-truncate">{{ i.nome }}</span>
+                    <small class="text-muted">{{ i.quantidade }} · {{ fmt(i.calorias) }} kcal</small>
+                  </span>
+                  <button type="button" class="btn btn-link text-muted btn-icone" (click)="remover(i)" [disabled]="ocupado() === i.id" [attr.aria-label]="'Tirar ' + i.nome">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (podeComer()) {
+              <button type="button" class="btn btn-outline-success rounded-pill btn-sm fw-semibold w-100 mt-2 comi" (click)="comi(r)" [disabled]="ocupado() === r.tipo">
+                @if (ocupado() === r.tipo) { <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> } @else { <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> }
+                Comi isto — lançar no diário
+              </button>
+            }
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Ações -->
+    <div class="d-flex flex-column flex-sm-row gap-2 mt-3">
+      <button type="button" class="btn btn-light border rounded-pill fw-semibold flex-fill acao" (click)="painel.set({ modo: 'copiar' })"
+        [disabled]="!totais().itens || !!ocupado()">
+        <i class="bi bi-files me-1" aria-hidden="true"></i> Copiar este dia
+      </button>
+      <button type="button" class="btn btn-success rounded-pill fw-bold flex-fill acao" (click)="gerarLista()" [disabled]="semanaVazia() || !!ocupado()">
+        @if (ocupado() === 'lista') { <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> } @else { <i class="bi bi-cart3 me-1" aria-hidden="true"></i> }
+        Gerar lista de compras
+      </button>
+    </div>
+    <p class="small text-muted mt-2 mb-0">
+      A lista soma a semana inteira e vai para a Casa, visível para a família. As quantidades são as do cardápio (ex.: arroz cozido).
+    </p>
+  }
+}
+
+@if (painel(); as p) {
+  @if (p.modo === 'item') {
+    <app-dieta-sheet titulo="Adicionar ao cardápio" (fechar)="painel.set(null)">
+      <app-dieta-cardapio-item-form [dia]="dia()" [tipoInicial]="tipoDoPainel()" (salvo)="painel.set(null)" (cancelado)="painel.set(null)" />
+    </app-dieta-sheet>
+  } @else {
+    <app-dieta-sheet titulo="Copiar este dia para…" (fechar)="painel.set(null)">
+      <p class="small text-muted">Os itens são acrescentados ao dia escolhido.</p>
+      <div class="copiar">
+        @for (d of dias(); track d.dia) {
+          @if (d.dia !== dia()) {
+            <button type="button" class="btn btn-light border rounded-4 acao" (click)="copiarDiaPara(d.dia)">
+              <strong>{{ d.curto }}</strong> {{ d.numero }}
+            </button>
+          }
+        }
+      </div>
+    </app-dieta-sheet>
+  }
+}

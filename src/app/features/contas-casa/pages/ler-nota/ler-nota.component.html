@@ -1,0 +1,97 @@
+<div class="container my-3 my-md-4 max-w-700">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="min-w-0 pe-2">
+      <h4 class="fw-bolder text-dark mb-0">Ler nota fiscal</h4>
+      <small class="text-muted fw-medium">Notas de consumidor (NFC-e) do RS</small>
+    </div>
+    <a class="btn btn-light rounded-circle shadow-sm flex-shrink-0 btn-redondo" routerLink="/contas-casa/compras" aria-label="Voltar para a lista">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i>
+    </a>
+  </div>
+
+  @switch (estado().etapa) {
+    @case ('camera') {
+      <app-casa-leitor-qr (lido)="lido($event)" />
+    }
+    @case ('buscando') {
+      <div class="card border-0 shadow-sm rounded-4 p-4 text-center">
+        <span class="spinner-border text-primary mx-auto" aria-hidden="true"></span>
+        <p class="fw-semibold mt-3 mb-1">Buscando a nota na SEFAZ-RS…</p>
+        <p class="small text-muted mb-0">Pode levar alguns segundos.</p>
+      </div>
+    }
+    @case ('erro') {
+      <div class="card border-0 shadow-sm rounded-4 p-4 text-center">
+        <i class="bi bi-receipt-cutoff fs-1 text-danger" aria-hidden="true"></i>
+        <p class="mt-2 mb-3">{{ $any(estado()).erro }}</p>
+        <button type="button" class="btn btn-primary rounded-pill fw-bold acao" (click)="lerOutra()">Tentar de novo</button>
+      </div>
+    }
+    @case ('conferir') {
+      @if (nota(); as n) {
+        <!-- Resumo -->
+        <section class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+          <p class="fw-bold mb-0 text-truncate">{{ n.mercado }}</p>
+          <small class="text-muted">{{ dataNota() }} · {{ n.itens.length }} produtos</small>
+          <div class="d-flex align-items-baseline justify-content-between mt-2">
+            <span class="total">{{ reais(n.valorPago ?? n.total) }}</span>
+            @if (n.desconto > 0) {
+              <small class="text-success fw-semibold">{{ reais(n.desconto) }} de desconto</small>
+            }
+          </div>
+        </section>
+
+        <!-- Lista -->
+        @if (daLista().length) {
+          <p class="secao">Da lista de compras</p>
+          <p class="small text-muted mb-2">Marcamos o que parece ter vindo na nota. Confira antes de salvar.</p>
+          <ul class="list-unstyled cartao mb-3">
+            @for (l of daLista(); track l.item.id) {
+              <li>
+                <label class="linha">
+                  <input type="checkbox" class="form-check-input" [checked]="marcados().has(l.item.id)" (change)="alternar(l.item.id)" />
+                  <span class="min-w-0">
+                    <span class="d-block fw-semibold text-dark">{{ l.item.nome }}</span>
+                    @if (l.veioComo) {
+                      <small class="text-success">na nota: {{ l.veioComo }}</small>
+                    } @else {
+                      <small class="text-muted">não encontrado na nota</small>
+                    }
+                  </span>
+                </label>
+              </li>
+            }
+          </ul>
+        }
+
+        <!-- Produtos -->
+        <button type="button" class="btn btn-link p-0 secao secao-botao" (click)="verProdutos.set(!verProdutos())" [attr.aria-expanded]="verProdutos()">
+          Produtos da nota <span>{{ n.itens.length }}</span>
+          <i class="bi" [class.bi-chevron-down]="!verProdutos()" [class.bi-chevron-up]="verProdutos()" aria-hidden="true"></i>
+        </button>
+        @if (verProdutos()) {
+          <ul class="list-unstyled cartao mb-3">
+            @for (i of n.itens; track $index) {
+              <li class="produto">
+                <span class="min-w-0 flex-grow-1">
+                  <span class="d-block">{{ i.nome }}</span>
+                  <small class="text-muted">{{ qtd(i) }}</small>
+                </span>
+                <span class="fw-semibold">{{ reais(i.valorTotal) }}</span>
+              </li>
+            }
+          </ul>
+        }
+
+        <div class="d-flex flex-column gap-2 mt-3">
+          <button type="button" class="btn btn-primary rounded-pill fw-bold acao" (click)="salvar()" [disabled]="salvando()">
+            @if (salvando()) { <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> }
+            Salvar nota@if (marcados().size) { e marcar {{ marcados().size }} na lista }
+          </button>
+          <button type="button" class="btn btn-light rounded-pill fw-semibold acao" (click)="lerOutra()" [disabled]="salvando()">Ler outra nota</button>
+        </div>
+        <p class="small text-muted mt-2 mb-0">A nota fica no histórico da família. Seu CPF não é guardado.</p>
+      }
+    }
+  }
+</div>

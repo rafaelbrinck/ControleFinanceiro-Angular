@@ -21,7 +21,7 @@ export const REFEICOES: readonly DefRefeicao[] = [
   { codigo: 'almoco', rotulo: 'Almoço', icone: 'bi-egg-fried', hora: [12, 30] },
   { codigo: 'lanche', rotulo: 'Lanche', icone: 'bi-apple', hora: [16, 0] },
   { codigo: 'jantar', rotulo: 'Jantar', icone: 'bi-moon-stars', hora: [20, 0] },
-  { codigo: 'ceia', rotulo: 'Ceia', icone: 'bi-cookie', hora: [22, 30] },
+  { codigo: 'ceia', rotulo: 'Ceia', icone: 'bi-cup-straw', hora: [22, 30] },
 ];
 
 export const NOME_MAX = 80;

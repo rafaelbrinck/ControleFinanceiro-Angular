@@ -1,7 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertaService } from '@app/core/services/alerta.service';
 import { PesoRegistro } from '@app/shared/models/dieta';
+import { DietaMedidasPainelComponent } from '../../components/medidas/medidas-painel/dieta-medidas-painel.component';
 import { DietaEmptyStateComponent } from '../../components/empty-state/dieta-empty-state.component';
 import { DietaPageHeaderComponent } from '../../components/page-header/dieta-page-header.component';
 import { DietaPesoFormComponent } from '../../components/peso/peso-form/dieta-peso-form.component';
@@ -17,7 +18,7 @@ type PainelPeso = { modo: 'novo' } | { modo: 'editar'; registro: PesoRegistro };
 
 const fmtDataLonga = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
 
-/** Meu Peso — cadastro, edição, exclusão, histórico e gráfico de evolução. */
+/** Meu Peso — pesagens (cadastro, histórico, gráfico) e, na outra aba, medidas corporais. */
 @Component({
   selector: 'app-dieta-peso',
   standalone: true,
@@ -30,8 +31,14 @@ const fmtDataLonga = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '
     DietaPesoFormComponent,
     DietaPesoGraficoComponent,
     DietaPesoHistoricoComponent,
+    DietaMedidasPainelComponent,
   ],
   templateUrl: './dieta-peso.component.html',
+  styles: `
+    .abas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; padding: 0.25rem; background: #f1f5f9; border-radius: 999px; max-width: 360px; }
+    .aba { border: 0; background: transparent; border-radius: 999px; min-height: 44px; font-weight: 700; color: #475569; }
+    .aba--ativa { background: #fff; color: var(--dieta-accent, #059669); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
+  `,
 })
 export class DietaPesoComponent implements OnInit {
   private readonly pesoService = inject(DietaPesoService);
@@ -40,6 +47,10 @@ export class DietaPesoComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly historico = this.pesoService.historico.estado;
+
+  /** Aba atual: pesagens ou medidas corporais (?aba=medidas). */
+  readonly aba = signal<'peso' | 'medidas'>('peso');
+  private readonly medidasPainel = viewChild(DietaMedidasPainelComponent);
 
   readonly painel = signal<PainelPeso | null>(null);
   readonly excluindoId = signal<number | null>(null);
@@ -73,6 +84,7 @@ export class DietaPesoComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.get('aba') === 'medidas') this.aba.set('medidas');
     void this.pesoService.historico.carregar();
 
     // Atalho do dashboard: /dieta/peso?acao=registrar abre o formulário.
@@ -88,6 +100,23 @@ export class DietaPesoComponent implements OnInit {
 
   abrirNovo(): void {
     this.painel.set({ modo: 'novo' });
+  }
+
+  trocarAba(aba: 'peso' | 'medidas'): void {
+    this.aba.set(aba);
+    // Guarda a aba na URL (voltar/recarregar mantém), sem criar entrada no histórico.
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { aba: aba === 'medidas' ? 'medidas' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** Botão do cabeçalho: nova pesagem ou novas medidas, conforme a aba. */
+  adicionar(): void {
+    if (this.aba() === 'medidas') this.medidasPainel()?.abrirNovo();
+    else this.abrirNovo();
   }
 
   abrirEdicao(registro: PesoRegistro): void {

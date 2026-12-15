@@ -73,6 +73,27 @@ export const routes: Routes = [
             './features/contas-casa/pages/relatorios/relatorios.component'
           ).then((m) => m.RelatoriosComponent),
       },
+      {
+        path: 'compras',
+        loadComponent: () =>
+          import(
+            './features/contas-casa/pages/lista-compras/lista-compras.component'
+          ).then((m) => m.ListaComprasComponent),
+      },
+      {
+        path: 'compras/nota',
+        loadComponent: () =>
+          import('./features/contas-casa/pages/ler-nota/ler-nota.component').then(
+            (m) => m.LerNotaComponent,
+          ),
+      },
+      {
+        path: 'compras/notas',
+        loadComponent: () =>
+          import(
+            './features/contas-casa/pages/notas-compras/notas-compras.component'
+          ).then((m) => m.NotasComprasComponent),
+      },
     ],
   },
 

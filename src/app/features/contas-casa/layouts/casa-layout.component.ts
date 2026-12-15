@@ -29,6 +29,11 @@ export class CasaLayoutComponent {
       icon: 'bi-house-door',
     },
     {
+      label: 'Compras',
+      path: '/contas-casa/compras',
+      icon: 'bi-cart3',
+    },
+    {
       label: 'Membros',
       path: '/contas-casa/membros',
       exact: true,

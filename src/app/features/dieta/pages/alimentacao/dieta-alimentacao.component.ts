@@ -8,6 +8,7 @@ import { DietaPageHeaderComponent } from '../../components/page-header/dieta-pag
 import { DietaSecaoEstadoComponent } from '../../components/secao-estado/dieta-secao-estado.component';
 import { DietaSheetComponent } from '../../components/sheet/dieta-sheet.component';
 import { DietaAguaCardComponent } from '../../components/agua/agua-card/dieta-agua-card.component';
+import { DietaCardapioPainelComponent } from '../../components/cardapio/cardapio-painel/dieta-cardapio-painel.component';
 import { DietaAlimentacaoService } from '../../services/dieta-alimentacao.service';
 import {
   REFEICOES,
@@ -38,6 +39,7 @@ const fmtSemana = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' });
   selector: 'app-dieta-alimentacao',
   standalone: true,
   imports: [
+    DietaCardapioPainelComponent,
     DietaPageHeaderComponent,
     DietaSecaoEstadoComponent,
     DietaSheetComponent,
@@ -57,6 +59,8 @@ export class DietaAlimentacaoComponent implements OnInit {
   readonly historico = this.alimentacao.historico.estado;
   readonly resumo = this.alimentacao.resumo.estado;
 
+  /** Aba: diário (o que comeu) ou cardápio (o que planeja). ?aba=cardapio */
+  readonly aba = signal<'diario' | 'cardapio'>('diario');
   readonly dia = signal(chaveDiaLocal(new Date()));
   readonly painel = signal<Painel | null>(null);
   readonly excluindoId = signal<string | null>(null);
@@ -118,6 +122,7 @@ export class DietaAlimentacaoComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.get('aba') === 'cardapio') this.aba.set('cardapio');
     void this.alimentacao.historico.carregar();
     void this.alimentacao.resumo.carregar();
 
@@ -125,6 +130,16 @@ export class DietaAlimentacaoComponent implements OnInit {
       this.painel.set({ modo: 'novo', tipo: null });
       void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
     }
+  }
+
+  trocarAba(aba: 'diario' | 'cardapio'): void {
+    this.aba.set(aba);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { aba: aba === 'cardapio' ? 'cardapio' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   recarregar(): void {
