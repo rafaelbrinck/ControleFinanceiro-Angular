@@ -120,11 +120,16 @@ export class TransacaoService {
     return true;
   }
 
-  async deletar(id: number): Promise<void> {
+  async deletar(id: number): Promise<boolean> {
     const userId = this.loginService.getUserLogado();
-    await supabase.from('transacao').delete().eq('id', id).eq('idUser', userId);
+    const { error } = await supabase.from('transacao').delete().eq('id', id).eq('idUser', userId);
+    if (error) {
+      console.error('Erro ao excluir transação:', error.message);
+      return false;
+    }
     this.transacoesSubject.next([]);
     await this.carregarTransacoes();
+    return true;
   }
 
   getTransacoesSnapshot(): Transacao[] {

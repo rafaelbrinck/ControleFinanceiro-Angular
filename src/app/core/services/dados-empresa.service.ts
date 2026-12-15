@@ -16,9 +16,13 @@ export class DadosEmpresaService {
   readonly empresa = signal<DadosEmpresa | null>(null);
   readonly carregando = signal(false);
   readonly temEmpresa = computed(() => !!this.empresa());
+  /** A última consulta falhou (rede, sessão renovando…): NÃO quer dizer "sem empresa". */
+  readonly falhou = signal(false);
 
   private cachePronto = false;
   private fetchPromise: Promise<DadosEmpresa | null> | null = null;
+  /** Muda a cada limparEstado: resposta de uma consulta antiga é descartada. */
+  private geracao = 0;
 
   constructor(private loginService: LoginService) {}
 
@@ -93,6 +97,8 @@ export class DadosEmpresaService {
   }
 
   limparEstado(): void {
+    this.geracao++;
+    this.falhou.set(false);
     this.empresa.set(null);
     this.carregando.set(false);
     this.cachePronto = false;
@@ -100,32 +106,45 @@ export class DadosEmpresaService {
   }
 
   private async buscarNoBanco(): Promise<DadosEmpresa | null> {
-    const userId = this.loginService.getUserLogado();
-    if (!userId) {
-      this.empresa.set(null);
-      this.cachePronto = true;
-      return null;
-    }
-
+    const geracao = this.geracao;
     this.carregando.set(true);
-    const { data, error } = await supabase
-      .from('dados_empresa')
-      .select(COLUNAS_EMPRESA)
-      .eq('user_id', userId)
-      .maybeSingle();
+    try {
+      // O id vem da sessão do Supabase (espera a sessão ficar pronta), e não
+      // de um estado que, ao abrir o app, ainda pode estar vazio.
+      const { data: sessao } = await supabase.auth.getSession();
+      const userId = sessao.session?.user?.id;
+      if (!userId) {
+        // Sem sessão ainda: não guarda "sem empresa" em cache.
+        if (geracao === this.geracao) this.empresa.set(null);
+        return null;
+      }
 
-    this.carregando.set(false);
+      const { data, error } = await supabase
+        .from('dados_empresa')
+        .select(COLUNAS_EMPRESA)
+        .eq('user_id', userId)
+        .maybeSingle();
 
-    if (error) {
-      console.error('Erro ao carregar dados da empresa:', error.message);
-      this.empresa.set(null);
+      if (geracao !== this.geracao) return this.empresa();
+
+      if (error) {
+        console.error('Erro ao carregar dados da empresa:', error.message);
+        // Mantém o que já se sabia e tenta de novo na próxima vez.
+        this.falhou.set(true);
+        return this.empresa();
+      }
+
+      this.falhou.set(false);
+      this.empresa.set((data as DadosEmpresa | null) ?? null);
       this.cachePronto = true;
-      return null;
+      return this.empresa();
+    } catch (erro) {
+      console.error('Erro inesperado ao carregar dados da empresa:', erro);
+      if (geracao === this.geracao) this.falhou.set(true);
+      return this.empresa();
+    } finally {
+      this.carregando.set(false);
     }
-
-    this.empresa.set((data as DadosEmpresa | null) ?? null);
-    this.cachePronto = true;
-    return this.empresa();
   }
 
   private slugNome(nome: string): string {

@@ -3,6 +3,7 @@ import { LoginComponent } from './features/auth/pages/login/login.component';
 import { ValidacaoGuard } from '@app/core/auth/guards/validacao.guard';
 import { LoginGuard } from '@app/core/auth/guards/login.guard';
 import { EmpresaGuard } from '@app/core/auth/guards/empresa.guard';
+import { NEGOCIOS_FILHAS, NEGOCIOS_LEGADO } from '@app/features/negocios/negocios.routes';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'hub', pathMatch: 'full' },
@@ -32,120 +33,7 @@ export const routes: Routes = [
       import('./features/negocios/layouts/negocios-layout.component').then(
         (m) => m.NegociosLayoutComponent,
       ),
-    children: [
-      {
-        path: '',
-        loadComponent: () =>
-          import('./features/dashboard/pages/home/home.component').then(
-            (m) => m.HomeComponent,
-          ),
-      },
-      {
-        path: 'produtos',
-        loadComponent: () =>
-          import('./features/produtos/pages/produtos/produtos.component').then(
-            (m) => m.ProdutosComponent,
-          ),
-      },
-      {
-        path: 'form-produto',
-        loadComponent: () =>
-          import(
-            './features/produtos/components/form-produto/form-produto.component'
-          ).then((m) => m.FormProdutoComponent),
-      },
-      {
-        path: 'form-produto/:id',
-        loadComponent: () =>
-          import(
-            './features/produtos/components/form-produto/form-produto.component'
-          ).then((m) => m.FormProdutoComponent),
-      },
-      {
-        path: 'clientes',
-        loadComponent: () =>
-          import('./features/clientes/pages/clientes/clientes.component').then(
-            (m) => m.ClientesComponent,
-          ),
-      },
-      {
-        path: 'form-cliente',
-        loadComponent: () =>
-          import(
-            './features/clientes/components/form-cliente/form-cliente.component'
-          ).then((m) => m.FormClienteComponent),
-      },
-      {
-        path: 'form-cliente/:id',
-        loadComponent: () =>
-          import(
-            './features/clientes/components/form-cliente/form-cliente.component'
-          ).then((m) => m.FormClienteComponent),
-      },
-      {
-        path: 'orcamento',
-        loadComponent: () =>
-          import('./features/orcamentos/pages/orcamento/orcamento.component').then(
-            (m) => m.OrcamentoComponent,
-          ),
-      },
-      {
-        path: 'lista-orcamentos',
-        loadComponent: () =>
-          import(
-            './features/orcamentos/pages/lista-orcamentos/lista-orcamentos.component'
-          ).then((m) => m.ListaOrcamentosComponent),
-      },
-      {
-        path: 'recibo/:id',
-        loadComponent: () =>
-          import('./features/orcamentos/pages/recibo/recibo.component').then(
-            (m) => m.ReciboComponent,
-          ),
-      },
-      {
-        path: 'fornecedores',
-        loadComponent: () =>
-          import(
-            './features/fornecedores/pages/fornecedores/fornecedores.component'
-          ).then((m) => m.FornecedoresComponent),
-      },
-      {
-        path: 'transacoes',
-        loadComponent: () =>
-          import(
-            './features/financeiro/components/tabela-financeiro/tabela-financeiro.component'
-          ).then((m) => m.TabelaFinanceiroComponent),
-      },
-      {
-        path: 'edit/:id',
-        loadComponent: () =>
-          import(
-            './features/financeiro/components/formulario/formulario.component'
-          ).then((m) => m.FormularioComponent),
-      },
-      {
-        path: 'novo',
-        loadComponent: () =>
-          import(
-            './features/financeiro/components/formulario/formulario.component'
-          ).then((m) => m.FormularioComponent),
-      },
-      {
-        path: 'form-categoria',
-        loadComponent: () =>
-          import(
-            './features/financeiro/components/form-categoria/form-categoria.component'
-          ).then((m) => m.FormCategoriaComponent),
-      },
-      {
-        path: 'cartoes',
-        loadComponent: () =>
-          import('./features/cartao/cartao.component').then(
-            (m) => m.CartoesComponent,
-          ),
-      },
-    ],
+    children: NEGOCIOS_FILHAS,
   },
 
   // --- Casa ---
@@ -296,60 +184,7 @@ export const routes: Routes = [
   },
 
   // --- Compatibilidade com URLs antigas ---
-  { path: 'inicio', redirectTo: 'negocios', pathMatch: 'full' },
-  { path: 'financeiro', redirectTo: 'negocios', pathMatch: 'full' },
-  {
-    path: 'financeiro/transacoes',
-    redirectTo: 'negocios/transacoes',
-    pathMatch: 'full',
-  },
-  { path: 'financeiro/novo', redirectTo: 'negocios/novo', pathMatch: 'full' },
-  { path: 'financeiro/edit/:id', redirectTo: 'negocios/edit/:id' },
-  {
-    path: 'financeiro/form-categoria',
-    redirectTo: 'negocios/form-categoria',
-    pathMatch: 'full',
-  },
-  {
-    path: 'financeiro/cartoes',
-    redirectTo: 'negocios/cartoes',
-    pathMatch: 'full',
-  },
-  { path: 'transacoes', redirectTo: 'negocios/transacoes', pathMatch: 'full' },
-  { path: 'novo', redirectTo: 'negocios/novo', pathMatch: 'full' },
-  { path: 'edit/:id', redirectTo: 'negocios/edit/:id' },
-  {
-    path: 'form-categoria',
-    redirectTo: 'negocios/form-categoria',
-    pathMatch: 'full',
-  },
-  { path: 'cartoes', redirectTo: 'negocios/cartoes', pathMatch: 'full' },
-  { path: 'produtos', redirectTo: 'negocios/produtos', pathMatch: 'full' },
-  {
-    path: 'form-produto',
-    redirectTo: 'negocios/form-produto',
-    pathMatch: 'full',
-  },
-  { path: 'form-produto/:id', redirectTo: 'negocios/form-produto/:id' },
-  { path: 'clientes', redirectTo: 'negocios/clientes', pathMatch: 'full' },
-  {
-    path: 'form-cliente',
-    redirectTo: 'negocios/form-cliente',
-    pathMatch: 'full',
-  },
-  { path: 'form-cliente/:id', redirectTo: 'negocios/form-cliente/:id' },
-  { path: 'orcamento', redirectTo: 'negocios/orcamento', pathMatch: 'full' },
-  {
-    path: 'lista-orcamentos',
-    redirectTo: 'negocios/lista-orcamentos',
-    pathMatch: 'full',
-  },
-  { path: 'recibo/:id', redirectTo: 'negocios/recibo/:id' },
-  {
-    path: 'fornecedores',
-    redirectTo: 'negocios/fornecedores',
-    pathMatch: 'full',
-  },
+  ...NEGOCIOS_LEGADO,
 
   {
     path: '**',

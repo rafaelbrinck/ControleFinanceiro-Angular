@@ -1,65 +1,53 @@
-import { Component, DestroyRef, OnInit } from '@angular/core';
-import { Produto } from '@app/shared/models/produto';
-import { CommonModule } from '@angular/common';
-import { BuscadorPipe } from '@app/shared/pipes/buscador.pipe';
-import { MoedaPipe } from '@app/shared/pipes/moeda.pipe';
-import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { CurrencyPipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { ProdutosService } from '@app/core/services/produtos.service';
-import { AlertaService } from '@app/core/services/alerta.service';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NegEstadoComponent } from '@app/features/negocios/components/neg-estado.component';
+import { NegPageHeaderComponent } from '@app/features/negocios/components/neg-page-header.component';
+import { combinaBusca, faixaPreco } from '@app/features/negocios/utils/negocios-cadastros';
+import { Produto } from '@app/shared/models/produto';
 
+/** Catálogo de produtos: busca, filtro por categoria e faixa de preço. */
 @Component({
   selector: 'app-produtos',
   standalone: true,
-  imports: [CommonModule, BuscadorPipe, MoedaPipe, FormsModule, RouterModule],
+  imports: [CurrencyPipe, RouterLink, NegPageHeaderComponent, NegEstadoComponent],
   templateUrl: './produtos.component.html',
   styleUrl: './produtos.component.css',
 })
 export class ProdutosComponent implements OnInit {
-  nomePesquisa?: string;
-  listaProdutos: Produto[] = [];
-  expandedRow: number | null = null;
+  private readonly produtoService = inject(ProdutosService);
+  private readonly produtos = toSignal(this.produtoService.produtos$, { initialValue: [] as Produto[] });
 
-  constructor(
-    private produtoService: ProdutosService,
-    private alertaService: AlertaService,
-    private destroyRef: DestroyRef,
-  ) {}
+  protected readonly carregando = signal(true);
+  protected readonly busca = signal('');
+  protected readonly categoria = signal<number | null>(null);
 
-  toggleExpand(index: number, prod: Produto) {
-    if (prod.variacoes.length >= 0) {
-      this.expandedRow = this.expandedRow === index ? null : index;
-    }
-  }
+  /** Só as categorias que têm produto, em ordem alfabética. */
+  protected readonly categorias = computed(() => {
+    const mapa = new Map<number, string>();
+    for (const p of this.produtos()) if (p.categoria && p.cat) mapa.set(p.categoria, p.cat);
+    return [...mapa].map(([id, nome]) => ({ id, nome })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  });
+
+  protected readonly filtrados = computed(() =>
+    this.produtos().filter(
+      (p) =>
+        (this.categoria() === null || p.categoria === this.categoria()) &&
+        combinaBusca(this.busca(), [p.nome, p.cat, ...p.variacoes.map((v) => v.variacao)]),
+    ),
+  );
 
   async ngOnInit(): Promise<void> {
-    if (this.produtoService.getProdutosSnapshot().length === 0) {
-      await this.produtoService.carregarProdutos();
+    try {
+      if (!this.produtoService.getProdutosSnapshot().length) await this.produtoService.carregarProdutos();
+    } finally {
+      this.carregando.set(false);
     }
-    this.produtoService.produtos$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((produtos) => {
-        this.listaProdutos = produtos;
-      });
   }
 
-  async deletar(id?: number) {
-    if (!id) return;
-    const produto = await this.produtoService.buscarId(id);
-    if (produto) {
-      this.alertaService.confirmar(
-        'Confirmação',
-        `Deseja deletar ${produto?.nome}?`,
-        async (confirma) => {
-          if (!confirma) return;
-          await this.produtoService.deletar(id);
-          this.alertaService.sucesso(
-            'Sucesso',
-            'Produto deletado com sucesso!'
-          );
-        }
-      );
-    }
+  protected faixa(p: Produto) {
+    return faixaPreco(p);
   }
 }

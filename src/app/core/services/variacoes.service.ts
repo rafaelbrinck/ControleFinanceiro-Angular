@@ -57,13 +57,15 @@ export class VariacoesService {
   }
 
   async editar(variacao: VariacoesDTO) {
+    const userId = this.loginService.getUserLogado();
     const { error } = await supabase
       .from('variacoes')
       .update({
         variacao: variacao.variacao,
         valor: variacao.valor,
       })
-      .eq('id', variacao.id);
+      .eq('id', variacao.id)
+      .eq('idUser', userId);
 
     if (error) {
       console.error('Erro ao editar variação:', error.message);
@@ -88,6 +90,7 @@ export class VariacoesService {
   }
 
   private validarCampos(variacao: VariacoesDTO): boolean {
-    return !!(variacao.variacao && variacao.valor && variacao.idProd);
+    // O nome da opção é opcional (antes, opção sem nome era descartada sem aviso).
+    return !!(Number(variacao.valor) > 0 && variacao.idProd);
   }
 }

@@ -1,200 +1,100 @@
-import { Component, DestroyRef, OnInit } from '@angular/core';
-import { Transacao } from '@app/shared/models/transacao';
-import { TransacaoService } from '@app/core/services/transacao.service';
-import { CommonModule } from '@angular/common';
-import { MoedaPipe } from '@app/shared/pipes/moeda.pipe';
-import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { CurrencyPipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { AlertaService } from '@app/core/services/alerta.service';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CartoesService } from '@app/core/services/cartao.service';
+import { CategoriaService } from '@app/core/services/categoria.service';
+import { TransacaoService } from '@app/core/services/transacao.service';
+import { NegEstadoComponent } from '@app/features/negocios/components/neg-estado.component';
+import { NegPageHeaderComponent } from '@app/features/negocios/components/neg-page-header.component';
+import { NegSeletorMesComponent } from '@app/features/negocios/components/neg-seletor-mes.component';
+import {
+  FILTROS_VAZIOS,
+  FiltroTipo,
+  FiltrosExtrato,
+  agruparPorDia,
+  arvoreCategorias,
+  filtrarExtrato,
+  rotuloDia,
+} from '@app/features/negocios/utils/negocios-extrato';
+import { mesAtual, resumoCaixa } from '@app/features/negocios/utils/negocios-inicio';
+import { Transacao } from '@app/shared/models/transacao';
 
-export type FiltroTipoExtrato = 'Todos' | 'Entrada' | 'Saida';
-
-export interface GrupoTransacoesDia {
-  data: string; // yyyy-MM-dd
-  label: string;
-  transacoes: Transacao[];
-}
-
+/** Extrato do Negócios: transações do mês agrupadas por dia, com busca e filtros. */
 @Component({
   selector: 'app-tabela-financeiro',
   standalone: true,
-  imports: [CommonModule, MoedaPipe, FormsModule, RouterModule],
+  imports: [RouterLink, CurrencyPipe, NegPageHeaderComponent, NegSeletorMesComponent, NegEstadoComponent],
   templateUrl: './tabela-financeiro.component.html',
   styleUrl: './tabela-financeiro.component.css',
 })
 export class TabelaFinanceiroComponent implements OnInit {
-  nomePesquisa = '';
-  lista: Transacao[] = [];
+  private readonly transacaoService = inject(TransacaoService);
+  private readonly categoriaService = inject(CategoriaService);
+  private readonly cartoesService = inject(CartoesService);
+  private readonly alerta = inject(AlertaService);
 
-  mesSelecionado: number;
-  anoSelecionado: number;
-  filtroTipo: FiltroTipoExtrato = 'Todos';
+  private readonly transacoes = toSignal(this.transacaoService.transacoes$, { initialValue: [] as Transacao[] });
+  private readonly categorias = toSignal(this.categoriaService.categorias$, { initialValue: [] });
+  protected readonly cartoes = toSignal(this.cartoesService.cartoes$, { initialValue: [] });
 
-  totalEntradas = 0;
-  totalSaidas = 0;
-  saldoLiquido = 0;
+  protected readonly carregando = signal(true);
+  protected readonly excluindo = signal<number | null>(null);
+  protected readonly mes = signal(mesAtual());
+  protected readonly filtros = signal<FiltrosExtrato>({ ...FILTROS_VAZIOS });
 
-  private readonly meses = [
-    'Janeiro',
-    'Fevereiro',
-    'Março',
-    'Abril',
-    'Maio',
-    'Junho',
-    'Julho',
-    'Agosto',
-    'Setembro',
-    'Outubro',
-    'Novembro',
-    'Dezembro',
-  ];
-
-  constructor(
-    private transacaoService: TransacaoService,
-    private alertaService: AlertaService,
-    private destroyRef: DestroyRef,
-  ) {
-    const hoje = new Date();
-    this.mesSelecionado = hoje.getMonth();
-    this.anoSelecionado = hoje.getFullYear();
-  }
+  protected readonly arvore = computed(() => arvoreCategorias(this.categorias(), 'Transacao'));
+  protected readonly caixa = computed(() => resumoCaixa(this.transacoes(), this.mes()));
+  protected readonly filtradas = computed(() => filtrarExtrato(this.transacoes(), this.mes(), this.filtros()));
+  protected readonly grupos = computed(() => agruparPorDia(this.filtradas()));
+  protected readonly temFiltro = computed(() => {
+    const f = this.filtros();
+    return f.tipo !== 'Todos' || !!f.busca.trim() || f.categoriaId !== null || f.cartaoId !== null;
+  });
+  protected readonly rotuloDia = rotuloDia;
 
   async ngOnInit(): Promise<void> {
-    if (this.transacaoService.getTransacoesSnapshot().length === 0) {
-      await this.transacaoService.carregarTransacoes();
+    try {
+      await Promise.all([
+        this.transacaoService.getTransacoesSnapshot().length ? null : this.transacaoService.carregarTransacoes(),
+        this.cartoesService.carregarCartoes(),
+        this.categoriaService.getCategoriasSnapshot().length ? null : this.categoriaService.carregarCategorias(),
+      ]);
+    } finally {
+      this.carregando.set(false);
     }
-    this.transacaoService.transacoes$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((transacoes) => {
-        this.lista = transacoes;
-        this.calcularDashboard();
-      });
   }
 
-  get labelMesAno(): string {
-    return `${this.meses[this.mesSelecionado]} ${this.anoSelecionado}`;
+  protected definirTipo(tipo: FiltroTipo): void {
+    this.filtros.update((f) => ({ ...f, tipo }));
   }
 
-  get transacoesAgrupadas(): GrupoTransacoesDia[] {
-    const termo = this.nomePesquisa.trim().toLowerCase();
-
-    const filtradas = this.lista.filter((t) => {
-      if (!this.pertenceAoMes(t.data)) return false;
-      if (this.filtroTipo !== 'Todos' && t.tipo !== this.filtroTipo) return false;
-
-      if (!termo) return true;
-
-      const campos = [t.nome, t.tipo, t.cat, t.cartao_nome, t.fornecedor_nome]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-
-      return campos.includes(termo);
-    });
-
-    const grupos = new Map<string, Transacao[]>();
-
-    for (const t of filtradas) {
-      const chave = this.toISODate(t.data);
-      if (!chave) continue;
-      if (!grupos.has(chave)) grupos.set(chave, []);
-      grupos.get(chave)!.push(t);
-    }
-
-    return Array.from(grupos.entries())
-      .sort((a, b) => b[0].localeCompare(a[0]))
-      .map(([data, transacoes]) => ({
-        data,
-        label: this.formatarLabelDia(data),
-        transacoes: transacoes.sort(
-          (a, b) =>
-            new Date(b.data || 0).getTime() - new Date(a.data || 0).getTime(),
-        ),
-      }));
+  protected definirBusca(busca: string): void {
+    this.filtros.update((f) => ({ ...f, busca }));
   }
 
-  mesAnterior(): void {
-    if (this.mesSelecionado === 0) {
-      this.mesSelecionado = 11;
-      this.anoSelecionado -= 1;
-    } else {
-      this.mesSelecionado -= 1;
-    }
-    this.calcularDashboard();
+  protected definirCategoria(valor: string): void {
+    this.filtros.update((f) => ({ ...f, categoriaId: valor ? Number(valor) : null }));
   }
 
-  mesSeguinte(): void {
-    if (this.mesSelecionado === 11) {
-      this.mesSelecionado = 0;
-      this.anoSelecionado += 1;
-    } else {
-      this.mesSelecionado += 1;
-    }
-    this.calcularDashboard();
+  protected definirCartao(valor: string): void {
+    this.filtros.update((f) => ({ ...f, cartaoId: valor ? Number(valor) : null }));
   }
 
-  setFiltroTipo(tipo: FiltroTipoExtrato): void {
-    this.filtroTipo = tipo;
+  protected limparFiltros(): void {
+    this.filtros.set({ ...FILTROS_VAZIOS });
   }
 
-  calcularDashboard(): void {
-    const doMes = this.lista.filter((t) => this.pertenceAoMes(t.data));
-
-    this.totalEntradas = doMes
-      .filter((t) => t.tipo === 'Entrada')
-      .reduce((acc, t) => acc + (Number(t.valor) || 0), 0);
-
-    this.totalSaidas = doMes
-      .filter((t) => t.tipo === 'Saida')
-      .reduce((acc, t) => acc + (Number(t.valor) || 0), 0);
-
-    this.saldoLiquido = this.totalEntradas - this.totalSaidas;
-  }
-
-  async deletar(id?: number): Promise<void> {
-    if (!id) return;
-
-    this.alertaService.confirmar(
-      'Confirmação',
-      'Deseja excluir esta transação?',
-      async (resultado) => {
-        if (!resultado) return;
-        await this.transacaoService.deletar(id);
-        this.alertaService.sucesso(
-          'Sucesso',
-          'Transação removida com sucesso!',
-        );
-      },
-    );
-  }
-
-  private pertenceAoMes(data?: Date | string): boolean {
-    if (!data) return false;
-    const d = new Date(data);
-    return (
-      d.getMonth() === this.mesSelecionado &&
-      d.getFullYear() === this.anoSelecionado
-    );
-  }
-
-  private toISODate(data?: Date | string): string | null {
-    if (!data) return null;
-    const d = new Date(data);
-    if (Number.isNaN(d.getTime())) return null;
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  }
-
-  private formatarLabelDia(isoDate: string): string {
-    const [y, m, d] = isoDate.split('-').map(Number);
-    if (!y || !m || !d) return isoDate;
-    const data = new Date(y, m - 1, d);
-    return data.toLocaleDateString('pt-BR', {
-      day: 'numeric',
-      month: 'long',
+  protected excluir(t: Transacao): void {
+    if (!t.id || this.excluindo()) return;
+    this.alerta.confirmar('Excluir transação', `Excluir "${t.nome}"? Isso não pode ser desfeito.`, async (ok) => {
+      if (!ok) return;
+      this.excluindo.set(t.id!);
+      const sucesso = await this.transacaoService.deletar(t.id!);
+      this.excluindo.set(null);
+      if (sucesso) this.alerta.sucesso('Pronto', 'Transação excluída.');
+      else this.alerta.erro('Erro', 'Não foi possível excluir a transação. Tente novamente.');
     });
   }
 }

@@ -51,12 +51,11 @@ export class CategoriaService {
     return this.categoriaSubject.getValue();
   }
 
-  async inserir(categoria: Categoria) {
+  async inserir(categoria: Categoria): Promise<boolean> {
     categoria.userId = this.loginService.getUserLogado();
 
     if (!categoria.nome) {
-      alert('Obrigatório preencher o nome.');
-      return;
+      return false;
     }
 
     const { error } = await supabase.from('categoria').insert([
@@ -70,9 +69,10 @@ export class CategoriaService {
 
     if (error) {
       console.error('Erro ao inserir categoria:', error.message);
-    } else {
-      this.carregarCategorias();
+      return false;
     }
+    await this.carregarCategorias();
+    return true;
   }
 
   async listar(tipo: string): Promise<Categoria[]> {
@@ -143,13 +143,15 @@ export class CategoriaService {
     return data || null;
   }
 
-  async deletar(id: number) {
-    const { error } = await supabase.from('categoria').delete().eq('id', id);
+  async deletar(id: number): Promise<boolean> {
+    const userId = this.loginService.getUserLogado();
+    const { error } = await supabase.from('categoria').delete().eq('id', id).eq('userId', userId);
 
     if (error) {
       console.error('Erro ao deletar categoria:', error.message);
-    } else {
-      this.carregarCategorias();
+      return false;
     }
+    await this.carregarCategorias();
+    return true;
   }
 }

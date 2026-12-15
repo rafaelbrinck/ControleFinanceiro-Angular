@@ -1,282 +1,178 @@
-import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnDestroy, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { BuscadorPipe } from '@app/shared/pipes/buscador.pipe';
-import { CpfPipe } from '@app/shared/pipes/cpf.pipe';
-import { OrcamentoService } from '@app/core/services/orcamento.service';
-import { Orcamento } from '@app/shared/models/orcamento';
-import { TelefonePipe } from '@app/shared/pipes/telefone.pipe';
-import { Router } from '@angular/router';
-import { TransacaoService } from '@app/core/services/transacao.service';
-import { Transacao } from '@app/shared/models/transacao';
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
 import { AlertaService } from '@app/core/services/alerta.service';
-import { CategoriaService } from '@app/core/services/categoria.service';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { OrcamentoService } from '@app/core/services/orcamento.service';
+import { NegEstadoComponent } from '@app/features/negocios/components/neg-estado.component';
+import { NegPageHeaderComponent } from '@app/features/negocios/components/neg-page-header.component';
+import { NegSeletorMesComponent } from '@app/features/negocios/components/neg-seletor-mes.component';
+import { NegSheetComponent } from '@app/features/negocios/components/neg-sheet.component';
+import { paraInputData } from '@app/features/negocios/utils/negocios-extrato';
+import { mesAtual } from '@app/features/negocios/utils/negocios-inicio';
+import {
+  FORMAS_PAGAMENTO,
+  FiltroStatus,
+  FormaPagamento,
+  STATUS_INFO,
+  StatusOrcamento,
+  boletoVencido,
+  contarPorStatus,
+  filtrarOrcamentos,
+  podeCancelar,
+  problemaAoFinalizar,
+  proximoStatus,
+  resumoVendasMes,
+  statusIgnoraMes,
+  totalGanchos,
+} from '@app/features/negocios/utils/negocios-vendas';
+import { Orcamento } from '@app/shared/models/orcamento';
+import { CpfPipe } from '@app/shared/pipes/cpf.pipe';
+import { TelefonePipe } from '@app/shared/pipes/telefone.pipe';
 
+/** Lista de orçamentos: acompanha, recebe pagamento, cancela, reenvia e duplica. */
 @Component({
   selector: 'app-lista-orcamentos',
   standalone: true,
-  imports: [
-    CommonModule,
-    BuscadorPipe,
-    FormsModule,
-    CpfPipe,
-    TelefonePipe,
-  ],
+  imports: [CurrencyPipe, DatePipe, RouterLink, CpfPipe, TelefonePipe, NegPageHeaderComponent, NegSeletorMesComponent, NegEstadoComponent, NegSheetComponent],
   templateUrl: './lista-orcamentos.component.html',
   styleUrl: './lista-orcamentos.component.css',
 })
-export class ListaOrcamentosComponent implements OnInit, OnDestroy {
-  campoPesquisa: string = 'nomeCliente';
-  nomePesquisa?: string;
-  listaOrcamentos: Orcamento[] = [];
-  orcamentoSelecionado?: Orcamento;
-  mesAnoSelecionado: string = '';
+export class ListaOrcamentosComponent implements OnInit {
+  private readonly orcamentoService = inject(OrcamentoService);
+  private readonly alerta = inject(AlertaService);
+  private readonly router = inject(Router);
 
-  constructor(
-    private orcamentoService: OrcamentoService,
-    private router: Router,
-    private transacaoService: TransacaoService,
-    private alertaService: AlertaService,
-    private categoriaService: CategoriaService,
-    private destroyRef: DestroyRef,
-  ) {}
+  private readonly lista = toSignal(this.orcamentoService.orcamento$, { initialValue: [] as Orcamento[] });
+
+  protected readonly STATUS = STATUS_INFO;
+  protected readonly FORMAS = FORMAS_PAGAMENTO;
+  protected readonly FILTROS: { valor: FiltroStatus; rotulo: string }[] = [
+    { valor: 'todos', rotulo: 'Todos' },
+    { valor: 'Aberto', rotulo: 'Em aberto' },
+    { valor: 'Aguardando Pagamento', rotulo: 'Aguardando' },
+    { valor: 'Finalizado', rotulo: 'Pagos' },
+    { valor: 'Cancelado', rotulo: 'Cancelados' },
+  ];
+
+  protected readonly carregando = signal(true);
+  protected readonly mes = signal(mesAtual());
+  protected readonly status = signal<FiltroStatus>('todos');
+  protected readonly busca = signal('');
+
+  protected readonly filtrados = computed(() =>
+    filtrarOrcamentos(this.lista(), { mes: this.mes(), status: this.status(), busca: this.busca() }),
+  );
+  protected readonly resumo = computed(() => resumoVendasMes(this.lista(), this.mes()));
+  protected readonly contagem = computed(() => contarPorStatus(this.lista(), this.mes()));
+  protected readonly todosOsMeses = computed(() => statusIgnoraMes(this.status()));
+
+  // Detalhe
+  protected readonly selecionado = signal<Orcamento | null>(null);
+  protected readonly forma = signal<FormaPagamento | null>(null);
+  protected readonly dataBoleto = signal('');
+  protected readonly processando = signal(false);
+  protected readonly ganchos = computed(() => totalGanchos(this.selecionado()?.produtos ?? []));
+  protected readonly subtotal = computed(() => {
+    const o = this.selecionado();
+    return o ? (Number(o.valor) || 0) - (Number(o.frete) || 0) + (Number(o.desconto) || 0) : 0;
+  });
 
   async ngOnInit(): Promise<void> {
-    // Inicializa com o mês atual no formato YYYY-MM
-    const hoje = new Date();
-    const ano = hoje.getFullYear();
-    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-    this.mesAnoSelecionado = `${ano}-${mes}`;
-
-    if (this.orcamentoService.getOrcamentosSnapshot().length === 0) {
-      await this.orcamentoService.carregarOrcamentos();
+    try {
+      if (!this.orcamentoService.getOrcamentosSnapshot().length) await this.orcamentoService.carregarOrcamentos();
+    } finally {
+      this.carregando.set(false);
     }
-
-    this.orcamentoService.orcamentoSelecionado$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(
-        (orcamento) => (this.orcamentoSelecionado = orcamento ?? undefined),
-      );
-    this.orcamentoService.orcamento$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((dados) => {
-        this.listaOrcamentos = dados;
-      });
   }
 
-  // Getter que filtra os orçamentos com base no mês e ano selecionado
-  get orcamentosFiltrados(): Orcamento[] {
-    if (!this.mesAnoSelecionado) {
-      return this.listaOrcamentos;
-    }
-
-    return this.listaOrcamentos.filter((orcamento) => {
-      if (!orcamento.created_at) return false;
-
-      const data = new Date(orcamento.created_at);
-      const ano = data.getFullYear();
-      const mes = String(data.getMonth() + 1).padStart(2, '0');
-      const mesAnoOrcamento = `${ano}-${mes}`;
-
-      return mesAnoOrcamento === this.mesAnoSelecionado;
-    });
+  protected vencido(o: Orcamento): boolean {
+    return boletoVencido(o);
   }
 
-  reenviarOrcamento(orcamento: Orcamento) {
-    this.alertaService.confirmar(
-      'Reenviar Orçamento',
-      `Deseja reenviar o orçamento para ${orcamento.cliente?.nome}?`,
-      (resposta) => {
-        if (resposta) {
-          this.orcamentoService.enviarOrcamentoWhatsApp(orcamento);
-          this.alertaService.sucesso(
-            'Orçamento Reenviado',
-            `O orçamento para ${orcamento.cliente?.nome} foi reenviado com sucesso.`,
-          );
-          return true;
-        }
-        return false;
-      },
-    );
+  protected info(o: Orcamento) {
+    return STATUS_INFO[o.status as StatusOrcamento] ?? STATUS_INFO.Aberto;
   }
 
-  abrirModal(orcamento: Orcamento) {
-    this.orcamentoService.addOrcamentoSelecionado(orcamento);
+  protected qtdItens(o: Orcamento): number {
+    return (o.produtos ?? []).reduce((s, p) => s + (Number(p.quantidade) || 0), 0);
   }
 
-  fecharModal() {
-    this.orcamentoService.limparOrcamentoSelecionado();
-    this.orcamentoSelecionado = undefined;
+  protected abrir(o: Orcamento): void {
+    this.selecionado.set(o);
+    this.forma.set((o.formaPagamento as FormaPagamento) ?? null);
+    this.dataBoleto.set(paraInputData(o.dt_boleto));
   }
 
-  ngOnDestroy(): void {
-    this.orcamentoService.limparOrcamentoSelecionado();
+  protected fechar(): void {
+    if (!this.processando()) this.selecionado.set(null);
   }
 
-  irParaRecibo(id?: number): void {
-    this.fecharModal();
-    if (id == null) {
+  protected podeCancelar(o: Orcamento): boolean {
+    return podeCancelar(o);
+  }
+
+  protected finalizar(): void {
+    const o = this.selecionado();
+    if (!o) return;
+    const pedido = { status: o.status, formaPagamento: this.forma(), dt_boleto: this.dataBoleto() || null };
+    const problema = problemaAoFinalizar(pedido);
+    if (problema) {
+      this.alerta.info('Falta pouco', problema);
       return;
     }
-    void this.router.navigate(['/negocios/recibo', id]);
-  }
-
-  getNomesProdutos(orcamento: Orcamento): string {
-    return orcamento?.produtos?.map((produto) => produto.nome).join(', ') || '';
-  }
-
-  async finalizarOrcamento(orcamento: Orcamento) {
-    this.alertaService.confirmar(
-      'Finalizar Orçamento',
-      `Deseja finalizar o orçamento para ${orcamento.cliente?.nome}?`,
-      async (resposta: boolean) => {
-        if (resposta) {
-          if (orcamento.status != 'Aguardando Pagamento') {
-            if (!this.validarOrcamento(orcamento, 'f')) return false;
-          }
-
-          if (
-            orcamento.formaPagamento == 'Boleto' &&
-            orcamento.status !== 'Aguardando Pagamento'
-          ) {
-            orcamento.status = 'Aguardando Pagamento';
-          } else {
-            orcamento.status = 'Finalizado';
-          }
-
-          orcamento.updated_at = new Date();
-
-          const sucesso = await this.orcamentoService.atualizar(orcamento);
-
-          if (!sucesso) {
-            this.alertaService.erro(
-              'Erro ao Finalizar Orçamento',
-              'Ocorreu um erro ao finalizar o orçamento. Tente novamente.',
-            );
-            return false;
-          }
-
-          this.alertaService.sucesso(
-            'Sucesso',
-            'Orçamento finalizado e lançado no financeiro!',
-          );
-          this.fecharModal();
-          return true;
-        }
-        return false;
-      },
-    );
-  }
-
-  async cancelarOrcamento(orcamento: Orcamento) {
-    this.alertaService.confirmar(
-      'Cancelar Orçamento',
-      `Deseja cancelar o orçamento para ${orcamento.cliente?.nome}?`,
-      async (resposta: boolean) => {
-        if (resposta) {
-          if (!this.validarOrcamento(orcamento, 'c')) return false;
-          orcamento.status = 'Cancelado';
-          orcamento.updated_at = new Date();
-          const sucesso = await this.orcamentoService.atualizar(orcamento);
-          if (!sucesso) {
-            this.alertaService.erro(
-              'Erro ao Cancelar Orçamento',
-              'Ocorreu um erro ao cancelar o orçamento. Tente novamente.',
-            );
-            return false;
-          }
-          this.fecharModal();
-          return true;
-        }
-        return false;
-      },
-    );
-  }
-
-  paginaOrcamentos() {
-    this.router.navigate(['/negocios/orcamento']);
-  }
-
-  duplicarOrcamento(orcamento: Orcamento) {
-    this.alertaService.confirmar(
-      'Duplicar Orçamento',
-      `Deseja duplicar o orçamento para ${orcamento.cliente?.nome}?`,
-      (resposta) => {
-        if (resposta) {
-          this.orcamentoService.duplicarOrcamento(orcamento);
-          this.orcamentoSelecionado = undefined;
-          this.router.navigate(['/negocios/orcamento']);
-        }
-      },
-    );
-  }
-
-  validarOrcamento(orcamento: Orcamento, tipo: string = 'c'): boolean {
-    if (orcamento.formaPagamento === 'Boleto' && !orcamento.dt_boleto) {
-      this.alertaService.info(
-        'Data do Boleto Não Informada',
-        'Você precisa informar a data do boleto antes de finalizar o orçamento.',
-      );
-      return false;
-    }
-    if (orcamento.dt_boleto && new Date(orcamento.dt_boleto) < new Date()) {
-      this.alertaService.info(
-        'Boleto com Data no Passado',
-        'O boleto deste orçamento está com data no passado.',
-      );
-      return false;
-    }
-    if (orcamento.status === 'Finalizado') {
-      this.alertaService.info(
-        'Orçamento Finalizado',
-        'Este orçamento já foi finalizado.',
-      );
-      return false;
-    }
-    if (orcamento.status === 'Cancelado') {
-      this.alertaService.info(
-        'Orçamento Cancelado',
-        'Este orçamento já foi cancelado.',
-      );
-      return false;
-    }
-    if (tipo != 'c' && !orcamento.formaPagamento) {
-      this.alertaService.info(
-        'Forma de Pagamento Não Selecionada',
-        'Você precisa selecionar a forma de pagamento antes de finalizar o orçamento.',
-      );
-      return false;
-    }
-    return true;
-  }
-
-  verificarVencido(orcamento: any): boolean {
-    if (orcamento.status === 'Aguardando Pagamento' && orcamento.dt_boleto) {
-      const hoje = new Date();
-      hoje.setHours(0, 0, 0, 0);
-
-      const dataVencimento = new Date(orcamento.dt_boleto + 'T00:00:00');
-      dataVencimento.setHours(0, 0, 0, 0);
-
-      return dataVencimento < hoje;
-    }
-
-    return false;
-  }
-
-  get calculoGanchos() {
-    let total = 0;
-    this.orcamentoSelecionado?.produtos?.forEach((prod) => {
-      let totalProdQtd = 0;
-      if (prod.quantidade > 1) {
-        totalProdQtd = prod.qtd_gancho! * prod.quantidade;
-        total += totalProdQtd;
-      } else {
-        total += prod.qtd_gancho!;
+    const novo = proximoStatus(pedido);
+    const pergunta =
+      novo === 'Aguardando Pagamento'
+        ? `Registrar boleto de ${o.cliente?.nome} e aguardar o pagamento?`
+        : `Confirmar o pagamento de ${o.cliente?.nome}?`;
+    this.alerta.confirmar(novo === 'Finalizado' ? 'Receber pagamento' : 'Registrar boleto', pergunta, async (ok) => {
+      if (!ok) return;
+      const sucesso = await this.salvar({
+        ...o,
+        status: novo,
+        formaPagamento: pedido.formaPagamento ?? undefined,
+        dt_boleto: (pedido.formaPagamento === 'Boleto' ? pedido.dt_boleto : o.dt_boleto) as Date | undefined,
+      });
+      if (sucesso) {
+        this.alerta.sucesso('Pronto', novo === 'Finalizado' ? 'Pagamento registrado.' : 'Boleto registrado. Aguardando pagamento.');
       }
     });
+  }
 
-    return total;
+  protected cancelar(): void {
+    const o = this.selecionado();
+    if (!o || !podeCancelar(o)) return;
+    this.alerta.confirmar('Cancelar orçamento', `Cancelar o orçamento #${o.id} de ${o.cliente?.nome}?`, async (ok) => {
+      if (!ok) return;
+      if (await this.salvar({ ...o, status: 'Cancelado' })) this.alerta.sucesso('Pronto', 'Orçamento cancelado.');
+    });
+  }
+
+  /** Grava a mudança; o serviço já mostra a mensagem de erro se falhar. */
+  private async salvar(o: Orcamento): Promise<boolean> {
+    this.processando.set(true);
+    const ok = await this.orcamentoService.atualizar({ ...o, updated_at: new Date() });
+    this.processando.set(false);
+    if (ok) this.selecionado.set(null);
+    return ok;
+  }
+
+  protected whatsapp(o: Orcamento): void {
+    this.orcamentoService.enviarOrcamentoWhatsApp(o);
+  }
+
+  protected recibo(o: Orcamento): void {
+    this.selecionado.set(null);
+    void this.router.navigate(['/negocios/orcamentos', o.id, 'recibo']);
+  }
+
+  protected duplicar(o: Orcamento): void {
+    this.alerta.confirmar('Duplicar orçamento', `Criar um novo orçamento com os mesmos produtos e cliente do #${o.id}?`, (ok) => {
+      if (!ok) return;
+      this.orcamentoService.duplicarOrcamento(o);
+      this.selecionado.set(null);
+      void this.router.navigate(['/negocios/orcamentos/novo']);
+    });
   }
 }

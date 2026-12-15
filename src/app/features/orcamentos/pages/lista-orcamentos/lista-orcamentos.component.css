@@ -1,133 +1,94 @@
-:host {
-  --primary-color: #4f46e5;
-  --success-color: #10b981;
-  --danger-color: #ef4444;
-  --warning-color: #f59e0b;
+li + li {
+  border-top: 1px solid #f1f5f9;
 }
 
-.max-w-800 {
-  max-width: 800px;
-  margin: 0 auto;
+.flex-none {
+  flex: none;
 }
 
-/* Card de Orçamento */
-.budget-card {
-  border-radius: 16px;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-  cursor: pointer;
-  background: #fff;
-
-  &:active {
-    transform: scale(0.98);
-  }
-
-  @media (min-width: 992px) {
-    &:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05) !important;
-    }
-  }
+.conta {
+  margin-left: 0.3rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.15);
+  font-size: 0.72rem;
 }
 
-/* Status Pills (Badges Modernos) */
-.status-pill {
+.selo {
   display: inline-flex;
   align-items: center;
-  padding: 0.35rem 0.75rem;
-  border-radius: 50rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-
-  &.status-success {
-    background-color: rgba(16, 185, 129, 0.1);
-    color: var(--success-color);
-  }
-
-  &.status-pending {
-    background-color: rgba(79, 70, 229, 0.1);
-    color: var(--primary-color);
-  }
-
-  &.status-danger {
-    background-color: rgba(239, 68, 68, 0.1);
-    color: var(--danger-color);
-  }
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
-/* Backdrop do Modal para focar atenção */
-.backdrop-blur {
-  background-color: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(4px);
+.selo.grande {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.82rem;
 }
 
-/* Radio Buttons Customizados para Pagamento */
-.payment-radio {
-  cursor: pointer;
-
-  input:checked + .payment-card {
-    background-color: var(--primary-color);
-    color: white;
-    border-color: var(--primary-color);
-    box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3);
-  }
-
-  input:disabled + .payment-card {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+.tom-aberto {
+  background: #e0e7ff;
+  color: #4338ca;
 }
 
-.payment-card {
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 0.75rem;
-  text-align: center;
-  font-weight: 500;
-  font-size: 0.9rem;
-  transition: all 0.2s;
-  background: white;
+.tom-aguardando {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.tom-pago {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.tom-cancelado {
+  background: #f1f5f9;
   color: #64748b;
-
-  &:hover:not(:disabled) {
-    border-color: var(--primary-color);
-    color: var(--primary-color);
-  }
 }
 
-.last-border-none:last-child {
-  border-bottom: none !important;
+.tom-vencido {
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
-.fade-in {
-  animation: fadeIn 0.4s ease-out;
+.formas {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.formas > button {
+  min-height: 44px;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.8rem;
+  background: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #475569;
 }
 
-/* Estilização do Input de Mês (Esconde ícones nativos excessivos no Chrome/Safari) */
-.month-input {
-  cursor: pointer;
+.formas > button.ativo {
+  border-color: #4f46e5;
+  background: #eef2ff;
+  color: #4338ca;
 }
 
-.month-input::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  opacity: 0.5;
-  transition: 0.2s;
+.principal {
+  min-height: 52px;
 }
 
-.month-input::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
+.acoes {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.acoes > .btn {
+  flex: 1;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
 }

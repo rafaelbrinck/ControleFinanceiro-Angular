@@ -1,134 +1,91 @@
-import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { Categoria } from '@app/shared/models/categoria';
-import { CategoriaService } from '@app/core/services/categoria.service';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AlertaService } from '@app/core/services/alerta.service';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CategoriaService } from '@app/core/services/categoria.service';
+import { NegEstadoComponent } from '@app/features/negocios/components/neg-estado.component';
+import { NegPageHeaderComponent } from '@app/features/negocios/components/neg-page-header.component';
+import { arvoreCategorias, capitalizar, normalizar } from '@app/features/negocios/utils/negocios-extrato';
+import { Categoria } from '@app/shared/models/categoria';
 
+type TipoCategoria = 'Transacao' | 'Produto';
+
+/** Categorias do Negócios: de finanças (entradas/saídas) e de produtos, com subcategorias. */
 @Component({
   selector: 'app-form-categoria',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [NegPageHeaderComponent, NegEstadoComponent],
   templateUrl: './form-categoria.component.html',
   styleUrls: ['./form-categoria.component.css'],
 })
 export class FormCategoriaComponent implements OnInit {
-  categoria = new Categoria();
-  lista: Categoria[] = [];
+  private readonly categoriaService = inject(CategoriaService);
+  private readonly alerta = inject(AlertaService);
 
-  constructor(
-    private categoriaService: CategoriaService,
-    private router: Router,
-    private alertaService: AlertaService,
-    private destroyRef: DestroyRef,
-  ) {}
+  private readonly lista = toSignal(this.categoriaService.categorias$, { initialValue: [] as Categoria[] });
 
-  async ngOnInit() {
-    // Define o tipo padrão
-    this.categoria.tipo = 'Transacao';
+  protected readonly carregando = signal(true);
+  protected readonly salvando = signal(false);
+  protected readonly excluindo = signal<number | null>(null);
 
-    if (this.categoriaService.getCategoriasSnapshot().length === 0) {
+  protected readonly tipo = signal<TipoCategoria>('Transacao');
+  protected readonly nome = signal('');
+  protected readonly maeId = signal<number | null>(null);
+  protected readonly erroNome = signal<string | null>(null);
+
+  protected readonly arvore = computed(() => arvoreCategorias(this.lista(), this.tipo()));
+  protected readonly total = computed(() => this.lista().filter((c) => c.tipo === this.tipo()).length);
+
+  async ngOnInit(): Promise<void> {
+    try {
       await this.categoriaService.carregarCategorias();
+    } finally {
+      this.carregando.set(false);
     }
-    this.categoriaService.categorias$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((categorias) => (this.lista = categorias));
   }
 
-  // Só permite selecionar como Mãe categorias do mesmo tipo que NÃO sejam filhas de ninguém
-  get categoriasMaeDisponiveis() {
-    return this.lista.filter(
-      (c) => !c.categoria_mae && c.tipo === this.categoria.tipo,
-    );
+  protected trocarTipo(tipo: TipoCategoria): void {
+    this.tipo.set(tipo);
+    this.maeId.set(null);
   }
 
-  // Agrupa as filhas logo abaixo das suas respectivas mães para a UI
-  get categoriasAgrupadas() {
-    let resultado: any[] = [];
-    const principais = this.lista.filter((c) => !c.categoria_mae);
-
-    principais.forEach((pai) => {
-      resultado.push({ ...pai, isFilha: false });
-
-      const filhas = this.lista.filter((c) => c.categoria_mae === pai.id);
-      filhas.forEach((filha) => {
-        resultado.push({ ...filha, isFilha: true, nomeMae: pai.nome });
-      });
-    });
-
-    return resultado;
-  }
-
-  async salvar() {
-    if (!this.categoria.nome || this.categoria.nome.trim() === '') {
-      this.alertaService.info(
-        'Obrigatório',
-        'O nome da categoria é obrigatório',
-      );
+  protected async criar(): Promise<void> {
+    if (this.salvando()) return;
+    const nome = capitalizar(this.nome());
+    if (!nome) {
+      this.erroNome.set('Dê um nome para a categoria.');
       return;
     }
-
-    const nome =
-      this.categoria.nome.charAt(0).toUpperCase() +
-      this.categoria.nome.slice(1).toLowerCase();
-    this.categoria.nome = nome;
-
-    const catVerificada = await this.categoriaService.buscarNome(nome);
-    if (!catVerificada) {
-      this.alertaService.erro('Erro', `Categoria ${nome} já cadastrada`);
+    const repetida = this.lista().some((c) => c.tipo === this.tipo() && normalizar(c.nome ?? '') === normalizar(nome));
+    if (repetida) {
+      this.erroNome.set(`Já existe uma categoria "${nome}".`);
       return;
     }
-
-    await this.categoriaService.inserir(this.categoria);
-    this.alertaService.sucesso(
-      'Sucesso',
-      `Categoria ${this.categoria.nome} cadastrada!`,
-    );
-
-    // Reseta o formulário mantendo o tipo atual
-    const tipoAtual = this.categoria.tipo;
-    this.categoria = new Categoria();
-    this.categoria.tipo = tipoAtual;
+    this.erroNome.set(null);
+    this.salvando.set(true);
+    const ok = await this.categoriaService.inserir({ nome, tipo: this.tipo(), categoria_mae: this.maeId() });
+    this.salvando.set(false);
+    if (!ok) {
+      this.alerta.erro('Erro', 'Não foi possível criar a categoria. Tente novamente.');
+      return;
+    }
+    this.alerta.sucesso('Pronto', `Categoria "${nome}" criada.`);
+    this.nome.set('');
+    this.maeId.set(null);
   }
 
-  async deletar(id: number) {
-    const categoria = await this.categoriaService.buscarId(id);
-
-    // Verifica se é uma categoria mãe com filhas atreladas
-    const temFilhas = this.lista.some((c) => c.categoria_mae === id);
+  protected excluir(c: Categoria, temFilhas: boolean): void {
+    if (!c.id || this.excluindo()) return;
     if (temFilhas) {
-      this.alertaService.erro(
-        'Atenção',
-        'Não pode excluir esta categoria pois ela possui subcategorias. Exclua as filhas primeiro.',
-      );
+      this.alerta.info('Tem subcategorias', `Exclua primeiro as subcategorias de "${c.nome}".`);
       return;
     }
-
-    this.alertaService.confirmar(
-      'Confirmação',
-      `Deseja realmente deletar a categoria ${categoria?.nome}?`,
-      async (resultado) => {
-        if (categoria && resultado) {
-          await this.categoriaService.deletar(id);
-        }
-      },
-    );
-  }
-
-  voltarInicio() {
-    this.router.navigate(['/negocios']);
-  }
-
-  getNomeCategoriaMae(): string {
-    const cat = this.categoriasMaeDisponiveis.find(
-      (c) => c.id === this.categoria.categoria_mae,
-    );
-    return cat ? cat.nome! : '';
-  }
-
-  selecionarCategoriaMae(id: any) {
-    this.categoria.categoria_mae = id;
+    this.alerta.confirmar('Excluir categoria', `Excluir "${c.nome}"? Isso não pode ser desfeito.`, async (ok) => {
+      if (!ok) return;
+      this.excluindo.set(c.id!);
+      const sucesso = await this.categoriaService.deletar(c.id!);
+      this.excluindo.set(null);
+      if (sucesso) this.alerta.sucesso('Pronto', 'Categoria excluída.');
+      else this.alerta.erro('Não foi possível excluir', 'Ela pode estar em uso em transações ou produtos.');
+    });
   }
 }

@@ -88,15 +88,19 @@ export class ProdutosService {
     const idNovoProduto = data[0].id;
 
     // Salva variações sequencialmente
+    let tudoCerto = true;
     if (produto.variacoes?.length > 0) {
       for (const variacao of produto.variacoes) {
         variacao.idProd = idNovoProduto;
         variacao.idUser = produto.idUser;
-        await this.variacaoService.inserir(variacao);
+        tudoCerto = (await this.variacaoService.inserir(variacao)) && tudoCerto;
       }
     }
 
     await this.carregarProdutos();
+    if (!tudoCerto) {
+      this.alertaService.erro('Atenção', 'O produto foi criado, mas alguma opção não foi gravada. Abra o produto e confira.');
+    }
     return true;
   }
 
@@ -125,10 +129,18 @@ export class ProdutosService {
     }
 
     // 2. Sincronização de Variações: Detectar deletadas
-    const { data: doBanco } = await supabase
+    const { data: doBanco, error: erroVar } = await supabase
       .from('variacoes')
       .select('id')
-      .eq('idProd', id);
+      .eq('idProd', id)
+      .eq('idUser', userId);
+
+    if (erroVar) {
+      this.alertaService.erro('Erro ao salvar opções', erroVar.message);
+      await this.carregarProdutos();
+      return false;
+    }
+    let tudoCerto = true;
 
     const idsNoBanco = doBanco?.map((v) => v.id) || [];
     const idsNaTela =
@@ -137,7 +149,7 @@ export class ProdutosService {
     const idsParaRemover = idsNoBanco.filter((id) => !idsNaTela.includes(id));
 
     for (const idRemover of idsParaRemover) {
-      await this.variacaoService.deletar(idRemover);
+      tudoCerto = (await this.variacaoService.deletar(idRemover)) && tudoCerto;
     }
 
     // 3. Sincronização de Variações: Inserir novas ou Atualizar existentes
@@ -146,16 +158,16 @@ export class ProdutosService {
         v.idProd = id;
         v.idUser = userId;
 
-        if (v.id) {
-          await this.variacaoService.editar(v);
-        } else {
-          await this.variacaoService.inserir(v);
-        }
+        const ok = v.id ? await this.variacaoService.editar(v) : await this.variacaoService.inserir(v);
+        tudoCerto = ok && tudoCerto;
       }
     }
 
     await this.carregarProdutos();
-    return true;
+    if (!tudoCerto) {
+      this.alertaService.erro('Atenção', 'O produto foi salvo, mas alguma opção não foi gravada. Confira e salve de novo.');
+    }
+    return tudoCerto;
   }
 
   async buscarId(id: number): Promise<Produto | null> {
@@ -189,7 +201,7 @@ export class ProdutosService {
     return data as Produto;
   }
 
-  async deletar(id?: number) {
+  async deletar(id?: number): Promise<boolean> {
     const userId = this.loginService.getUserLogado();
     const { error } = await supabase
       .from('produtos')
@@ -198,10 +210,11 @@ export class ProdutosService {
       .eq('idUser', userId);
 
     if (error) {
-      this.alertaService.erro('Erro ao deletar produto', error.message);
-      return;
+      console.error('Erro ao deletar produto:', error.message);
+      return false;
     }
     await this.carregarProdutos();
+    return true;
   }
 
   private validarCampos(produto: Produto): boolean {

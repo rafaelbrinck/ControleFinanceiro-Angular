@@ -76,8 +76,7 @@ export class FornecedoresService {
       return false;
     }
 
-    this.fornecedoresSubject.next([]); // Limpa cache
-    await this.carregarFornecedores();
+    await this._executarCarga(userId); // recarrega sem esvaziar a lista na tela
     return true;
   }
 
@@ -93,8 +92,7 @@ export class FornecedoresService {
       this.alertaService.erro('Erro', error.message);
       return false;
     }
-    this.fornecedoresSubject.next([]);
-    await this.carregarFornecedores();
+    await this._executarCarga(userId);
     return true;
   }
 

@@ -1,200 +1,171 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
-import { Transacao } from '@app/shared/models/transacao';
-import { TransacaoService } from '@app/core/services/transacao.service';
-import { ActivatedRoute, Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { Categoria } from '@app/shared/models/categoria';
-import { CategoriaService } from '@app/core/services/categoria.service';
-import { LoginService } from '@app/core/auth/services/login.service';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AlertaService } from '@app/core/services/alerta.service';
-
-// Novos imports
-import { Cartao } from '@app/shared/models/cartao';
-import { Fornecedor } from '@app/shared/models/fornecedor';
-import { FornecedoresService } from '@app/core/services/fornecedores.service';
 import { CartoesService } from '@app/core/services/cartao.service';
+import { CategoriaService } from '@app/core/services/categoria.service';
+import { FornecedoresService } from '@app/core/services/fornecedores.service';
+import { TransacaoService } from '@app/core/services/transacao.service';
+import { NegEstadoComponent } from '@app/features/negocios/components/neg-estado.component';
+import { NegPageHeaderComponent } from '@app/features/negocios/components/neg-page-header.component';
+import {
+  arvoreCategorias,
+  chaveDia,
+  formatarValorCampo,
+  paraInputData,
+  valorDosDigitos,
+} from '@app/features/negocios/utils/negocios-extrato';
+import { Cartao } from '@app/shared/models/cartao';
+import { Categoria } from '@app/shared/models/categoria';
+import { Fornecedor } from '@app/shared/models/fornecedor';
+import { Transacao } from '@app/shared/models/transacao';
 
+type Tipo = 'Entrada' | 'Saida';
+type Campo = 'tipo' | 'valor' | 'nome' | 'data';
+
+/** Nova transação / editar transação do Negócios. */
 @Component({
   selector: 'app-formulario',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [RouterLink, NegPageHeaderComponent, NegEstadoComponent],
   templateUrl: './formulario.component.html',
   styleUrl: './formulario.component.css',
 })
 export class FormularioComponent implements OnInit {
-  valorFormatado: string = '';
-  transacao = new Transacao();
-  id?: number;
-  botao = 'Cadastrar';
+  private readonly transacaoService = inject(TransacaoService);
+  private readonly categoriaService = inject(CategoriaService);
+  private readonly cartoesService = inject(CartoesService);
+  private readonly fornecedoresService = inject(FornecedoresService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly alerta = inject(AlertaService);
 
-  listaCategorias: Categoria[] = [];
-  listaCartoes: Cartao[] = [];
-  listaFornecedores: Fornecedor[] = [];
+  protected readonly id = signal<number | null>(null);
+  protected readonly carregando = signal(true);
+  protected readonly naoEncontrada = signal(false);
+  protected readonly salvando = signal(false);
+  protected readonly excluindo = signal(false);
+  protected readonly tentouSalvar = signal(false);
 
-  constructor(
-    private transacaoService: TransacaoService,
-    private categoriaService: CategoriaService,
-    private cartoesService: CartoesService,
-    private fornecedoresService: FornecedoresService,
-    private route: ActivatedRoute,
-    private router: Router,
-    private loginService: LoginService,
-    private alertaService: AlertaService,
-  ) {}
+  protected readonly tipo = signal<Tipo | null>(null);
+  protected readonly valor = signal(0);
+  protected readonly valorTexto = computed(() => formatarValorCampo(this.valor()));
+  protected readonly nome = signal('');
+  protected readonly data = signal(chaveDia(new Date()));
+  protected readonly categoriaId = signal<number | null>(null);
+  protected readonly fornecedorId = signal<number | null>(null);
+  protected readonly cartaoId = signal<number | null>(null);
 
-  async ngOnInit() {
-    this.listaCategorias = await this.categoriaService.listar('Transacao');
+  private readonly categorias = signal<Categoria[]>([]);
+  protected readonly arvore = computed(() => arvoreCategorias(this.categorias()));
+  protected readonly cartoes = signal<Cartao[]>([]);
+  protected readonly fornecedores = signal<Fornecedor[]>([]);
 
-    await this.cartoesService.carregarCartoes();
-    this.listaCartoes = this.cartoesService.getCartoesSnapshot();
+  protected readonly hoje = chaveDia(new Date());
+  protected readonly ontem = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return chaveDia(d);
+  })();
 
-    await this.fornecedoresService.carregarFornecedores();
-    this.listaFornecedores = this.fornecedoresService.getFornecedoresSnapshot();
+  protected readonly erros = computed(() => {
+    const e: Partial<Record<Campo, string>> = {};
+    if (!this.tipo()) e.tipo = 'Escolha se é entrada ou saída.';
+    if (!(this.valor() > 0)) e.valor = 'Informe um valor maior que zero.';
+    if (!this.nome().trim()) e.nome = 'Descreva a transação.';
+    if (!this.data()) e.data = 'Informe a data.';
+    return e;
+  });
 
-    this.id = +this.route.snapshot.params['id'];
-    if (this.id) {
-      this.botao = 'Editar';
-      this.transacao = await this.transacaoService.buscarId(this.id);
-      if (this.transacao.valor != null) {
-        this.valorFormatado = this.transacao.valor.toLocaleString('pt-BR', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
+  async ngOnInit(): Promise<void> {
+    const id = Number(this.route.snapshot.params['id']);
+    if (id) this.id.set(id);
+
+    try {
+      const [cats] = await Promise.all([
+        this.categoriaService.listar('Transacao'),
+        this.cartoesService.carregarCartoes(),
+        this.fornecedoresService.carregarFornecedores(),
+      ]);
+      this.categorias.set(cats);
+      this.cartoes.set(this.cartoesService.getCartoesSnapshot());
+      this.fornecedores.set(this.fornecedoresService.getFornecedoresSnapshot());
+
+      if (id) {
+        const t = await this.transacaoService.buscarId(id);
+        if (!t.id) {
+          this.naoEncontrada.set(true);
+          return;
+        }
+        this.tipo.set(t.tipo === 'Entrada' || t.tipo === 'Saida' ? t.tipo : null);
+        this.valor.set(Number(t.valor) || 0);
+        this.nome.set(t.nome ?? '');
+        this.data.set(paraInputData(t.data) || this.hoje);
+        this.categoriaId.set(t.categoria ?? null);
+        this.fornecedorId.set(t.fornecedor_id ?? null);
+        this.cartaoId.set(t.cartao_id ?? null);
       }
+    } finally {
+      this.carregando.set(false);
     }
   }
 
-  async salvar() {
-    if (!this.validarInfos()) return;
+  protected digitarValor(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    this.valor.set(valorDosDigitos(input.value));
+    input.value = this.valorTexto();
+  }
 
-    // Regra de Negócio: Limpar IDs secundários se for uma "Entrada"
-    if (this.transacao.tipo === 'Entrada') {
-      this.transacao.cartao_id = null;
-      this.transacao.fornecedor_id = null;
+  protected numero(valor: string): number | null {
+    return valor ? Number(valor) : null;
+  }
+
+  protected erro(campo: Campo): string | null {
+    return this.tentouSalvar() ? (this.erros()[campo] ?? null) : null;
+  }
+
+  protected async salvar(): Promise<void> {
+    this.tentouSalvar.set(true);
+    if (Object.keys(this.erros()).length > 0 || this.salvando()) return;
+
+    const saida = this.tipo() === 'Saida';
+    const t: Transacao = {
+      nome: this.nome().trim(),
+      valor: this.valor(),
+      tipo: this.tipo()!,
+      categoria: this.categoriaId(),
+      data: this.data(),
+      // Cartão e fornecedor só fazem sentido em saídas.
+      cartao_id: saida ? this.cartaoId() : null,
+      fornecedor_id: saida ? this.fornecedorId() : null,
+    };
+
+    this.salvando.set(true);
+    const id = this.id();
+    const ok = id ? await this.transacaoService.editar(id, t) : await this.transacaoService.inserir(t);
+    this.salvando.set(false);
+
+    if (!ok) {
+      this.alerta.erro('Erro', 'Não foi possível salvar a transação. Tente novamente.');
+      return;
     }
+    this.alerta.sucesso('Pronto', id ? 'Transação atualizada.' : 'Transação lançada.');
+    void this.router.navigate(['/negocios/extrato']);
+  }
 
-    if (this.id) {
-      if (await this.transacaoService.editar(this.id, this.transacao)) {
-        this.alertaService.sucesso('Sucesso', 'Transação editada com sucesso!');
-        this.voltar();
-      } else {
-        this.alertaService.erro('Erro', 'Problema ao editar a transação!');
+  protected excluir(): void {
+    const id = this.id();
+    if (!id || this.excluindo()) return;
+    this.alerta.confirmar('Excluir transação', `Excluir "${this.nome() || 'esta transação'}"? Isso não pode ser desfeito.`, async (ok) => {
+      if (!ok) return;
+      this.excluindo.set(true);
+      const sucesso = await this.transacaoService.deletar(id);
+      this.excluindo.set(false);
+      if (!sucesso) {
+        this.alerta.erro('Erro', 'Não foi possível excluir a transação. Tente novamente.');
+        return;
       }
-    } else {
-      this.transacao.idUser = this.loginService.getUserLogado();
-      this.transacaoService.inserir(this.transacao);
-      this.alertaService.sucesso(
-        'Sucesso',
-        'Transação cadastrada com sucesso!',
-      );
-      this.transacao = new Transacao();
-      this.voltar();
-    }
-  }
-
-  validaValor(valor: number) {
-    return valor > 0;
-  }
-
-  mascaraValor(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const numeros = input.value.replace(/\D/g, '');
-    const somenteNumeros = parseFloat(numeros) / 100;
-    this.transacao.valor = somenteNumeros;
-    this.valorFormatado = somenteNumeros.toLocaleString('pt-BR', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      this.alerta.sucesso('Pronto', 'Transação excluída.');
+      void this.router.navigate(['/negocios/extrato']);
     });
-  }
-
-  voltar() {
-    this.router.navigate(['/negocios/transacoes']);
-  }
-
-  conferirCategoria(valor: string) {
-    if (valor === 'nova') {
-      this.alertaService.confirmar(
-        'Nova Categoria',
-        'Deseja adicionar uma nova categoria?',
-        (res) => {
-          if (res) this.router.navigate(['/negocios/form-categoria']);
-        },
-      );
-    }
-  }
-
-  validarInfos(): boolean {
-    if (!this.transacao.nome) {
-      this.alertaService.info('Obrigatório', 'Nome obrigatório!');
-      return false;
-    }
-    if (!this.transacao.valor || Number.isNaN(this.transacao.valor)) {
-      this.alertaService.info('Obrigatório', 'Valor obrigatório!');
-      return false;
-    }
-    if (!this.validaValor(this.transacao.valor)) {
-      this.alertaService.info(
-        'Obrigatório',
-        'Valor tem que ser maior do que zero',
-      );
-      return false;
-    }
-    if (!this.transacao.tipo) {
-      this.alertaService.info('Obrigatório', 'Tipo de transação obrigatório!');
-      return false;
-    }
-    return true;
-  }
-
-  getDataHoje(): string {
-    return new Date().toISOString().split('T')[0];
-  }
-  // Agrupa as filhas debaixo das mães
-  get categoriasAgrupadas() {
-    let resultado: any[] = [];
-    const principais = this.listaCategorias.filter((c) => !c.categoria_mae);
-    principais.forEach((pai) => {
-      resultado.push({ ...pai, isFilha: false });
-      const filhas = this.listaCategorias.filter(
-        (c) => c.categoria_mae === pai.id,
-      );
-      filhas.forEach((filha) => {
-        resultado.push({ ...filha, isFilha: true, nomeMae: pai.nome });
-      });
-    });
-    return resultado;
-  }
-
-  // Getters para os textos dos botões principais
-  getNomeCategoria(): string {
-    const cat = this.listaCategorias.find(
-      (c) => c.id === this.transacao.categoria,
-    );
-    return cat ? cat.nome! : '';
-  }
-  getNomeFornecedor(): string {
-    const forn = this.listaFornecedores.find(
-      (c) => c.id === this.transacao.fornecedor_id,
-    );
-    return forn ? forn.nome! : '';
-  }
-  getNomeCartao(): string {
-    const cartao = this.listaCartoes.find(
-      (c) => c.id === this.transacao.cartao_id,
-    );
-    return cartao ? cartao.nome! : '';
-  }
-
-  // Setters ao clicar nas opções
-  selecionarCategoria(id: any) {
-    if (id === 'nova') this.conferirCategoria('nova');
-    else this.transacao.categoria = id;
-  }
-  selecionarFornecedor(id: any) {
-    this.transacao.fornecedor_id = id;
-  }
-  selecionarCartao(id: any) {
-    this.transacao.cartao_id = id;
   }
 }

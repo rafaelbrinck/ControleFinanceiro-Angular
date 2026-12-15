@@ -1,0 +1,381 @@
+/*
+ * Peças visuais compartilhadas pelas telas do módulo Negócios.
+ * Global (angular.json → styles) para não repetir CSS em cada componente.
+ * Todas as classes começam com "neg-" ou "btn-neg".
+ */
+
+.neg-pagina {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-bottom: 2rem;
+}
+
+.neg-pagina--estreita {
+  max-width: 720px;
+}
+
+.neg-cartao {
+  padding: 1.1rem;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.05);
+}
+
+.neg-secao-titulo {
+  margin: 0 0 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.neg-min-w-0 {
+  min-width: 0;
+}
+
+/* Botão principal na cor do módulo */
+.btn-neg {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #4f46e5;
+  --bs-btn-border-color: #4f46e5;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #4338ca;
+  --bs-btn-hover-border-color: #4338ca;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #3730a3;
+  --bs-btn-active-border-color: #3730a3;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #a5b4fc;
+  --bs-btn-disabled-border-color: #a5b4fc;
+  --bs-btn-focus-shadow-rgb: 79, 70, 229;
+}
+
+.neg-acao {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+/* Busca */
+.neg-busca {
+  position: relative;
+}
+
+.neg-busca > i {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.neg-busca > input {
+  min-height: 46px;
+  padding-left: 2.5rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+/* Chips de filtro */
+.neg-chips {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.15rem;
+  scrollbar-width: none;
+}
+
+.neg-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.neg-chip {
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.neg-chip.ativo {
+  border-color: #4f46e5;
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.neg-chip.ativo.entrada {
+  border-color: #059669;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.neg-chip.ativo.saida {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+select.neg-chip {
+  appearance: none;
+  padding-right: 1.9rem;
+  background: #fff url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2364748b' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") no-repeat right 0.7rem center / 10px;
+  max-width: 13rem;
+  text-overflow: ellipsis;
+}
+
+select.neg-chip.ativo {
+  background-color: #eef2ff;
+}
+
+/* Controle segmentado (ex.: Entrada | Saída) */
+.neg-segmento {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: #f1f5f9;
+}
+
+.neg-segmento > button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 0.8rem;
+  background: transparent;
+  color: #475569;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.neg-segmento > button.ativo {
+  background: #fff;
+  color: #4338ca;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.neg-segmento > button.ativo.entrada {
+  color: #047857;
+}
+
+.neg-segmento > button.ativo.saida {
+  color: #b91c1c;
+}
+
+/* Linhas de lista */
+.neg-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 60px;
+  padding: 0.6rem 0.75rem;
+  border-radius: 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.neg-linha:hover,
+button.neg-linha:hover {
+  background: #f8fafc;
+}
+
+.neg-icone {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 0.85rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.05rem;
+  color: #4f46e5;
+  background: #eef2ff;
+}
+
+.neg-icone.entrada {
+  color: #059669;
+  background: #d1fae5;
+}
+
+.neg-icone.saida {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+.neg-btn-icone {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Campos de formulário */
+.neg-rotulo {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.neg-campo {
+  min-height: 48px;
+  border-radius: 0.9rem;
+  border: 1px solid #e2e8f0;
+  background-color: #fff;
+}
+
+.neg-campo:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.15);
+}
+
+.neg-campo.is-invalid {
+  border-color: #dc2626;
+}
+
+.neg-erro-campo {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: #b91c1c;
+}
+
+/* Barra de ações fixa no rodapé dos formulários (celular fica acima das abas) */
+.neg-rodape-acoes {
+  position: sticky;
+  bottom: calc(var(--neg-tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 0.5rem);
+  z-index: 5;
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+  padding: 0.6rem;
+  border-radius: 1.25rem;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.neg-rodape-acoes > .btn {
+  min-height: 48px;
+  flex: 1;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+@media (min-width: 992px) {
+  .neg-rodape-acoes {
+    bottom: 1rem;
+  }
+}
+
+/* Faixa de 3 números (Extrato, Orçamentos) */
+.neg-resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.85rem;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.05);
+}
+
+.neg-resumo > div {
+  min-width: 0;
+  text-align: center;
+}
+
+.neg-resumo > div + div {
+  border-left: 1px solid #f1f5f9;
+}
+
+.neg-resumo small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+.neg-resumo strong {
+  display: block;
+  font-size: clamp(0.85rem, 3.6vw, 1.05rem);
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Quadro de totais (orçamento, lista, recibo) */
+.neg-totais {
+  padding: 0.9rem 1rem;
+  border-radius: 1rem;
+  background: #f8fafc;
+}
+
+.neg-totais > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.15rem 0;
+  font-size: 0.9rem;
+}
+
+.neg-totais dt {
+  font-weight: 500;
+  color: #64748b;
+}
+
+.neg-totais dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.neg-totais > .total {
+  margin-top: 0.4rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.neg-totais > .total dt,
+.neg-totais > .total dd {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+/* Impressão (recibo): some com o menu do módulo */
+@media print {
+  .module-sidebar,
+  .neg-topbar,
+  .neg-tabbar {
+    display: none !important;
+  }
+}
+
+/* Até 2 linhas e reticências (nomes longos em listas) */
+.neg-2-linhas {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

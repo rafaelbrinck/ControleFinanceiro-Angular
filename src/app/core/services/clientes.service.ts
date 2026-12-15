@@ -93,7 +93,7 @@ export class ClientesService {
     return data || null;
   }
 
-  async deletar(id?: number): Promise<void> {
+  async deletar(id?: number): Promise<boolean> {
     const userId = this.loginService.getUserLogado();
     const { error } = await supabase
       .from('clientes')
@@ -103,9 +103,11 @@ export class ClientesService {
 
     if (error) {
       console.error('Erro ao deletar cliente:', error.message);
+      return false;
     }
 
     await this.carregarClientes();
+    return true;
   }
 
   async editar(id: number, cliente: Cliente): Promise<boolean> {

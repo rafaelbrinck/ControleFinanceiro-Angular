@@ -25,6 +25,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 export class GraficosComponent implements OnInit, OnChanges {
   @Input() dataInicio: string = '';
   @Input() dataFim: string = '';
+  /** Mostra os cards de conversão/ticket e o alerta de vencidos (o Início do Negócios já tem os seus). */
+  @Input() mostrarResumo = true;
 
   // Gráficos de Vendas e BI
   public chartCategoriasData: ChartData<'doughnut'> = {

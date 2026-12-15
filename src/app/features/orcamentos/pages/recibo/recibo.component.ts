@@ -1,142 +1,101 @@
-import {
-  Component,
-  DestroyRef,
-  ElementRef,
-  HostListener,
-  OnInit,
-  ViewChild,
-  inject,
-  signal,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
-import { Orcamento } from '@app/shared/models/orcamento';
-import { OrcamentoService } from '@app/core/services/orcamento.service';
-import { TelefonePipe } from '@app/shared/pipes/telefone.pipe';
-import { CpfPipe } from '@app/shared/pipes/cpf.pipe';
-import { UserLogado } from '@app/shared/models/user';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LoginService } from '@app/core/auth/services/login.service';
-import { DadosEmpresaService } from '@app/core/services/dados-empresa.service';
 import { AlertaService } from '@app/core/services/alerta.service';
+import { DadosEmpresaService } from '@app/core/services/dados-empresa.service';
+import { OrcamentoService } from '@app/core/services/orcamento.service';
+import { NegEstadoComponent } from '@app/features/negocios/components/neg-estado.component';
+import { Orcamento } from '@app/shared/models/orcamento';
+import { CpfPipe } from '@app/shared/pipes/cpf.pipe';
+import { TelefonePipe } from '@app/shared/pipes/telefone.pipe';
 
+/** Recibo/orçamento para o cliente: imprimir ou baixar em PDF. */
 @Component({
   selector: 'app-recibo',
   standalone: true,
-  imports: [CommonModule, TelefonePipe, CpfPipe],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, CpfPipe, TelefonePipe, NegEstadoComponent],
   templateUrl: './recibo.component.html',
   styleUrls: ['./recibo.component.css'],
 })
 export class ReciboComponent implements OnInit {
-  @ViewChild('printArea') printArea?: ElementRef<HTMLElement>;
+  private readonly area = viewChild<ElementRef<HTMLElement>>('printArea');
 
   private readonly route = inject(ActivatedRoute);
   private readonly orcamentoService = inject(OrcamentoService);
-  private readonly router = inject(Router);
-  private readonly loginService = inject(LoginService);
   private readonly dadosEmpresaService = inject(DadosEmpresaService);
-  private readonly alertaService = inject(AlertaService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly alerta = inject(AlertaService);
+  private readonly loginService = inject(LoginService);
 
-  orcamento?: Orcamento;
-  userLogado?: UserLogado;
-  readonly empresa = this.dadosEmpresaService.empresa;
-  readonly gerandoPdf = signal(false);
-  private imprimindo = false;
+  private readonly id = Number(this.route.snapshot.paramMap.get('id'));
+  private readonly lista = toSignal(this.orcamentoService.orcamento$, { initialValue: [] as Orcamento[] });
+  private readonly usuario = toSignal(this.loginService.user$);
 
-  async ngOnInit() {
-    const idParam = this.route.snapshot.paramMap.get('id');
+  protected readonly empresa = this.dadosEmpresaService.empresa;
+  protected readonly qrcodePix = computed(() => this.usuario()?.qrcode_pix ?? null);
+  protected readonly carregando = signal(true);
+  protected readonly gerandoPdf = signal(false);
+  protected readonly orcamento = computed(() => this.lista().find((o) => o.id === this.id) ?? null);
+  /** Pago vira recibo; o resto continua sendo orçamento. */
+  protected readonly titulo = computed(() =>
+    this.orcamento()?.status === 'Finalizado' ? 'Recibo' : 'Orçamento',
+  );
+  protected readonly subtotal = computed(() => {
+    const o = this.orcamento();
+    return o ? (Number(o.valor) || 0) - (Number(o.frete) || 0) + (Number(o.desconto) || 0) : 0;
+  });
 
-    this.loginService.user$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((user) => {
-        this.userLogado = user;
-      });
-
-    await this.dadosEmpresaService.carregar();
-
-    if (!idParam) {
-      return;
+  async ngOnInit(): Promise<void> {
+    try {
+      await Promise.all([
+        this.dadosEmpresaService.carregar(),
+        this.orcamentoService.getOrcamentosSnapshot().length ? null : this.orcamentoService.carregarOrcamentos(),
+      ]);
+    } finally {
+      this.carregando.set(false);
     }
-
-    if (this.orcamentoService.getOrcamentosSnapshot().length === 0) {
-      await this.orcamentoService.carregarOrcamentos();
-    }
-
-    this.orcamentoService.orcamento$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((orcamentos) => {
-        this.orcamento = orcamentos.find((o) => o.id === Number(idParam));
-      });
   }
 
-  voltar(): void {
-    void this.router.navigate(['/negocios/lista-orcamentos']);
-  }
-
-  imprimir(): void {
-    this.imprimindo = true;
+  protected imprimir(): void {
     window.print();
   }
 
-  async baixarPdf(): Promise<void> {
-    const area = this.printArea?.nativeElement;
-    if (!area || !this.orcamento) {
-      return;
-    }
+  protected async baixarPdf(): Promise<void> {
+    const area = this.area()?.nativeElement;
+    const o = this.orcamento();
+    if (!area || !o || this.gerandoPdf()) return;
 
     this.gerandoPdf.set(true);
+    // No celular a folha é estreita: gera o PDF com a largura de uma folha A4.
+    area.classList.add('modo-pdf');
     try {
-      const canvas = await html2canvas(area, {
-        scale: window.innerWidth < 768 ? 1.25 : 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-      });
-      const imgData = canvas.toDataURL('image/png');
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
+      const canvas = await html2canvas(area, { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 900 });
+      const img = canvas.toDataURL('image/png');
       const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const imgWidth = pageWidth;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      const largura = pdf.internal.pageSize.getWidth();
+      const alturaPagina = pdf.internal.pageSize.getHeight();
+      const altura = (canvas.height * largura) / canvas.width;
 
-      let heightLeft = imgHeight;
-      let position = 0;
-
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
+      let restante = altura;
+      let posicao = 0;
+      pdf.addImage(img, 'PNG', 0, posicao, largura, altura);
+      restante -= alturaPagina;
+      while (restante > 0) {
+        posicao = restante - altura;
         pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
+        pdf.addImage(img, 'PNG', 0, posicao, largura, altura);
+        restante -= alturaPagina;
       }
-
-      pdf.save(
-        this.dadosEmpresaService.nomeArquivoOrcamento(
-          this.orcamento.id,
-          this.orcamento.cliente?.nome,
-        ),
-      );
-    } catch (error) {
-      console.error('Erro ao gerar PDF:', error);
-      this.alertaService.erro(
-        'Erro',
-        'Não foi possível gerar o PDF do orçamento.',
-      );
+      pdf.save(this.dadosEmpresaService.nomeArquivoOrcamento(o.id, o.cliente?.nome));
+    } catch (erro) {
+      console.error('Erro ao gerar PDF:', erro);
+      this.alerta.erro('Erro', 'Não foi possível gerar o PDF.');
     } finally {
+      area.classList.remove('modo-pdf');
       this.gerandoPdf.set(false);
     }
-  }
-
-  @HostListener('window:afterprint')
-  onafterprint() {
-    if (!this.imprimindo) {
-      return;
-    }
-    this.imprimindo = false;
-    this.voltar();
   }
 }

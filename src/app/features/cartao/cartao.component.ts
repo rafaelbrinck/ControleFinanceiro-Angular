@@ -1,131 +1,128 @@
-import { Component, DestroyRef, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Cartao } from '@app/shared/models/cartao';
-import { TransacaoService } from '@app/core/services/transacao.service';
+import { CurrencyPipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AlertaService } from '@app/core/services/alerta.service';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CartoesService } from '@app/core/services/cartao.service';
+import { TransacaoService } from '@app/core/services/transacao.service';
+import { NegEstadoComponent } from '@app/features/negocios/components/neg-estado.component';
+import { NegPageHeaderComponent } from '@app/features/negocios/components/neg-page-header.component';
+import { NegSeletorMesComponent } from '@app/features/negocios/components/neg-seletor-mes.component';
+import { NegSheetComponent } from '@app/features/negocios/components/neg-sheet.component';
+import { faturaDoCartao, formatarValorCampo, valorDosDigitos } from '@app/features/negocios/utils/negocios-extrato';
+import { mesAtual } from '@app/features/negocios/utils/negocios-inicio';
+import { Cartao } from '@app/shared/models/cartao';
 
-declare var bootstrap: any;
+const CORES = [
+  'linear-gradient(135deg, #1e293b, #0f172a)',
+  'linear-gradient(135deg, #6366f1, #4338ca)',
+  'linear-gradient(135deg, #ec4899, #be185d)',
+  'linear-gradient(135deg, #0ea5e9, #0369a1)',
+  'linear-gradient(135deg, #f59e0b, #b45309)',
+];
 
+interface Rascunho {
+  id?: number;
+  nome: string;
+  limite: number;
+  dia: number | null;
+}
+
+/** Cartões de crédito do Negócios: fatura do mês e limite disponível. */
 @Component({
   selector: 'app-cartoes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CurrencyPipe, NegPageHeaderComponent, NegSeletorMesComponent, NegEstadoComponent, NegSheetComponent],
   templateUrl: './cartao.component.html',
   styleUrls: ['./cartao.component.css'],
 })
 export class CartoesComponent implements OnInit {
-  cartoes: Cartao[] = [];
-  cartaoEmEdicao: Cartao = new Cartao();
-  modalInstancia: any;
+  private readonly cartoesService = inject(CartoesService);
+  private readonly transacaoService = inject(TransacaoService);
+  private readonly alerta = inject(AlertaService);
 
-  // Arrays de cores para os cartões ficarem bonitos e variados
-  gradients = [
-    'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)', // Black
-    'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)', // Indigo
-    'linear-gradient(135deg, #ec4899 0%, #be185d 100%)', // Pink
-    'linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%)', // Sky
-    'linear-gradient(135deg, #f59e0b 0%, #b45309 100%)', // Amber
-  ];
+  private readonly cartoes = toSignal(this.cartoesService.cartoes$, { initialValue: [] as Cartao[] });
+  private readonly transacoes = toSignal(this.transacaoService.transacoes$, { initialValue: [] });
 
-  constructor(
-    private cartoesService: CartoesService,
-    private transacaoService: TransacaoService,
-    private alertaService: AlertaService,
-    private destroyRef: DestroyRef,
-  ) {}
+  protected readonly carregando = signal(true);
+  protected readonly mes = signal(mesAtual());
 
-  async ngOnInit() {
-    await this.cartoesService.carregarCartoes();
-    await this.transacaoService.carregarTransacoes();
+  protected readonly itens = computed(() =>
+    this.cartoes().map((c, i) => ({
+      cartao: c,
+      cor: CORES[i % CORES.length]!,
+      fatura: faturaDoCartao(this.transacoes(), c.id!, Number(c.limite) || 0, this.mes()),
+    })),
+  );
 
-    // Fica a ouvir os cartões
-    this.cartoesService.cartoes$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((lista) => {
-        this.cartoes = JSON.parse(JSON.stringify(lista)); // Deep copy
-        this.calcularFaturas();
-      });
+  // Painel de cadastro/edição
+  protected readonly rascunho = signal<Rascunho | null>(null);
+  protected readonly limiteTexto = computed(() => formatarValorCampo(this.rascunho()?.limite ?? 0));
+  protected readonly tentouSalvar = signal(false);
+  protected readonly salvando = signal(false);
+  protected readonly erros = computed(() => {
+    const r = this.rascunho();
+    const e: { nome?: string; limite?: string; dia?: string } = {};
+    if (!r) return e;
+    if (!r.nome.trim()) e.nome = 'Informe o nome do cartão.';
+    if (!(r.limite > 0)) e.limite = 'Informe um limite maior que zero.';
+    if (!r.dia || r.dia < 1 || r.dia > 31) e.dia = 'Use um dia entre 1 e 31.';
+    return e;
+  });
 
-    // Se houver uma nova transação, recalcula as faturas automaticamente!
-    this.transacaoService.transacoes$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        if (this.cartoes.length > 0) this.calcularFaturas();
-      });
+  async ngOnInit(): Promise<void> {
+    try {
+      await Promise.all([
+        this.cartoesService.carregarCartoes(),
+        this.transacaoService.getTransacoesSnapshot().length ? null : this.transacaoService.carregarTransacoes(),
+      ]);
+    } finally {
+      this.carregando.set(false);
+    }
   }
 
-  calcularFaturas() {
-    const transacoes = this.transacaoService.getTransacoesSnapshot();
-    const dataAtual = new Date();
-    const mesAtual = dataAtual.getMonth();
-    const anoAtual = dataAtual.getFullYear();
-
-    this.cartoes.forEach((cartao) => {
-      // Soma todas as saídas deste cartão no mês atual
-      const gasto = transacoes
-        .filter(
-          (t) =>
-            t.cartao_id === cartao.id &&
-            t.tipo === 'Saida' &&
-            new Date(t.data!).getMonth() === mesAtual &&
-            new Date(t.data!).getFullYear() === anoAtual,
-        )
-        .reduce((acc, curr) => acc + (curr.valor ?? 0), 0);
-
-      cartao.faturaAtual = gasto;
-      cartao.limiteDisponivel = cartao.limite - gasto;
-      cartao.percentualUso =
-        cartao.limite > 0 ? (gasto / cartao.limite) * 100 : 0;
-
-      // Trava em 100% caso o limite estoure
-      if (cartao.percentualUso > 100) cartao.percentualUso = 100;
-    });
+  protected abrir(c?: Cartao): void {
+    this.tentouSalvar.set(false);
+    this.rascunho.set(
+      c ? { id: c.id, nome: c.nome, limite: Number(c.limite) || 0, dia: c.dia_pagamento ?? null } : { nome: '', limite: 0, dia: 10 },
+    );
   }
 
-  getGradient(index: number): string {
-    return this.gradients[index % this.gradients.length];
+  protected fechar(): void {
+    if (!this.salvando()) this.rascunho.set(null);
   }
 
-  abrirModal(cartao?: Cartao) {
-    this.cartaoEmEdicao = cartao ? { ...cartao } : new Cartao();
-    const modalEl = document.getElementById('modalCartao');
-    this.modalInstancia = new bootstrap.Modal(modalEl);
-    this.modalInstancia.show();
+  protected alterar(campo: 'nome' | 'dia', valor: string): void {
+    this.rascunho.update((r) => r && { ...r, [campo]: campo === 'dia' ? (valor ? Number(valor) : null) : valor });
   }
 
-  fecharModal() {
-    this.modalInstancia?.hide();
+  protected digitarLimite(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    this.rascunho.update((r) => r && { ...r, limite: valorDosDigitos(input.value) });
+    input.value = this.limiteTexto();
   }
 
-  async salvarCartao() {
-    if (!this.cartaoEmEdicao.nome || this.cartaoEmEdicao.limite <= 0) {
-      this.alertaService.info('Atenção', 'Preencha o nome e um limite válido.');
+  protected async salvar(): Promise<void> {
+    const r = this.rascunho();
+    this.tentouSalvar.set(true);
+    if (!r || Object.keys(this.erros()).length || this.salvando()) return;
+    this.salvando.set(true);
+    const ok = await this.cartoesService.salvar({ id: r.id, nome: r.nome.trim(), limite: r.limite, dia_pagamento: r.dia! });
+    this.salvando.set(false);
+    if (!ok) {
+      this.alerta.erro('Erro', 'Não foi possível salvar o cartão. Tente novamente.');
       return;
     }
-
-    const sucesso = await this.cartoesService.salvar(this.cartaoEmEdicao);
-    if (sucesso) {
-      this.alertaService.sucesso('Sucesso', 'Cartão guardado com sucesso!');
-      this.fecharModal();
-    } else {
-      this.alertaService.erro('Erro', 'Não foi possível guardar o cartão.');
-    }
+    this.alerta.sucesso('Pronto', r.id ? 'Cartão atualizado.' : 'Cartão cadastrado.');
+    this.rascunho.set(null);
   }
 
-  excluirCartao(id: number) {
-    this.alertaService.confirmar(
-      'Excluir Cartão',
-      'Tem a certeza que deseja excluir este cartão?',
-      async (res) => {
-        if (res) {
-          const sucesso = await this.cartoesService.deletar(id);
-          if (sucesso)
-            this.alertaService.sucesso('Sucesso', 'Cartão excluído.');
-        }
-      },
-    );
+  protected excluir(c: Cartao): void {
+    if (!c.id) return;
+    this.alerta.confirmar('Excluir cartão', `Excluir o cartão "${c.nome}"? Isso não pode ser desfeito.`, async (ok) => {
+      if (!ok) return;
+      const sucesso = await this.cartoesService.deletar(c.id!);
+      if (sucesso) this.alerta.sucesso('Pronto', 'Cartão excluído.');
+      else this.alerta.erro('Não foi possível excluir', 'O cartão pode estar ligado a transações lançadas.');
+    });
   }
 }

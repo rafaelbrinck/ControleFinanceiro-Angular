@@ -3,7 +3,7 @@ export class Transacao {
   nome?: string;
   valor?: number;
   tipo?: string;
-  categoria?: number;
+  categoria?: number | null;
   cat?: string;
   data?: Date | string;
   idUser?: string;

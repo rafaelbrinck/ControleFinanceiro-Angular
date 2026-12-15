@@ -1,164 +1,142 @@
-<div class="container my-4 max-w-700 pb-5">
-  <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
-    
-    <div class="bg-primary p-4 text-center text-white position-relative overflow-hidden">
-      <div class="position-relative z-1">
-        <h3 class="fw-bolder mb-1">{{ transacao.id ? 'Editar Transação' : 'Nova Transação' }}</h3>
-        <p class="mb-0 opacity-75 small fw-medium">Registre suas movimentações financeiras</p>
+<div class="neg-pagina neg-pagina--estreita">
+  <app-neg-page-header
+    [titulo]="id() ? 'Editar transação' : 'Nova transação'"
+    subtitulo="Registre uma entrada ou saída do negócio"
+    icone="bi-arrow-left-right"
+  >
+    <a class="btn btn-light border rounded-pill fw-semibold px-3 neg-acao" routerLink="/negocios/extrato">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i> Extrato
+    </a>
+  </app-neg-page-header>
+
+  @if (carregando()) {
+    <div class="neg-cartao"><app-neg-estado [linhas]="5" /></div>
+  } @else if (naoEncontrada()) {
+    <app-neg-estado estado="vazio" icone="bi-question-circle" titulo="Transação não encontrada" mensagem="Ela pode ter sido excluída.">
+      <a class="btn btn-neg rounded-pill px-3" routerLink="/negocios/extrato">Voltar ao extrato</a>
+    </app-neg-estado>
+  } @else {
+    <form class="neg-cartao" (submit)="$event.preventDefault(); salvar()" novalidate>
+      <!-- Tipo -->
+      <div class="neg-segmento mb-1" role="radiogroup" aria-label="Tipo de transação">
+        <button type="button" role="radio" class="entrada" [class.ativo]="tipo() === 'Entrada'" [attr.aria-checked]="tipo() === 'Entrada'" (click)="tipo.set('Entrada')">
+          <i class="bi bi-arrow-down-left-circle-fill" aria-hidden="true"></i> Entrada
+        </button>
+        <button type="button" role="radio" class="saida" [class.ativo]="tipo() === 'Saida'" [attr.aria-checked]="tipo() === 'Saida'" (click)="tipo.set('Saida')">
+          <i class="bi bi-arrow-up-right-circle-fill" aria-hidden="true"></i> Saída
+        </button>
       </div>
-      <div class="circle-deco"></div>
-    </div>
+      @if (erro('tipo'); as e) {
+        <p class="neg-erro-campo">{{ e }}</p>
+      }
 
-    <div class="card-body p-4 p-md-5">
-      <form>
-        
-        <div class="mb-4">
-          <label class="d-block text-secondary small fw-bold text-uppercase mb-2" style="letter-spacing: 0.5px;">Tipo de Operação</label>
-          <div class="row g-3">
-            <div class="col-6">
-              <label class="type-selector w-100">
-                <input type="radio" name="tipo" value="Entrada" [(ngModel)]="transacao.tipo" class="d-none">
-                <div class="selector-card income">
-                  <i class="bi bi-arrow-down-left-circle-fill fs-3 transition-all"></i>
-                  <span>Entrada</span>
-                </div>
-              </label>
-            </div>
-            <div class="col-6">
-              <label class="type-selector w-100">
-                <input type="radio" name="tipo" value="Saida" [(ngModel)]="transacao.tipo" class="d-none">
-                <div class="selector-card expense">
-                  <i class="bi bi-arrow-up-right-circle-fill fs-3 transition-all"></i>
-                  <span>Saída</span>
-                </div>
-              </label>
-            </div>
-          </div>
+      <!-- Valor -->
+      <label class="valor mt-3" [class.entrada]="tipo() === 'Entrada'" [class.saida]="tipo() === 'Saida'" [class.invalido]="!!erro('valor')">
+        <span class="neg-rotulo mb-0">Valor</span>
+        <span class="d-flex align-items-baseline gap-1">
+          <span class="moeda">R$</span>
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="0,00"
+            [value]="valorTexto()"
+            (input)="digitarValor($event)"
+            [attr.aria-invalid]="!!erro('valor')"
+            aria-describedby="erroValor"
+          />
+        </span>
+      </label>
+      @if (erro('valor'); as e) {
+        <p id="erroValor" class="neg-erro-campo">{{ e }}</p>
+      }
+
+      <div class="row g-3 mt-1">
+        <div class="col-12">
+          <label class="neg-rotulo" for="nome">Descrição</label>
+          <input
+            id="nome"
+            type="text"
+            class="form-control neg-campo"
+            placeholder="Ex.: Venda para Maria, conta de luz"
+            maxlength="120"
+            [class.is-invalid]="!!erro('nome')"
+            [value]="nome()"
+            (input)="nome.set($any($event.target).value)"
+          />
+          @if (erro('nome'); as e) {
+            <p class="neg-erro-campo">{{ e }}</p>
+          }
         </div>
 
-        <div class="row g-4">
-          <div class="col-12">
-            <div class="form-floating">
-              <input type="text" class="form-control rounded-4 fs-3 fw-bold py-3 h-auto" id="valor" inputmode="decimal"
-                [value]="valorFormatado" (input)="mascaraValor($event)" placeholder="0,00"
-                [ngClass]="{'text-success': transacao.tipo === 'Entrada', 'text-danger': transacao.tipo === 'Saida', 'text-dark': !transacao.tipo}">
-              <label for="valor">Valor (R$)</label>
-            </div>
+        <div class="col-12 col-md-6">
+          <label class="neg-rotulo" for="data">Data</label>
+          <input id="data" type="date" class="form-control neg-campo" [class.is-invalid]="!!erro('data')" [value]="data()" (change)="data.set($any($event.target).value)" />
+          <div class="neg-chips mt-2">
+            <button type="button" class="neg-chip" [class.ativo]="data() === hoje" (click)="data.set(hoje)">Hoje</button>
+            <button type="button" class="neg-chip" [class.ativo]="data() === ontem" (click)="data.set(ontem)">Ontem</button>
           </div>
+          @if (erro('data'); as e) {
+            <p class="neg-erro-campo">{{ e }}</p>
+          }
+        </div>
 
-          <div class="col-12">
-            <div class="form-floating">
-              <input type="text" class="form-control rounded-4" id="descricao" [(ngModel)]="transacao.nome" name="descricao" placeholder="Ex: Conta de Luz">
-              <label for="descricao">Descrição (Nome da Transação)</label>
-            </div>
-          </div>
+        <div class="col-12 col-md-6">
+          <label class="neg-rotulo" for="categoria">Categoria <span class="fw-normal text-muted">(opcional)</span></label>
+          <select id="categoria" class="form-select neg-campo" (change)="categoriaId.set(numero($any($event.target).value))">
+            <option value="" [selected]="categoriaId() === null">Sem categoria</option>
+            @for (no of arvore(); track no.categoria.id) {
+              <option [value]="no.categoria.id" [selected]="categoriaId() === no.categoria.id">{{ no.categoria.nome }}</option>
+              @for (f of no.filhas; track f.id) {
+                <option [value]="f.id" [selected]="categoriaId() === f.id">&nbsp;&nbsp;↳ {{ f.nome }}</option>
+              }
+            }
+          </select>
+          <a class="small fw-semibold text-decoration-none d-inline-block mt-2" routerLink="/negocios/categorias">
+            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Criar categoria
+          </a>
+        </div>
 
+        @if (tipo() === 'Saida') {
           <div class="col-12 col-md-6">
-            <div class="form-floating position-relative">
-              <input type="date" class="form-control rounded-4" id="data" [(ngModel)]="transacao.data" name="data" style="padding-right: 85px;">
-              <label for="data">Data do Ocorrido</label>
-              
-              <button class="btn btn-sm bg-white text-primary fw-bold position-absolute top-50 end-0 translate-middle-y me-2 rounded-pill shadow-sm border transition-all hover-scale" 
-                      type="button" 
-                      (click)="transacao.data = getDataHoje()" 
-                      style="padding: 0.35rem 0.8rem; font-size: 0.8rem; z-index: 5;">
-                Hoje
-              </button>
-            </div>
+            <label class="neg-rotulo" for="pagamento">Pago com</label>
+            <select id="pagamento" class="form-select neg-campo" (change)="cartaoId.set(numero($any($event.target).value))">
+              <option value="" [selected]="cartaoId() === null">Dinheiro / Pix / débito</option>
+              @for (c of cartoes(); track c.id) {
+                <option [value]="c.id" [selected]="cartaoId() === c.id">Cartão {{ c.nome }}</option>
+              }
+            </select>
           </div>
-
           <div class="col-12 col-md-6">
-            <div class="form-floating">
-              <div class="dropdown w-100 h-100">
-                <button class="form-control rounded-4 h-100 d-flex align-items-center justify-content-between border-0 custom-select-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="padding-top: 1.625rem; padding-bottom: 0.625rem;">
-                  <span class="text-truncate" [ngClass]="transacao.categoria ? 'text-dark fw-bold' : 'text-muted fw-normal'">
-                    <i class="bi bi-tags-fill me-2" [ngClass]="transacao.categoria ? 'text-primary' : ''"></i>
-                    {{ getNomeCategoria() || 'Selecione...' }}
-                  </span>
-                </button>
-                <label class="position-absolute top-0 start-0 w-100 px-3 py-2 text-muted small fw-bold">Categoria</label>
-                
-                <ul class="dropdown-menu w-100 border-0 shadow-lg rounded-4 p-2 mt-2 custom-dropdown-menu">
-                  <li *ngFor="let cat of categoriasAgrupadas">
-                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2"
-                       [ngClass]="{'ms-3': cat.isFilha, 'active-item': transacao.categoria === cat.id}"
-                       (click)="selecionarCategoria(cat.id)">
-                      <i class="bi text-muted" [ngClass]="cat.isFilha ? 'bi-arrow-return-right' : 'bi-folder2-open'"></i>
-                      <span [class.fw-medium]="!cat.isFilha">{{ cat.nome }}</span>
-                    </a>
-                  </li>
-                  <li><hr class="dropdown-divider my-2 opacity-25"></li>
-                  <li>
-                    <a class="dropdown-item rounded-3 py-2 px-3 d-flex align-items-center gap-2 text-primary fw-bold bg-primary-subtle" (click)="selecionarCategoria('nova')">
-                      <i class="bi bi-plus-circle-fill"></i> Criar Nova Categoria
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            </div>
+            <label class="neg-rotulo" for="fornecedor">Fornecedor <span class="fw-normal text-muted">(opcional)</span></label>
+            <select id="fornecedor" class="form-select neg-campo" (change)="fornecedorId.set(numero($any($event.target).value))">
+              <option value="" [selected]="fornecedorId() === null">Não se aplica</option>
+              @for (f of fornecedores(); track f.id) {
+                <option [value]="f.id" [selected]="fornecedorId() === f.id">{{ f.nome }}</option>
+              }
+            </select>
           </div>
+        }
+      </div>
 
-          <ng-container *ngIf="transacao.tipo === 'Saida'">
-            
-            <div class="col-12 col-md-6 fade-in">
-              <div class="form-floating">
-                <div class="dropdown w-100 h-100">
-                  <button class="form-control rounded-4 h-100 d-flex align-items-center justify-content-between border-0 custom-select-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="padding-top: 1.625rem; padding-bottom: 0.625rem;">
-                    <span class="text-truncate" [ngClass]="transacao.fornecedor_id ? 'text-dark fw-bold' : 'text-muted fw-normal'">
-                      <i class="bi bi-shop me-2" [ngClass]="transacao.fornecedor_id ? 'text-warning' : ''"></i>
-                      {{ getNomeFornecedor() || 'Não se aplica' }}
-                    </span>
-                  </button>
-                  <label class="position-absolute top-0 start-0 w-100 px-3 py-2 text-muted small fw-bold">Fornecedor (Opcional)</label>
-                  
-                  <ul class="dropdown-menu w-100 border-0 shadow-lg rounded-4 p-2 mt-2 custom-dropdown-menu">
-                    <li><a class="dropdown-item rounded-3 py-2 px-3 fw-medium text-muted" (click)="selecionarFornecedor(null)"><i class="bi bi-dash-circle me-2"></i> Não se aplica</a></li>
-                    <li><hr class="dropdown-divider my-2 opacity-25"></li>
-                    <li *ngFor="let forn of listaFornecedores">
-                      <a class="dropdown-item rounded-3 py-2 px-3 fw-medium" [class.active-item]="transacao.fornecedor_id === forn.id" (click)="selecionarFornecedor(forn.id)">{{ forn.nome }}</a>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
+      <div class="neg-rodape-acoes">
+        <a class="btn btn-light border neg-acao" routerLink="/negocios/extrato">Cancelar</a>
+        <button type="submit" class="btn btn-neg neg-acao" [disabled]="salvando() || excluindo()">
+          @if (salvando()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Salvando…
+          } @else {
+            <i class="bi bi-check2-circle" aria-hidden="true"></i> {{ id() ? 'Salvar' : 'Lançar' }}
+          }
+        </button>
+      </div>
 
-            <div class="col-12 col-md-6 fade-in">
-              <div class="form-floating">
-                <div class="dropdown w-100 h-100">
-                  <button class="form-control rounded-4 h-100 d-flex align-items-center justify-content-between border-0 custom-select-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="padding-top: 1.625rem; padding-bottom: 0.625rem;">
-                    <span class="text-truncate" [ngClass]="transacao.cartao_id ? 'text-dark fw-bold' : 'text-muted fw-normal'">
-                      <i class="bi bi-credit-card me-2" [ngClass]="transacao.cartao_id ? 'text-info' : ''"></i>
-                      {{ getNomeCartao() || 'Dinheiro / Pix' }}
-                    </span>
-                  </button>
-                  <label class="position-absolute top-0 start-0 w-100 px-3 py-2 text-muted small fw-bold">Cartão de Crédito (Opcional)</label>
-                  
-                  <ul class="dropdown-menu w-100 border-0 shadow-lg rounded-4 p-2 mt-2 custom-dropdown-menu">
-                    <li><a class="dropdown-item rounded-3 py-2 px-3 fw-medium text-muted" (click)="selecionarCartao(null)"><i class="bi bi-cash-coin me-2"></i> Dinheiro / Pix</a></li>
-                    <li><hr class="dropdown-divider my-2 opacity-25"></li>
-                    <li *ngFor="let cartao of listaCartoes">
-                      <a class="dropdown-item rounded-3 py-2 px-3 fw-medium" [class.active-item]="transacao.cartao_id === cartao.id" (click)="selecionarCartao(cartao.id)">{{ cartao.nome }}</a>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </ng-container>
-
+      @if (id()) {
+        <div class="text-center mt-3">
+          <button type="button" class="btn btn-link text-danger fw-semibold text-decoration-none neg-acao" (click)="excluir()" [disabled]="excluindo()">
+            <i class="bi bi-trash3" aria-hidden="true"></i> Excluir transação
+          </button>
         </div>
-
-        <div class="row g-3 mt-5 pt-3 border-top">
-          <div class="col-12 col-md-6 order-2 order-md-1">
-            <button type="button" class="btn btn-light btn-lg w-100 fw-bold text-secondary rounded-pill py-3" (click)="voltar()">Cancelar</button>
-          </div>
-          <div class="col-12 col-md-6 order-1 order-md-2">
-            <button type="submit" class="btn btn-success btn-lg w-100 fw-bold shadow-sm rounded-pill py-3" (click)="salvar()">
-              <i class="bi bi-check2-circle me-2 fs-5"></i> {{ botao }} Transação
-            </button>
-          </div>
-        </div>
-
-      </form>
-    </div>
-  </div>
+      }
+    </form>
+  }
 </div>

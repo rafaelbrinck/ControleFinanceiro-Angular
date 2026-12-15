@@ -1,136 +1,141 @@
-.recibo-page {
-  background: #f8fafc;
-  min-height: 100%;
+.recibo-pagina {
+  max-width: 820px;
 }
 
-/* --- UTILITÁRIOS DE TIPOGRAFIA --- */
-.fw-black {
+/* A folha se adapta à PRÓPRIA largura (não à da tela): assim o PDF sai igual no celular e no computador. */
+.folha {
+  container-type: inline-size;
+  padding: 1.25rem;
+  border-radius: 1.25rem;
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.05);
+}
+
+.folha.modo-pdf {
+  width: 794px;
+  max-width: none;
+  padding: 2.5rem;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.aviso-cancelado {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.75rem;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid #0f172a;
+}
+
+.empresa {
+  margin: 0;
+  font-size: 1.25rem;
   font-weight: 900;
+  overflow-wrap: anywhere;
 }
 
-.tracking-tight {
-  letter-spacing: -1.5px;
+.doc {
+  flex: none;
+  text-align: right;
 }
 
-.tracking-wide {
-  letter-spacing: 1px;
+.doc-titulo {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: #4f46e5;
 }
 
-/* --- ELEMENTOS VISUAIS --- */
-.logo-box {
-  width: 64px;
-  height: 64px;
+.partes {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
 }
 
-.custom-table th {
-  border-bottom: 2px solid #212529 !important;
+.parte-rotulo {
+  margin: 0 0 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
 }
 
-.custom-table td {
-  border-bottom: 1px solid #f8f9fa;
+/* Itens: no estreito, nome em cima e "2 × R$ 10" + total embaixo */
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'nome nome' 'qtd tot';
+  gap: 0.1rem 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.9rem;
 }
 
-/* Badges Sutis (Caso seu Bootstrap não esteja na versão exata que as tenha nativamente) */
-.bg-success-subtle {
-  background-color: #d1e7dd !important;
-}
-.bg-warning-subtle {
-  background-color: #fff3cd !important;
-}
-.bg-danger-subtle {
-  background-color: #f8d7da !important;
+.nome { grid-area: nome; font-weight: 600; overflow-wrap: anywhere; }
+.qtd { grid-area: qtd; color: #64748b; }
+.tot { grid-area: tot; font-weight: 700; text-align: right; white-space: nowrap; }
+.unit,
+.cabecalho { display: none; }
+
+.rodape {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
 }
 
-/* =========================================
-   REGRAS DE IMPRESSÃO (A MÁGICA DA FOLHA A4)
-   ========================================= */
+.qr {
+  width: 120px;
+  height: 120px;
+  padding: 4px;
+  border: 1px solid #0f172a;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+
+@container (min-width: 560px) {
+  .partes { grid-template-columns: 1fr 1fr; }
+  .item {
+    grid-template-columns: 1fr 3rem 7rem 7rem;
+    grid-template-areas: 'nome qtd unit tot';
+    align-items: center;
+  }
+  .cabecalho {
+    display: grid;
+    padding: 0.5rem 0;
+    border-bottom: 2px solid #0f172a;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .qtd { text-align: center; color: inherit; }
+  .unit { display: block; grid-area: unit; text-align: right; color: #64748b; }
+  .so-celular { display: none; }
+  .cabecalho > span:nth-child(n + 3) { text-align: right; }
+  .cabecalho > span:nth-child(2) { text-align: center; }
+  .rodape { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+
 @media print {
-  .no-print {
-    display: none !important;
-  }
-
-  .recibo-page {
-    background: white !important;
-  }
-
-  * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  .print-bg-primary {
-    background-color: #0d6efd !important;
-    color: white !important;
-  }
-
-  body {
-    background-color: white !important;
-    /* Reduzimos a fonte base de 12px para 11px */
-    font-size: 11px !important;
-  }
-
-  .print-container {
-    padding: 0 !important;
-    margin: 0 !important;
-    max-width: 100% !important;
-  }
-
-  @page {
-    margin: 0.5cm;
-    size: A4 portrait;
-  }
-
-  .row {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-  }
-
-  .col-sm-6 {
-    width: 50% !important;
-    flex: 0 0 50% !important;
-  }
-  .col-sm-7 {
-    width: 58.33% !important;
-    flex: 0 0 58.33% !important;
-  }
-  .col-sm-5 {
-    width: 41.66% !important;
-    flex: 0 0 41.66% !important;
-  }
-
-  /* --- A REDUÇÃO DRÁSTICA DE ESPAÇOS --- */
-  /* Removemos as margens gigantes do Bootstrap apenas na impressão */
-  .mb-5,
-  .mb-4 {
-    margin-bottom: 0.75rem !important;
-  }
-  .mt-5,
-  .mt-4 {
-    margin-top: 0.75rem !important;
-  }
-  .pt-5,
-  .pt-4 {
-    padding-top: 0.75rem !important;
-  }
-  .pb-4 {
-    padding-bottom: 0.75rem !important;
-  }
-
-  /* Diminui o espaçamento de dentro das células da tabela */
-  .table td,
-  .table th {
-    padding: 0.3rem 0.5rem !important;
-  }
-
-  /* Reduz o tamanho do QR Code apenas na hora de imprimir para poupar espaço */
-  img[alt="QR Code PIX"] {
-    width: 90px !important;
-    height: 90px !important;
-  }
-
-  tr,
-  .row {
-    page-break-inside: avoid;
-  }
+  .no-print { display: none !important; }
+  .recibo-pagina { max-width: none; padding: 0; }
+  .folha { padding: 0; box-shadow: none; border-radius: 0; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .item, .rodape { break-inside: avoid; }
+  @page { margin: 1cm; size: A4 portrait; }
 }

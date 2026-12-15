@@ -1,137 +1,176 @@
-<div class="container my-4 pb-5 max-w-700">
+<div class="inicio">
+  <app-neg-page-header titulo="Início" subtitulo="Resumo do seu negócio" icone="bi-briefcase">
+    <a class="btn btn-light border rounded-pill fw-semibold px-3 acao" routerLink="/negocios/extrato/nova">
+      <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Transação
+    </a>
+    <a class="btn btn-primary rounded-pill fw-semibold px-3 acao" routerLink="/negocios/orcamentos/novo">
+      <i class="bi bi-journal-plus me-1" aria-hidden="true"></i> Orçamento
+    </a>
+  </app-neg-page-header>
 
-  <div class="d-flex flex-column mb-4 gap-3">
-    <div class="px-2">
-      <h2 class="fw-bold mb-0 text-dark">Gestão Empresarial</h2>
-      <p class="text-muted small mb-0">Controlo financeiro e comercial</p>
-    </div>
-    
-    <div class="d-flex align-items-center bg-white p-2 rounded-4 shadow-sm border">
-      <div class="input-group input-group-sm">
-        <span class="input-group-text bg-transparent border-0 text-muted"><i class="bi bi-calendar3"></i></span>
-        <input type="date" class="form-control border-0 bg-transparent fw-bold" [(ngModel)]="dataInicio" (change)="aplicarFiltro()">
-      </div>
-      <span class="text-muted small fw-bold px-2">até</span>
-      <div class="input-group input-group-sm">
-        <input type="date" class="form-control border-0 bg-transparent fw-bold text-end" [(ngModel)]="dataFim" (change)="aplicarFiltro()">
-      </div>
-    </div>
+  <!-- Seletor de mês -->
+  <div class="seletor-mes" role="group" aria-label="Mês do resumo">
+    <button type="button" class="btn btn-light rounded-circle seta-mes" (click)="mudarMes(-1)" aria-label="Mês anterior">
+      <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    </button>
+    <span class="fw-bold text-dark" aria-live="polite">{{ rotulo() }}</span>
+    <button type="button" class="btn btn-light rounded-circle seta-mes" (click)="mudarMes(1)" aria-label="Próximo mês">
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
+    @if (!ehMesAtual()) {
+      <button type="button" class="btn btn-sm btn-link fw-semibold text-decoration-none" (click)="irParaHoje()">Voltar para hoje</button>
+    }
   </div>
 
-  <div class="wallet-card mb-4 shadow-lg fade-in-up">
-    <div class="wallet-content">
-      <span class="wallet-label text-white text-opacity-75">Saldo Líquido no Período</span>
-      <h1 class="wallet-balance fw-bolder">
-        {{ relatorio.resultado | currency:'BRL' }}
-      </h1>
-      <div class="mt-2">
-        <span class="badge bg-white bg-opacity-25 fw-normal rounded-pill">
-          <i class="bi bi-bank me-1"></i> Caixa Consolidado
-        </span>
+  @if (carregando()) {
+    <div class="cartao p-4"><app-neg-estado [linhas]="4" /></div>
+  } @else if (erro()) {
+    <app-neg-estado estado="erro" [mensagem]="erro()" (tentarNovamente)="carregar()" />
+  } @else {
+    <!-- Caixa do mês -->
+    <section class="saldo" aria-labelledby="tituloSaldo">
+      <p id="tituloSaldo" class="saldo-rotulo">Saldo de {{ rotulo() }}</p>
+      <p class="saldo-valor">{{ caixa().saldo | currency: 'BRL' }}</p>
+      @if (comparacao(); as c) {
+        <p class="saldo-comparacao">
+          @if (c.sobe !== null) {
+            <i class="bi" [class.bi-arrow-up-right]="c.sobe" [class.bi-arrow-down-right]="!c.sobe" aria-hidden="true"></i>
+          }
+          {{ c.texto }}
+        </p>
+      }
+      <div class="saldo-linhas">
+        <a class="saldo-linha" routerLink="/negocios/extrato">
+          <span class="saldo-icone entrada" aria-hidden="true"><i class="bi bi-arrow-down-left"></i></span>
+          <span>
+            <small>Entradas</small>
+            <strong>{{ caixa().entradas | currency: 'BRL' }}</strong>
+          </span>
+        </a>
+        <a class="saldo-linha" routerLink="/negocios/extrato">
+          <span class="saldo-icone saida" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+          <span>
+            <small>Saídas</small>
+            <strong>{{ caixa().saidas | currency: 'BRL' }}</strong>
+          </span>
+        </a>
       </div>
-    </div>
-    <div class="circle-deco-1"></div>
-    <div class="circle-deco-2"></div>
-  </div>
+    </section>
 
-  <h6 class="fw-bold text-uppercase text-muted small mb-3 tracking-wide px-2">Atenção Imediata</h6>
-  <div class="row g-2 mb-4 fade-in-up delay-1">
-    <div class="col-12">
-      <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-primary">
-        <div class="d-flex justify-content-between align-items-center">
-          <div>
-            <small class="text-muted fw-bold d-block">A Receber (Potencial)</small>
-            <h4 class="fw-bold text-dark mb-0">{{ kpiOrcamentos.valorAReceber | currency:'BRL' }}</h4>
+    <!-- Atenção agora (independe do mês) -->
+    @if (temPendencias()) {
+      <section class="mb-4" aria-labelledby="tituloAtencao">
+        <h2 id="tituloAtencao" class="secao-titulo">Pede atenção</h2>
+        @if (pendencias().vencidos > 0) {
+          <a class="alerta-vencido mb-2" routerLink="/negocios/orcamentos">
+            <i class="bi bi-exclamation-triangle-fill fs-5" aria-hidden="true"></i>
+            <span class="flex-grow-1">
+              <strong class="d-block">
+                {{ pendencias().vencidos }} {{ pendencias().vencidos === 1 ? 'boleto vencido' : 'boletos vencidos' }}
+              </strong>
+              <small>Cobre os clientes que ainda não pagaram.</small>
+            </span>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+          </a>
+        }
+        <div class="row g-2">
+          <div class="col-12 col-md-4">
+            <a class="d-block h-100 text-decoration-none" routerLink="/negocios/orcamentos">
+              <app-neg-kpi-card rotulo="A receber" icone="bi-cash-coin" tom="verde" [valor]="brl(pendencias().aReceber)" detalhe="Orçamentos em aberto e aguardando pagamento" />
+            </a>
           </div>
-          <div class="icon-box bg-primary-subtle text-primary rounded-circle p-2">
-            <i class="bi bi-graph-up-arrow"></i>
+          <div class="col-6 col-md-4">
+            <a class="d-block h-100 text-decoration-none" routerLink="/negocios/orcamentos">
+              <app-neg-kpi-card rotulo="Em aberto" icone="bi-journal-text" tom="azul" [valor]="'' + pendencias().emAberto" />
+            </a>
           </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-4">
-      <div class="card border-0 shadow-sm rounded-4 p-2 text-center bg-white h-100" (click)="navegarParaOrcamentos()" role="button">
-        <h5 class="fw-bold text-info mb-0">{{ kpiOrcamentos.abertos }}</h5>
-        <small class="text-muted" style="font-size: 0.65rem;">Abertos</small>
-      </div>
-    </div>
-    <div class="col-4">
-      <div class="card border-0 shadow-sm rounded-4 p-2 text-center bg-white h-100" (click)="navegarParaOrcamentos()" role="button">
-        <h5 class="fw-bold text-warning mb-0">{{ kpiOrcamentos.pendentes }}</h5>
-        <small class="text-muted" style="font-size: 0.65rem;">Pendentes</small>
-      </div>
-    </div>
-    <div class="col-4">
-      <div class="card border-0 shadow-sm rounded-4 p-2 text-center h-100 transition-all" 
-           [ngClass]="kpiOrcamentos.vencidos > 0 ? 'bg-danger text-white shadow-danger' : 'bg-white text-muted'"
-           (click)="navegarParaOrcamentos()" role="button">
-        <h5 class="fw-bold mb-0" [class.text-danger]="kpiOrcamentos.vencidos === 0">{{ kpiOrcamentos.vencidos }}</h5>
-        <small style="font-size: 0.65rem;">Vencidos</small>
-      </div>
-    </div>
-  </div>
-
-  <h6 class="fw-bold text-uppercase text-muted small mb-3 tracking-wide px-2">Fluxo de Caixa</h6>
-  <div class="row g-2 mb-4 fade-in-up delay-2">
-    <div class="col-6">
-      <div class="action-card bg-white border rounded-4 p-3 shadow-sm" (click)="exibirDetalhes('Entrada')" role="button">
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <div class="bg-success-subtle text-success rounded-circle p-1 d-flex"><i class="bi bi-arrow-down-left"></i></div>
-          <span class="text-muted small fw-bold">Entradas</span>
-        </div>
-        <h5 class="fw-bold text-success mb-0">{{ relatorio.entradas | currency:'BRL'}}</h5>
-      </div>
-    </div>
-    <div class="col-6">
-      <div class="action-card bg-white border rounded-4 p-3 shadow-sm" (click)="exibirDetalhes('Saida')" role="button">
-        <div class="d-flex align-items-center gap-2 mb-1">
-          <div class="bg-danger-subtle text-danger rounded-circle p-1 d-flex"><i class="bi bi-arrow-up-right"></i></div>
-          <span class="text-muted small fw-bold">Saídas</span>
-        </div>
-        <h5 class="fw-bold text-danger mb-0">{{ relatorio.saidas | currency: 'BRL'}}</h5>
-      </div>
-    </div>
-  </div>
-
-  <div *ngIf="mostrarDetalhes" class="section-container mb-4 fade-in bg-white rounded-4 shadow-sm border p-3">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-      <h6 class="fw-bold text-dark m-0">{{ tipoDetalhe }}s do Período</h6>
-      <button class="btn btn-sm btn-light rounded-circle" (click)="fecharDetalhes()"><i class="bi bi-x-lg"></i></button>
-    </div>
-    <div class="list-group list-group-flush">
-      <div *ngFor="let t of transacoesFiltradas" class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center border-bottom-0">
-        <div>
-          <h6 class="mb-0 fw-semibold text-dark fs-6">{{ t.nome }}</h6>
-          <small class="text-muted">{{ t.cat }} • {{ t.data | date:'dd/MM' }}</small>
-        </div>
-        <span class="fw-bold" [ngClass]="t.tipo === 'Entrada' ? 'text-success' : 'text-danger'">
-          {{ t.tipo === 'Entrada' ? '+' : '-' }}{{ t.valor | currency:'BRL' }}
-        </span>
-      </div>
-    </div>
-  </div>
-
-  <div class="mt-4 pt-2">
-    <h6 class="fw-bold text-uppercase text-muted small mb-3 tracking-wide px-2">Análise de Performance</h6>
-    <app-graficos [dataInicio]="dataInicio" [dataFim]="dataFim"></app-graficos>
-  </div>
-
-  <div class="mt-5 pt-3 border-top">
-    <div class="card border-0 shadow-sm rounded-4 bg-light" (click)="navegarParaCategorias()" role="button">
-      <div class="card-body d-flex align-items-center justify-content-between p-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
-            <i class="bi bi-tags-fill"></i>
-          </div>
-          <div>
-            <h6 class="mb-0 fw-bold">Configurar Categorias</h6>
-            <small class="text-muted">Ajuste o plano de contas</small>
+          <div class="col-6 col-md-4">
+            <a class="d-block h-100 text-decoration-none" routerLink="/negocios/orcamentos">
+              <app-neg-kpi-card rotulo="Aguardando" icone="bi-hourglass-split" tom="laranja" [valor]="'' + pendencias().aguardando" detalhe="pagamento" />
+            </a>
           </div>
         </div>
-        <i class="bi bi-chevron-right text-muted"></i>
-      </div>
-    </div>
-  </div>
+      </section>
+    }
 
+    <!-- Vendas do mês -->
+    <section class="mb-4" aria-labelledby="tituloVendas">
+      <h2 id="tituloVendas" class="secao-titulo">Vendas no mês</h2>
+      <div class="row g-2">
+        <div class="col-6 col-md-4">
+          <app-neg-kpi-card rotulo="Vendas" icone="bi-bag-check" [valor]="'' + vendas().quantidade" detalhe="orçamentos finalizados" />
+        </div>
+        <div class="col-6 col-md-4">
+          <app-neg-kpi-card rotulo="Faturado" icone="bi-graph-up-arrow" tom="verde" [valor]="brl(vendas().total)" />
+        </div>
+        <div class="col-12 col-md-4">
+          <app-neg-kpi-card rotulo="Venda média" icone="bi-receipt" tom="azul" [valor]="vendas().quantidade ? brl(vendas().ticketMedio) : null" [detalhe]="vendas().quantidade ? 'por venda' : 'Nenhuma venda finalizada'" />
+        </div>
+      </div>
+    </section>
+
+    <div class="row g-3 mb-4">
+      <!-- Gastos por categoria -->
+      <section class="col-12 col-lg-6" aria-labelledby="tituloGastos">
+        <div class="cartao h-100">
+          <h2 id="tituloGastos" class="cartao-titulo">Para onde foi o dinheiro</h2>
+          @if (gastos().length === 0) {
+            <app-neg-estado estado="vazio" icone="bi-pie-chart" titulo="Nenhuma saída neste mês" />
+          } @else {
+            <ul class="list-unstyled mb-0 d-flex flex-column gap-3">
+              @for (g of gastos(); track g.nome) {
+                <li>
+                  <div class="d-flex justify-content-between gap-2 small mb-1">
+                    <span class="fw-semibold text-dark text-truncate">{{ g.nome }}</span>
+                    <span class="fw-bold text-dark text-nowrap">{{ g.valor | currency: 'BRL' }}</span>
+                  </div>
+                  <div class="barra" aria-hidden="true"><span [style.width.%]="g.proporcao"></span></div>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+
+      <!-- Últimas movimentações -->
+      <section class="col-12 col-lg-6" aria-labelledby="tituloUltimas">
+        <div class="cartao h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 id="tituloUltimas" class="cartao-titulo mb-0">Últimas movimentações</h2>
+            <a class="small fw-semibold text-decoration-none" routerLink="/negocios/extrato">Ver extrato</a>
+          </div>
+          @if (ultimas().length === 0) {
+            <app-neg-estado estado="vazio" icone="bi-arrow-left-right" titulo="Nenhuma transação neste mês">
+              <a class="btn btn-sm btn-primary rounded-pill px-3" routerLink="/negocios/extrato/nova">Lançar transação</a>
+            </app-neg-estado>
+          } @else {
+            <ul class="list-unstyled mb-0">
+              @for (t of ultimas(); track t.id) {
+                <li>
+                  <a class="mov" [routerLink]="['/negocios/extrato', t.id, 'editar']">
+                    <span class="mov-icone" [class.entrada]="t.tipo === 'Entrada'" aria-hidden="true">
+                      <i class="bi" [class.bi-arrow-down-left]="t.tipo === 'Entrada'" [class.bi-arrow-up-right]="t.tipo !== 'Entrada'"></i>
+                    </span>
+                    <span class="flex-grow-1 min-w-0">
+                      <span class="d-block fw-semibold text-dark text-truncate">{{ t.nome }}</span>
+                      <small class="text-muted">{{ t.cat || 'Sem categoria' }} · {{ dataLocal(t.data) | date: 'dd/MM' }}</small>
+                    </span>
+                    <span class="fw-bold text-nowrap" [class.text-success]="t.tipo === 'Entrada'" [class.text-danger]="t.tipo !== 'Entrada'">
+                      {{ t.tipo === 'Entrada' ? '+' : '−' }}{{ t.valor | currency: 'BRL' }}
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Análises -->
+    <section aria-labelledby="tituloAnalises">
+      <h2 id="tituloAnalises" class="secao-titulo">Análises do mês</h2>
+      <app-graficos [dataInicio]="intervalo().inicio" [dataFim]="intervalo().fim" [mostrarResumo]="false" />
+    </section>
+  }
 </div>

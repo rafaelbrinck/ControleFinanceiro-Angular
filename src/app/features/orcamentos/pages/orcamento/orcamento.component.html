@@ -1,268 +1,237 @@
-<div class="container my-4 max-w-800 pb-5 mb-5">
-  
-  <div class="d-flex flex-column gap-3 mb-4">
-    <div class="d-flex justify-content-between align-items-center px-2">
-      <div>
-        <h4 class="fw-bold text-dark mb-0">Novo Orçamento</h4>
-        <small class="text-muted">Selecione os produtos abaixo</small>
-      </div>
-      <button class="btn btn-outline-primary rounded-pill shadow-sm" (click)="paginaOrcamentos()">
-        <i class="bi bi-list-check me-1"></i> Ver Lista
-      </button>
-    </div>
+<div class="neg-pagina neg-pagina--estreita" [class.com-carrinho]="qtdItens() > 0">
+  <app-neg-page-header titulo="Novo orçamento" subtitulo="Escolha os produtos e o cliente" icone="bi-bag-plus">
+    <a routerLink="/negocios/orcamentos" class="btn btn-light border rounded-pill fw-semibold px-3 neg-acao">
+      <i class="bi bi-receipt" aria-hidden="true"></i> Orçamentos
+    </a>
+  </app-neg-page-header>
 
-    <div class="search-box shadow-sm bg-white">
-      <i class="bi bi-search text-muted"></i>
-      <input 
-        type="text" 
-        class="form-control border-0 bg-transparent" 
-        [(ngModel)]="nomePesquisa" 
-        placeholder="Buscar produto..."
-      >
-    </div>
+  <!-- Cliente -->
+  <button type="button" class="neg-cartao cliente w-100 mb-3" (click)="painel.set('cliente')">
+    <span class="neg-icone" aria-hidden="true"><i class="bi bi-person"></i></span>
+    <span class="flex-grow-1 neg-min-w-0 text-start">
+      <small class="d-block text-muted">Cliente</small>
+      @if (cliente().id) {
+        <span class="d-block fw-bold text-dark text-truncate">{{ cliente().nome }}</span>
+      } @else {
+        <span class="d-block fw-bold text-primary">Escolher cliente</span>
+      }
+    </span>
+    <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
+  </button>
+
+  <!-- Produtos -->
+  <div class="neg-busca mb-3">
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input
+      type="search"
+      class="form-control"
+      placeholder="Buscar produto…"
+      aria-label="Buscar produto"
+      [value]="busca()"
+      (input)="busca.set($any($event.target).value)"
+    />
   </div>
 
-  <div *ngIf="(listaProdutos | buscador:nomePesquisa:['nome']).length === 0" class="text-center py-5 fade-in">
-    <div class="bg-light rounded-circle d-inline-flex p-4 mb-3 text-secondary">
-      <i class="bi bi-search fs-1"></i>
-    </div>
-    <h5 class="fw-bold text-secondary">Nenhum produto encontrado</h5>
-  </div>
-
-  <div class="d-flex flex-column gap-3">
-    <div 
-      class="card product-card border-0 shadow-sm" 
-      *ngFor="let produto of (listaProdutos | buscador:nomePesquisa:['nome']); let i = index"
-      [class.expanded]="expandedRow === i"
-      (click)="toggleExpand(i, produto)"
+  @if (carregando()) {
+    <div class="neg-cartao"><app-neg-estado [linhas]="5" /></div>
+  } @else if (produtosFiltrados().length === 0) {
+    <app-neg-estado
+      estado="vazio"
+      icone="bi-box-seam"
+      [titulo]="busca() ? 'Nenhum produto encontrado' : 'Nenhum produto cadastrado'"
+      [mensagem]="busca() ? 'Tente outro nome.' : 'Cadastre produtos para montar orçamentos.'"
     >
-      <div class="card-body p-3 d-flex align-items-center justify-content-between">
-        
-        <div class="d-flex align-items-center gap-3 overflow-hidden flex-grow-1">
-          <div class="product-icon bg-primary-subtle text-primary">
-            <i class="bi bi-box-seam-fill"></i>
-          </div>
-          <div class="text-truncate">
-            <h6 class="mb-0 fw-bold text-dark text-truncate">{{ produto.nome }}</h6>
-            <div class="d-flex align-items-center gap-2 mt-1">
-              <span class="text-success fw-bold">
-                {{ (produto.variacoes.length > 0 ? produto.variacoes[0].valor : produto.valor) | moeda }}
-                <small *ngIf="produto.variacoes.length > 0" class="text-muted fw-normal ms-1">inicial</small>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="ms-2">
-          <button 
-            *ngIf="produto.variacoes.length === 0" 
-            class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-sm d-flex align-items-center gap-1"
-            (click)="adicionarProduto(produto.id); $event.stopPropagation()"
-          >
-            <i class="bi bi-plus-lg"></i> <span class="d-none d-sm-inline">Add</span>
-          </button>
-
-          <div *ngIf="produto.variacoes.length > 0" class="btn btn-light btn-sm rounded-circle text-primary">
-            <i class="bi bi-chevron-down transition-icon" [class.rotate]="expandedRow === i"></i>
-          </div>
-        </div>
-      </div>
-
-      <div class="card-footer border-0 bg-light-subtle p-0 overflow-hidden" [class.show]="expandedRow === i" *ngIf="expandedRow === i">
-        <div class="p-2">
-          <div class="bg-white rounded-3 border">
-            <div *ngFor="let variacao of produto.variacoes" class="d-flex justify-content-between align-items-center p-3 border-bottom last-border-none">
-              <span class="fw-medium text-dark" *ngIf="variacao.variacao">{{ variacao.variacao }}</span>
-              <div class="d-flex align-items-center gap-3" [ngClass]="{'justify-content-between w-100': !variacao.variacao, 'justify-content-end': variacao.variacao}">
-                <span class="fw-bold text-dark">{{ variacao.valor | moeda }}</span>
-                <button 
-                  class="btn btn-sm btn-outline-primary rounded-pill px-3"
-                  (click)="adicionarProduto(produto.id, variacao); $event.stopPropagation()"
-                >
-                  Adicionar
-                </button>
+      @if (!busca()) {
+        <a routerLink="/negocios/produtos" class="btn btn-neg rounded-pill px-3">Ver produtos</a>
+      }
+    </app-neg-estado>
+  } @else {
+    <ul class="neg-cartao p-2 list-unstyled mb-0">
+      @for (p of produtosFiltrados(); track p.id) {
+        @let qtd = qtdDoProduto(p);
+        <li class="produto">
+          <div class="d-flex align-items-center gap-2">
+            @if (p.variacoes.length) {
+              <button
+                type="button"
+                class="neg-linha flex-grow-1 neg-min-w-0 border-0 bg-transparent text-start"
+                (click)="alternar(p)"
+                [attr.aria-expanded]="aberto() === p.id"
+              >
+                <span class="flex-grow-1 neg-min-w-0">
+                  <span class="d-block fw-semibold text-dark text-truncate">{{ p.nome }}</span>
+                  <small class="text-muted">a partir de {{ precoInicial(p) | currency: 'BRL' }} · {{ p.variacoes.length }} opções</small>
+                </span>
+                @if (qtd) {
+                  <span class="badge rounded-pill text-bg-primary">{{ qtd }}</span>
+                }
+                <i class="bi bi-chevron-down chevron" [class.girada]="aberto() === p.id" aria-hidden="true"></i>
+              </button>
+            } @else {
+              <div class="neg-linha flex-grow-1 neg-min-w-0">
+                <span class="flex-grow-1 neg-min-w-0">
+                  <span class="d-block fw-semibold text-dark text-truncate">{{ p.nome }}</span>
+                  <small class="text-muted">{{ p.valor | currency: 'BRL' }}</small>
+                </span>
               </div>
-            </div>
+              <ng-container *ngTemplateOutlet="controle; context: { $implicit: p, v: undefined, nome: p.nome }" />
+            }
           </div>
-        </div>
-      </div>
+
+          @if (aberto() === p.id) {
+            <ul class="list-unstyled mb-1 variacoes">
+              @for (v of p.variacoes; track v.id ?? $index) {
+                <li class="d-flex align-items-center gap-2">
+                  <span class="flex-grow-1 neg-min-w-0">
+                    <span class="d-block text-dark text-truncate">{{ v.variacao || p.nome }}</span>
+                    <small class="text-muted">{{ v.valor | currency: 'BRL' }}</small>
+                  </span>
+                  <ng-container *ngTemplateOutlet="controle; context: { $implicit: p, v: v, nome: nomeItem(p, v) }" />
+                </li>
+              }
+            </ul>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <!-- Barra do carrinho -->
+  @if (qtdItens()) {
+    <div class="neg-rodape-acoes barra-carrinho align-items-center" role="region" aria-label="Carrinho">
+      <button type="button" class="resumo-carrinho flex-grow-1 neg-min-w-0" (click)="painel.set('carrinho')">
+        <span class="sacola" aria-hidden="true"><i class="bi bi-bag"></i><b>{{ qtdItens() }}</b></span>
+        <span class="text-start neg-min-w-0">
+          <small class="d-block text-muted">{{ qtdItens() }} {{ qtdItens() === 1 ? 'item' : 'itens' }}</small>
+          <strong class="d-block text-dark">{{ totais().total | currency: 'BRL' }}</strong>
+        </span>
+      </button>
+      <button type="button" class="btn btn-neg px-3" (click)="painel.set('carrinho')">Revisar</button>
     </div>
-  </div>
+  }
 </div>
 
-<div class="bottom-sheet-container shadow-lg" [class.expanded]="mostrarDetalhes">
-  
-  <div class="sheet-header p-3 d-flex justify-content-between align-items-center bg-white border-top cursor-pointer" (click)="toggleCarrinho()">
-    <div class="d-flex align-items-center gap-3">
-      <div class="cart-icon-badge">
-        <i class="bi bi-cart3"></i>
-        <span class="badge-count" *ngIf="totalProdutosCarrinho > 0">{{ totalProdutosCarrinho }}</span>
-      </div>
-      <div>
-        <small class="d-block text-muted" style="font-size: 0.75rem;">TOTAL ESTIMADO</small>
-        <h5 class="mb-0 fw-bold text-primary">{{ total | currency:'BRL' }}</h5>
-      </div>
+<!-- Botão +/− reaproveitado nos produtos e nas variações -->
+<ng-template #controle let-p let-v="v" let-nome="nome">
+  @let n = qtdPorNome().get(nome) ?? 0;
+  @if (n) {
+    <div class="passo" role="group" [attr.aria-label]="'Quantidade de ' + nome">
+      <button type="button" (click)="mudar(nome, -1)" [attr.aria-label]="'Tirar um ' + nome"><i class="bi" [class.bi-dash-lg]="n > 1" [class.bi-trash3]="n === 1" aria-hidden="true"></i></button>
+      <span aria-live="polite">{{ n }}</span>
+      <button type="button" (click)="adicionar(p, v)" [attr.aria-label]="'Mais um ' + nome"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
     </div>
-    
-    <div class="d-flex align-items-center gap-2 text-secondary">
-      <span class="small fw-medium">{{ mostrarDetalhes ? 'Recolher' : 'Ver Detalhes' }}</span>
-      <i class="bi bi-chevron-up transition-icon" [class.rotate]="mostrarDetalhes"></i>
-    </div>
-  </div>
+  } @else {
+    <button type="button" class="btn btn-neg rounded-circle add" (click)="adicionar(p, v)" [attr.aria-label]="'Adicionar ' + nome">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+    </button>
+  }
+</ng-template>
 
-  <div class="sheet-body bg-white">
-    <div class="container pb-3">
-      
-      <div class="cart-items-list mb-3" *ngIf="produtosOrcamento.length > 0">
-        <div *ngFor="let item of produtosOrcamento" class="cart-item py-2 border-bottom d-flex justify-content-between align-items-center">
-          <div class="flex-grow-1">
-            <div class="fw-bold text-dark">{{ item.nome }}</div>
-            <div class="text-muted small">{{ item.quantidade }}x {{ item.valor | currency:'BRL' }}</div>
-          </div>
-          <div class="d-flex align-items-center gap-3">
-            <span class="fw-bold text-success">{{ (item.quantidade || 0) * (item.valor || 0) | currency:'BRL' }}</span>
-            <button class="btn btn-sm btn-light text-danger rounded-circle" (click)="removerProduto(item.id)">
-              <i class="bi bi-trash"></i>
+@switch (painel()) {
+  @case ('cliente') {
+    <app-neg-sheet titulo="Escolher cliente" (fechar)="painel.set(null)">
+      <div class="neg-busca mb-2">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input
+          type="search"
+          class="form-control"
+          placeholder="Buscar cliente…"
+          aria-label="Buscar cliente"
+          [value]="buscaCliente()"
+          (input)="buscaCliente.set($any($event.target).value)"
+        />
+      </div>
+      <ul class="list-unstyled mb-0">
+        @for (c of clientesFiltrados(); track c.id) {
+          <li>
+            <button type="button" class="neg-linha w-100 border-0 bg-transparent text-start" [class.escolhido]="cliente().id === c.id" (click)="escolherCliente(c)">
+              <span class="neg-icone" aria-hidden="true"><i class="bi bi-person"></i></span>
+              <span class="flex-grow-1 neg-min-w-0 fw-semibold text-dark text-truncate">{{ c.nome }}</span>
+              @if (cliente().id === c.id) {
+                <i class="bi bi-check-circle-fill text-primary" aria-label="Escolhido"></i>
+              }
             </button>
-          </div>
-        </div>
-      </div>
+          </li>
+        } @empty {
+          <li class="text-center text-muted py-4">
+            Nenhum cliente encontrado.
+            <a routerLink="/negocios/clientes/novo" class="d-block mt-2 fw-semibold">Cadastrar cliente</a>
+          </li>
+        }
+      </ul>
+    </app-neg-sheet>
+  }
 
-      <div *ngIf="produtosOrcamento.length === 0" class="text-center py-4 text-muted">
-        <i class="bi bi-cart-x fs-1 opacity-50"></i>
-        <p class="mt-2 mb-0">Seu carrinho está vazio</p>
-      </div>
+  @case ('carrinho') {
+    <app-neg-sheet titulo="Revisar orçamento" (fechar)="painel.set(null)">
+      <button type="button" class="neg-linha w-100 border rounded-4 bg-transparent text-start mb-3" (click)="painel.set('cliente')">
+        <span class="neg-icone" aria-hidden="true"><i class="bi bi-person"></i></span>
+        <span class="flex-grow-1 neg-min-w-0">
+          <small class="d-block text-muted">Cliente</small>
+          <span class="d-block fw-bold text-truncate" [class.text-primary]="!cliente().id">{{ cliente().nome || 'Escolher cliente' }}</span>
+        </span>
+        <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
+      </button>
 
-      <div class="row g-2 mb-3 bg-light p-3 rounded-4">
-        
+      <h3 class="neg-secao-titulo">Produtos</h3>
+      <ul class="list-unstyled mb-3">
+        @for (item of itens(); track item.nome) {
+          <li class="d-flex align-items-center gap-2 py-2 border-bottom">
+            <span class="flex-grow-1 neg-min-w-0">
+              <span class="d-block fw-semibold text-dark text-truncate">{{ item.nome }}</span>
+              <small class="text-muted">{{ item.valor | currency: 'BRL' }} cada · {{ item.quantidade * item.valor | currency: 'BRL' }}</small>
+            </span>
+            <div class="passo" role="group" [attr.aria-label]="'Quantidade de ' + item.nome">
+              <button type="button" (click)="mudar(item.nome, -1)" [attr.aria-label]="'Tirar um ' + item.nome"><i class="bi" [class.bi-dash-lg]="item.quantidade > 1" [class.bi-trash3]="item.quantidade === 1" aria-hidden="true"></i></button>
+              <span>{{ item.quantidade }}</span>
+              <button type="button" (click)="mudar(item.nome, 1)" [attr.aria-label]="'Mais um ' + item.nome"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+            </div>
+          </li>
+        } @empty {
+          <li class="text-center text-muted py-4">O carrinho está vazio.</li>
+        }
+      </ul>
+
+      <div class="row g-2 mb-3">
         <div class="col-6">
-          <div class="d-flex align-items-center mb-1" style="height: 24px;"> <label class="small fw-bold text-muted mb-0">Frete</label>
-          </div>
-          <div class="input-group input-group-sm bg-white rounded-3 shadow-sm overflow-hidden border-0">
-            <span class="input-group-text border-0 bg-transparent text-muted">R$</span>
-            <input type="text" class="form-control border-0 text-end fw-bold" 
-                   [(ngModel)]="freteFormatado" 
-                   (ngModelChange)="mascaraValorModel($event, 'frete')" 
-                   placeholder="0,00">
-          </div>
+          <div class="rotulo-linha"><label class="neg-rotulo mb-0" for="freteOrc">Frete (R$)</label></div>
+          <input id="freteOrc" type="text" inputmode="numeric" class="form-control neg-campo" placeholder="0,00" [value]="frete() ? freteTexto() : ''" (input)="digitarFrete($event)" />
         </div>
-
         <div class="col-6">
-          <div class="d-flex justify-content-between align-items-center mb-1">
-            <label class="small fw-bold text-muted mb-0">Desconto</label>
-            <div class="btn-group btn-group-sm rounded-pill border" role="group">
-              <button 
-                type="button" 
-                class="btn px-2 py-0" 
-                style="font-size: 0.75rem;"
-                [ngClass]="tipoDesconto === 'valor' ? 'btn-primary' : 'btn-light text-secondary'" 
-                (click)="mudarTipoDesconto('valor')"
-              >$</button>
-              <button 
-                type="button" 
-                class="btn px-2 py-0" 
-                style="font-size: 0.75rem;"
-                [ngClass]="tipoDesconto === 'porcentagem' ? 'btn-primary' : 'btn-light text-secondary'" 
-                (click)="mudarTipoDesconto('porcentagem')"
-              >%</button>
+          <div class="rotulo-linha">
+            <label class="neg-rotulo mb-0" for="descOrc">Desconto</label>
+            <div class="mini-seg" role="group" aria-label="Tipo de desconto">
+              <button type="button" [class.ativo]="tipoDesconto() === 'valor'" (click)="trocarDesconto('valor')">R$</button>
+              <button type="button" [class.ativo]="tipoDesconto() === 'porcentagem'" (click)="trocarDesconto('porcentagem')">%</button>
             </div>
           </div>
-          
-          <div class="input-group input-group-sm bg-white rounded-3 shadow-sm overflow-hidden border-0" *ngIf="tipoDesconto === 'valor'">
-            <span class="input-group-text border-0 bg-transparent text-muted">R$</span>
-            <input type="text" class="form-control border-0 text-end fw-bold text-danger" 
-                   [(ngModel)]="descontoFormatado" 
-                   (ngModelChange)="mascaraValorModel($event, 'desconto')" 
-                   placeholder="0,00">
-          </div>
-
-          <div class="input-group input-group-sm bg-white rounded-3 shadow-sm overflow-hidden border-0" *ngIf="tipoDesconto === 'porcentagem'">
-            <input type="text" class="form-control border-0 text-end fw-bold text-danger" 
-                   [(ngModel)]="descontoPorcFormatado" 
-                   (ngModelChange)="mascaraValorModel($event, 'desconto_porc')" 
-                   placeholder="0,00">
-            <span class="input-group-text border-0 bg-transparent text-muted">%</span>
-          </div>
-        </div>
-
-        <div class="col-12 text-end mt-1" *ngIf="tipoDesconto === 'porcentagem' && descontoPorcentagem > 0">
-          <small class="text-success fw-medium">- {{ valorDescontoCalculado | currency:'BRL' }}</small>
-        </div>
-
-      </div>
-
-      <div class="d-flex justify-content-between align-items-center px-2 mb-3">
-        <span class="text-muted small">Em 5x sem juros de:</span>
-        <span class="fw-bold text-dark">{{ (totalParcelamento / 5) | currency:'BRL' }}</span>
-      </div>
-      <div class="d-flex justify-content-between align-items-center px-2 mb-3">
-        <span class="text-muted small">Total Ganchos: </span>
-        <span class="fw-bold text-dark">{{ calculoGanchos }}</span>
-      </div>
-
-      <div class="card border-primary border-opacity-25 bg-primary-subtle mb-3" (click)="listaClientes.length > 0 ? null : carregarClientes()" [attr.data-bs-toggle]="listaClientes.length > 0 ? 'modal' : null" [attr.data-bs-target]="listaClientes.length > 0 ? '#modalClientes' : null" style="cursor: pointer;">
-        <div class="card-body p-3 d-flex align-items-center justify-content-between">
-          <div class="d-flex align-items-center gap-3">
-            <div class="bg-white text-primary rounded-circle p-2 d-flex shadow-sm">
-              <i class="bi bi-person-fill"></i>
-            </div>
-            <div class="text-truncate">
-              <small class="d-block text-primary-emphasis opacity-75" style="font-size: 0.7rem;">CLIENTE SELECIONADO</small>
-              <span class="fw-bold text-primary text-truncate d-block" style="max-width: 200px;">
-                {{ clienteSelecionado.nome || 'Toque para selecionar' }}
-              </span>
-            </div>
-          </div>
-          <i class="bi bi-chevron-right text-primary opacity-50"></i>
+          <input id="descOrc" type="text" inputmode="numeric" class="form-control neg-campo" placeholder="0,00" [value]="desconto() ? descontoTexto() : ''" (input)="digitarDesconto($event)" />
         </div>
       </div>
 
-      <div class="d-grid gap-2">
-        <button
-          class="btn btn-success btn-lg shadow fw-bold"
-          (click)="finalizarOrcamento()"
-          [disabled]="salvando"
-        >
-          <i class="bi bi-whatsapp me-2"></i>
-          {{ salvando ? 'Salvando...' : 'Finalizar e Enviar' }}
-        </button>
-        <button class="btn btn-link text-danger text-decoration-none btn-sm" (click)="limparCarrinho()">
-          Esvaziar Carrinho
-        </button>
-      </div>
+      <dl class="neg-totais mb-3">
+        <div><dt>Subtotal</dt><dd>{{ totais().subtotal | currency: 'BRL' }}</dd></div>
+        @if (totais().frete) {
+          <div><dt>Frete</dt><dd>+ {{ totais().frete | currency: 'BRL' }}</dd></div>
+        }
+        @if (totais().desconto) {
+          <div><dt>Desconto</dt><dd class="text-danger">− {{ totais().desconto | currency: 'BRL' }}</dd></div>
+        }
+        @if (ganchos()) {
+          <div><dt>Ganchos</dt><dd>{{ ganchos() }}</dd></div>
+        }
+        <div class="total"><dt>Total no Pix</dt><dd>{{ totais().total | currency: 'BRL' }}</dd></div>
+        <p class="text-muted small mb-0 text-end">ou 5× de {{ totais().parcela | currency: 'BRL' }} no crédito ({{ totais().totalCredito | currency: 'BRL' }})</p>
+      </dl>
 
-    </div>
-  </div>
-</div>
-
-<div class="modal fade" id="modalClientes" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content rounded-4 border-0 shadow-lg">
-      <div class="modal-header border-bottom-0 pb-0">
-        <h5 class="modal-title fw-bold">Selecionar Cliente</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <div class="input-group mb-3 bg-light rounded-3 px-2 border">
-            <i class="bi bi-search text-muted align-self-center mx-2"></i>
-            <input type="text" [(ngModel)]="clientePesquisa" class="form-control border-0 bg-transparent shadow-none" placeholder="Buscar...">
-        </div>
-        
-        <div class="list-group list-group-flush">
-            <button 
-                *ngFor="let cliente of (listaClientes | buscador:clientePesquisa:['nome'])"
-                class="list-group-item list-group-item-action py-3 d-flex justify-content-between align-items-center border-bottom-0 rounded-3 mb-1"
-                (click)="adicionarCliente(cliente)"
-                [class.bg-primary-subtle]="clienteSelecionado.id === cliente.id"
-            >
-                <span class="fw-medium">{{ cliente.nome }}</span>
-                <i class="bi bi-check-circle-fill text-primary" *ngIf="clienteSelecionado.id === cliente.id"></i>
-            </button>
-        </div>
-      </div>
-      <div class="modal-footer border-top-0 pt-0">
-        <button type="button" class="btn btn-primary w-100 rounded-pill" data-bs-dismiss="modal" [disabled]="!clienteSelecionado.id">Confirmar</button>
-      </div>
-    </div>
-  </div>
-</div>
+      <button type="button" class="btn btn-neg w-100 rounded-pill fw-bold salvar" (click)="salvar()" [disabled]="salvando() || !itens().length">
+        @if (salvando()) {
+          <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Salvando…
+        } @else {
+          <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> {{ cliente().id ? 'Salvar orçamento' : 'Escolher cliente e salvar' }}
+        }
+      </button>
+      <button type="button" class="btn btn-link text-danger text-decoration-none w-100 mt-1 neg-acao" (click)="esvaziar()">Esvaziar carrinho</button>
+    </app-neg-sheet>
+  }
+}

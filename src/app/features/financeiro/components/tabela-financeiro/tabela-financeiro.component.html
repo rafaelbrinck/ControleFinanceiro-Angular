@@ -1,260 +1,136 @@
-<div class="container my-4 max-w-800 pb-5 extrato-page">
-  <div class="d-flex justify-content-between align-items-center mb-3 px-2">
-    <div>
-      <h4 class="fw-bold text-dark mb-0">Extrato</h4>
-      <small class="text-muted">Painel analítico das suas movimentações</small>
-    </div>
-    <a
-      class="btn btn-primary rounded-pill shadow-sm d-flex align-items-center gap-2"
-      routerLink="/negocios/novo"
-    >
-      <i class="bi bi-plus-lg"></i>
-      <span class="d-none d-sm-inline">Nova Transação</span>
+<div class="neg-pagina neg-pagina--estreita">
+  <app-neg-page-header titulo="Extrato" subtitulo="Entradas e saídas do mês" icone="bi-arrow-left-right">
+    <a class="btn btn-neg rounded-pill fw-semibold px-3 neg-acao" routerLink="/negocios/extrato/nova">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i> Nova transação
     </a>
+  </app-neg-page-header>
+
+  <app-neg-seletor-mes class="d-block mb-3" [(mes)]="mes" />
+
+  <!-- Resumo do mês -->
+  <div class="neg-resumo mb-3">
+    <div>
+      <small>Entradas</small>
+      <strong class="text-success">{{ caixa().entradas | currency: 'BRL' }}</strong>
+    </div>
+    <div>
+      <small>Saídas</small>
+      <strong class="text-danger">{{ caixa().saidas | currency: 'BRL' }}</strong>
+    </div>
+    <div>
+      <small>Saldo</small>
+      <strong [class.text-danger]="caixa().saldo < 0">{{ caixa().saldo | currency: 'BRL' }}</strong>
+    </div>
   </div>
 
-  <!-- Navegação de mês -->
-  <div class="card bg-white shadow-sm rounded-4 border-0 mb-3 month-nav">
-    <div
-      class="card-body py-3 px-3 d-flex align-items-center justify-content-between"
+  <!-- Busca e filtros -->
+  <div class="neg-busca mb-2">
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input
+      type="search"
+      class="form-control"
+      placeholder="Buscar por descrição, categoria, cartão…"
+      aria-label="Buscar transações"
+      [value]="filtros().busca"
+      (input)="definirBusca($any($event.target).value)"
+    />
+  </div>
+  <div class="neg-chips mb-3" role="group" aria-label="Filtros">
+    <button type="button" class="neg-chip" [class.ativo]="filtros().tipo === 'Todos'" (click)="definirTipo('Todos')">Tudo</button>
+    <button type="button" class="neg-chip entrada" [class.ativo]="filtros().tipo === 'Entrada'" (click)="definirTipo('Entrada')">Entradas</button>
+    <button type="button" class="neg-chip saida" [class.ativo]="filtros().tipo === 'Saida'" (click)="definirTipo('Saida')">Saídas</button>
+    <select class="neg-chip" [class.ativo]="filtros().categoriaId !== null" aria-label="Filtrar por categoria" (change)="definirCategoria($any($event.target).value)">
+      <option value="" [selected]="filtros().categoriaId === null">Categoria</option>
+      @for (no of arvore(); track no.categoria.id) {
+        <option [value]="no.categoria.id" [selected]="filtros().categoriaId === no.categoria.id">{{ no.categoria.nome }}</option>
+        @for (f of no.filhas; track f.id) {
+          <option [value]="f.id" [selected]="filtros().categoriaId === f.id">&nbsp;&nbsp;↳ {{ f.nome }}</option>
+        }
+      }
+    </select>
+    @if (cartoes().length > 0) {
+      <select class="neg-chip" [class.ativo]="filtros().cartaoId !== null" aria-label="Filtrar por cartão" (change)="definirCartao($any($event.target).value)">
+        <option value="" [selected]="filtros().cartaoId === null">Cartão</option>
+        @for (c of cartoes(); track c.id) {
+          <option [value]="c.id" [selected]="filtros().cartaoId === c.id">{{ c.nome }}</option>
+        }
+      </select>
+    }
+    @if (temFiltro()) {
+      <button type="button" class="neg-chip" (click)="limparFiltros()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i> Limpar
+      </button>
+    }
+  </div>
+
+  <!-- Lista -->
+  @if (carregando()) {
+    <div class="neg-cartao"><app-neg-estado [linhas]="5" /></div>
+  } @else if (grupos().length === 0) {
+    <app-neg-estado
+      estado="vazio"
+      icone="bi-receipt"
+      [titulo]="temFiltro() ? 'Nada encontrado com esses filtros' : 'Nenhuma transação neste mês'"
+      [mensagem]="temFiltro() ? 'Tente outra busca ou limpe os filtros.' : 'Lance a primeira entrada ou saída do mês.'"
     >
-      <button
-        type="button"
-        class="btn btn-light rounded-circle nav-arrow"
-        (click)="mesAnterior()"
-        aria-label="Mês anterior"
-      >
-        <i class="bi bi-chevron-left"></i>
-      </button>
-
-      <div class="text-center">
-        <div class="fw-bold text-dark fs-5 mb-0">{{ labelMesAno }}</div>
-        <small class="text-muted">Período selecionado</small>
-      </div>
-
-      <button
-        type="button"
-        class="btn btn-light rounded-circle nav-arrow"
-        (click)="mesSeguinte()"
-        aria-label="Próximo mês"
-      >
-        <i class="bi bi-chevron-right"></i>
-      </button>
-    </div>
-  </div>
-
-  <!-- Mini dashboard -->
-  <div class="row g-3 mb-4">
-    <div class="col-md-4">
-      <div class="card bg-white shadow-sm rounded-4 border-0 p-3 h-100 analytics-card">
-        <div class="d-flex align-items-center gap-2 mb-2">
-          <span class="icon-pill bg-success-subtle text-success">
-            <i class="bi bi-arrow-down-left"></i>
-          </span>
-          <span class="text-secondary small fw-semibold">Receitas</span>
-        </div>
-        <div class="fs-5 fw-bold text-success">
-          {{ totalEntradas | moeda }}
-        </div>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="card bg-white shadow-sm rounded-4 border-0 p-3 h-100 analytics-card">
-        <div class="d-flex align-items-center gap-2 mb-2">
-          <span class="icon-pill bg-danger-subtle text-danger">
-            <i class="bi bi-arrow-up-right"></i>
-          </span>
-          <span class="text-secondary small fw-semibold">Despesas</span>
-        </div>
-        <div class="fs-5 fw-bold text-danger">
-          {{ totalSaidas | moeda }}
-        </div>
-      </div>
-    </div>
-    <div class="col-md-4">
-      <div class="card bg-white shadow-sm rounded-4 border-0 p-3 h-100 analytics-card">
-        <div class="d-flex align-items-center gap-2 mb-2">
-          <span
-            class="icon-pill"
-            [ngClass]="
-              saldoLiquido >= 0
-                ? 'bg-primary-subtle text-primary'
-                : 'bg-danger-subtle text-danger'
-            "
-          >
-            <i class="bi bi-wallet2"></i>
-          </span>
-          <span class="text-secondary small fw-semibold">Saldo líquido</span>
-        </div>
-        <div
-          class="fs-5 fw-bold"
-          [ngClass]="saldoLiquido >= 0 ? 'text-dark' : 'text-danger'"
-        >
-          {{ saldoLiquido | moeda }}
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Pesquisa + chips -->
-  <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white overflow-hidden">
-    <div class="card-body p-3 d-flex flex-column gap-3">
-      <div class="search-box bg-light rounded-3 d-flex align-items-center px-3">
-        <i class="bi bi-search text-muted"></i>
-        <input
-          type="text"
-          class="form-control border-0 bg-transparent shadow-none"
-          [(ngModel)]="nomePesquisa"
-          placeholder="Buscar por descrição, categoria, cartão..."
-        />
-      </div>
-
-      <div class="d-flex flex-wrap gap-2">
-        <button
-          type="button"
-          class="btn pill-filter"
-          [class.active]="filtroTipo === 'Todos'"
-          (click)="setFiltroTipo('Todos')"
-        >
-          Tudo
-        </button>
-        <button
-          type="button"
-          class="btn pill-filter"
-          [class.active-entrada]="filtroTipo === 'Entrada'"
-          (click)="setFiltroTipo('Entrada')"
-        >
-          Entradas
-        </button>
-        <button
-          type="button"
-          class="btn pill-filter"
-          [class.active-saida]="filtroTipo === 'Saida'"
-          (click)="setFiltroTipo('Saida')"
-        >
-          Saídas
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Empty state -->
-  <div
-    *ngIf="transacoesAgrupadas.length === 0"
-    class="text-center py-5 fade-in"
-  >
-    <div class="bg-light rounded-circle d-inline-flex p-4 mb-3 text-secondary">
-      <i class="bi bi-receipt fs-1"></i>
-    </div>
-    <h5 class="fw-bold text-secondary">Nenhuma transação encontrada</h5>
-    <p class="text-muted small mb-0">
-      Não há movimentações para {{ labelMesAno }} com os filtros atuais.
-    </p>
-  </div>
-
-  <!-- Lista agrupada por dia -->
-  <div class="d-flex flex-column gap-4 fade-in" *ngIf="transacoesAgrupadas.length > 0">
-    <section *ngFor="let grupo of transacoesAgrupadas">
-      <div class="day-divider mb-3 px-1">
-        <span class="day-label">{{ grupo.label }}</span>
-        <span class="day-line"></span>
-      </div>
-
-      <div class="d-flex flex-column gap-3">
-        <div
-          class="card transaction-card border-0 shadow-sm"
-          *ngFor="let transacao of grupo.transacoes"
-        >
-          <div
-            class="card-body p-3 d-flex align-items-center justify-content-between"
-          >
-            <div
-              class="d-flex align-items-center gap-3 overflow-hidden flex-grow-1"
-            >
-              <div
-                class="transaction-icon flex-shrink-0"
-                [ngClass]="{
-                  'bg-success-subtle text-success':
-                    transacao.tipo === 'Entrada',
-                  'bg-danger-subtle text-danger': transacao.tipo === 'Saida',
-                }"
-              >
-                <i
-                  class="bi"
-                  [ngClass]="{
-                    'bi-arrow-down-left': transacao.tipo === 'Entrada',
-                    'bi-arrow-up-right': transacao.tipo === 'Saida',
-                  }"
-                ></i>
-              </div>
-
-              <div class="overflow-hidden pe-2">
-                <h6 class="mb-0 fw-bold text-dark text-truncate">
-                  {{ transacao.nome }}
-                </h6>
-
-                <div class="d-flex align-items-center gap-2 mt-2 flex-wrap">
-                  <span
-                    class="badge bg-light text-secondary border fw-normal text-truncate"
-                    style="max-width: 120px"
-                  >
-                    {{ transacao.cat || 'Sem categoria' }}
+      @if (temFiltro()) {
+        <button type="button" class="btn btn-light border rounded-pill px-3" (click)="limparFiltros()">Limpar filtros</button>
+      } @else {
+        <a class="btn btn-neg rounded-pill px-3" routerLink="/negocios/extrato/nova">Nova transação</a>
+      }
+    </app-neg-estado>
+  } @else {
+    <div class="d-flex flex-column gap-3">
+      @for (g of grupos(); track g.chave) {
+        <section class="neg-cartao p-2" [attr.aria-label]="rotuloDia(g.data)">
+          <header class="dia">
+            <span>{{ rotuloDia(g.data) }}</span>
+            <span [class.text-success]="g.totalDia > 0" [class.text-danger]="g.totalDia < 0">
+              {{ g.totalDia > 0 ? '+' : '' }}{{ g.totalDia | currency: 'BRL' }}
+            </span>
+          </header>
+          <ul class="list-unstyled mb-0">
+            @for (t of g.itens; track t.id) {
+              <li class="d-flex align-items-center">
+                <a class="neg-linha flex-grow-1 neg-min-w-0" [routerLink]="['/negocios/extrato', t.id, 'editar']" [attr.aria-label]="'Editar ' + t.nome">
+                  <span class="neg-icone" [class.entrada]="t.tipo === 'Entrada'" [class.saida]="t.tipo !== 'Entrada'" aria-hidden="true">
+                    <i class="bi" [class.bi-arrow-down-left]="t.tipo === 'Entrada'" [class.bi-arrow-up-right]="t.tipo !== 'Entrada'"></i>
                   </span>
-
-                  <span
-                    *ngIf="transacao.cartao_nome"
-                    class="badge bg-primary-subtle text-primary border border-primary-subtle fw-normal text-truncate"
-                    style="max-width: 120px"
-                    title="Pago no Cartão"
-                  >
-                    <i class="bi bi-credit-card me-1"></i>
-                    {{ transacao.cartao_nome }}
+                  <span class="flex-grow-1 neg-min-w-0">
+                    <span class="d-block fw-semibold text-dark text-truncate">{{ t.nome }}</span>
+                    <small class="d-block text-muted text-truncate">
+                      {{ t.cat || 'Sem categoria' }}
+                      @if (t.cartao_nome) {
+                        · <i class="bi bi-credit-card" aria-hidden="true"></i> {{ t.cartao_nome }}
+                      }
+                      @if (t.fornecedor_nome) {
+                        · <i class="bi bi-shop" aria-hidden="true"></i> {{ t.fornecedor_nome }}
+                      }
+                    </small>
                   </span>
-
-                  <span
-                    *ngIf="transacao.fornecedor_nome"
-                    class="badge bg-info-subtle text-info border border-info-subtle fw-normal text-truncate"
-                    style="max-width: 120px"
-                    title="Fornecedor"
-                  >
-                    <i class="bi bi-shop me-1"></i>
-                    {{ transacao.fornecedor_nome }}
+                  <span class="fw-bold text-nowrap" [class.text-success]="t.tipo === 'Entrada'" [class.text-danger]="t.tipo !== 'Entrada'">
+                    {{ t.tipo === 'Entrada' ? '+' : '−' }}{{ t.valor | currency: 'BRL' }}
                   </span>
-                </div>
-              </div>
-            </div>
-
-            <div class="text-end flex-shrink-0">
-              <span
-                class="d-block fw-bold fs-6"
-                [ngClass]="{
-                  'text-success': transacao.tipo === 'Entrada',
-                  'text-danger': transacao.tipo === 'Saida',
-                }"
-              >
-                {{ transacao.tipo === 'Entrada' ? '+' : '-' }}
-                {{ transacao.valor | moeda }}
-              </span>
-            </div>
-          </div>
-
-          <div class="card-footer bg-transparent border-top p-2 d-flex gap-2">
-            <a
-              routerLink="/negocios/edit/{{ transacao.id }}"
-              class="btn btn-sm btn-light flex-grow-1 text-primary fw-bold border-0"
-            >
-              <i class="bi bi-pencil-fill me-1"></i> Editar
-            </a>
-            <button
-              type="button"
-              (click)="deletar(transacao.id)"
-              class="btn btn-sm btn-light flex-grow-1 text-danger fw-bold border-0"
-            >
-              <i class="bi bi-trash-fill me-1"></i> Excluir
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-light text-danger neg-btn-icone ms-1 d-none d-md-inline-flex"
+                  (click)="excluir(t)"
+                  [disabled]="excluindo() === t.id"
+                  [attr.aria-label]="'Excluir ' + t.nome"
+                  title="Excluir"
+                >
+                  @if (excluindo() === t.id) {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                  } @else {
+                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
 </div>

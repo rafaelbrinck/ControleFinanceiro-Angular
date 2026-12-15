@@ -1,6 +1,6 @@
 <div class="bi-dashboard">
 
-  <div class="row g-2 mb-4">
+  <div class="row g-2 mb-4" *ngIf="mostrarResumo">
     <div class="col-6">
       <div class="kpi-card-mini bg-white border rounded-4 p-3 shadow-sm h-100">
         <small class="text-muted d-block mb-1">Conversão de Orçamentos</small>
@@ -22,9 +22,9 @@
     </div>
   </div>
 
-  <div class="row g-2 mb-4" *ngIf="orcamentosVencidos > 0">
+  <div class="row g-2 mb-4" *ngIf="mostrarResumo && orcamentosVencidos > 0">
     <div class="col-12">
-      <div class="card border-0 bg-danger bg-opacity-10 rounded-4 p-3 d-flex flex-row align-items-center justify-content-between" [routerLink]="['/lista-orcamentos']" style="cursor: pointer;">
+      <div class="card border-0 bg-danger bg-opacity-10 rounded-4 p-3 d-flex flex-row align-items-center justify-content-between" [routerLink]="['/negocios/orcamentos']" style="cursor: pointer;">
         <div class="d-flex align-items-center gap-3">
           <div class="icon-circle bg-danger text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
             <i class="bi bi-exclamation-triangle-fill"></i>
@@ -39,7 +39,7 @@
     </div>
   </div>
 
-  <h6 class="fw-bold text-uppercase text-muted small mb-3 tracking-wide px-1 mt-4">Dashboards de Gestão</h6>
+  <h6 *ngIf="mostrarResumo" class="fw-bold text-uppercase text-muted small mb-3 tracking-wide px-1 mt-4">Dashboards de Gestão</h6>
   
   <div class="row g-3 mb-3">
     <div class="col-md-6">

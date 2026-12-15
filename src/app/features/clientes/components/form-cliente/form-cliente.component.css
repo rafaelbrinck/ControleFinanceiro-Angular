@@ -1,52 +1,25 @@
-:host {
-  --primary-color: #4f46e5;
+.abre-endereco {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #64748b;
 }
 
-.max-w-700 {
-  max-width: 700px;
-  margin: 0 auto;
+.abre-endereco > i {
+  transition: transform 0.2s ease;
 }
 
-.circle-deco {
-  position: absolute;
-  width: 150px;
-  height: 150px;
-  background: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.2) 0%,
-    transparent 70%
-  );
-  top: -50px;
-  right: -30px;
-  border-radius: 50%;
-  pointer-events: none;
+.abre-endereco > i.girada {
+  transform: rotate(180deg);
 }
 
-/* Inputs Flutuantes Modernos */
-.form-floating > .form-control {
-  border: 1px solid #e2e8f0;
-  background-color: #fff;
-
-  &:focus {
-    background-color: #fff;
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+@media (prefers-reduced-motion: reduce) {
+  .abre-endereco > i {
+    transition: none;
   }
-
-  /* Inputs desabilitados (Auto-preenchimento CEP) */
-  &:disabled {
-    background-color: #f1f5f9 !important;
-    border-color: #e2e8f0;
-    color: #64748b;
-  }
-}
-
-/* Ajuste do grupo input instagram */
-.input-group-text {
-  border-color: #e2e8f0;
-  background-color: #f8fafc;
-}
-
-.tracking-wide {
-  letter-spacing: 1px;
 }

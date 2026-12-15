@@ -121,7 +121,8 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  overflow-x: hidden;
+  // "clip" (e não "hidden") não vira área de rolagem: barras "sticky" seguem presas na tela.
+  overflow-x: clip;
 }
 
 .module-content ::ng-deep .container {

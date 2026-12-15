@@ -1,136 +1,112 @@
-<div class="container my-4 max-w-700 pb-5">
-  
-  <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
-    
-    <!-- Cabeçalho Visual -->
-    <div class="bg-primary p-4 text-center text-white position-relative overflow-hidden">
-      <div class="position-relative z-1">
-        <h3 class="fw-bold mb-1">{{ cliente.id ? 'Editar Cliente' : 'Novo Cliente' }}</h3>
-        <p class="mb-0 opacity-75 small">Preencha os dados cadastrais</p>
+<div class="neg-pagina neg-pagina--estreita">
+  <app-neg-page-header [titulo]="id() ? 'Editar cliente' : 'Novo cliente'" subtitulo="Só o nome é obrigatório" icone="bi-person">
+    <a routerLink="/negocios/clientes" class="btn btn-light border rounded-pill fw-semibold px-3 neg-acao">
+      <i class="bi bi-arrow-left" aria-hidden="true"></i> Clientes
+    </a>
+  </app-neg-page-header>
+
+  @if (carregando()) {
+    <div class="neg-cartao"><app-neg-estado [linhas]="5" /></div>
+  } @else if (naoEncontrado()) {
+    <app-neg-estado estado="vazio" icone="bi-person-x" titulo="Cliente não encontrado" mensagem="Ele pode ter sido excluído." />
+  } @else {
+    <form (submit)="$event.preventDefault(); salvar()" novalidate>
+      <section class="neg-cartao mb-3">
+        <h2 class="neg-secao-titulo">Contato</h2>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="neg-rotulo" for="nome">Nome</label>
+            <input id="nome" type="text" class="form-control neg-campo" autocomplete="off" maxlength="80" placeholder="Nome do cliente"
+              [class.is-invalid]="tentouSalvar() && !!erros().nome" [value]="f().nome" (input)="alterar('nome', $event)" />
+            @if (tentouSalvar() && erros().nome) {
+              <p class="neg-erro-campo mb-0">{{ erros().nome }}</p>
+            }
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="neg-rotulo" for="telefone">WhatsApp / telefone</label>
+            <input id="telefone" type="tel" inputmode="tel" class="form-control neg-campo" autocomplete="off" placeholder="(11) 98765-4321"
+              [class.is-invalid]="tentouSalvar() && !!erros().telefone" [value]="f().telefone" (input)="alterar('telefone', $event)" />
+            @if (tentouSalvar() && erros().telefone) {
+              <p class="neg-erro-campo mb-0">{{ erros().telefone }}</p>
+            }
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="neg-rotulo" for="insta">Instagram</label>
+            <input id="insta" type="text" class="form-control neg-campo" autocapitalize="none" autocomplete="off" placeholder="@usuario"
+              [value]="f().instaUser" (input)="alterar('instaUser', $event)" />
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="neg-rotulo" for="cpf">CPF ou CNPJ <span class="fw-normal text-muted">(para o recibo)</span></label>
+            <input id="cpf" type="text" inputmode="numeric" class="form-control neg-campo" autocomplete="off" placeholder="000.000.000-00"
+              [class.is-invalid]="tentouSalvar() && !!erros().cpf" [value]="f().cpf" (input)="alterar('cpf', $event)" />
+            @if (tentouSalvar() && erros().cpf) {
+              <p class="neg-erro-campo mb-0">{{ erros().cpf }}</p>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="neg-cartao">
+        <button type="button" class="abre-endereco" (click)="mostrarEndereco.set(!mostrarEndereco())" [attr.aria-expanded]="mostrarEndereco()">
+          <span class="neg-secao-titulo mb-0">Endereço <span class="fw-normal text-lowercase">(opcional)</span></span>
+          <i class="bi bi-chevron-down" [class.girada]="mostrarEndereco()" aria-hidden="true"></i>
+        </button>
+        @if (mostrarEndereco()) {
+          <div class="row g-3 mt-1">
+            <div class="col-7 col-md-4">
+              <label class="neg-rotulo" for="cep">CEP</label>
+              <input id="cep" type="text" inputmode="numeric" class="form-control neg-campo" autocomplete="off" placeholder="00000-000"
+                [class.is-invalid]="tentouSalvar() && !!erros().cep" [value]="f().cep" (input)="alterar('cep', $event)" />
+            </div>
+            <div class="col-5 col-md-8 d-flex align-items-end pb-2">
+              @if (buscandoCep()) {
+                <small class="text-muted"><span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Buscando…</small>
+              } @else {
+                <small class="text-muted">Preenche o resto sozinho</small>
+              }
+            </div>
+            @if (avisoCep() || (tentouSalvar() && erros().cep)) {
+              <p class="neg-erro-campo col-12 mt-1 mb-0">{{ (tentouSalvar() && erros().cep) || avisoCep() }}</p>
+            }
+            <div class="col-12 col-md-8">
+              <label class="neg-rotulo" for="endereco">Rua</label>
+              <input id="endereco" type="text" class="form-control neg-campo" [value]="f().endereco" (input)="alterar('endereco', $event)" />
+            </div>
+            <div class="col-5 col-md-4">
+              <label class="neg-rotulo" for="endNumero">Número</label>
+              <input id="endNumero" type="text" inputmode="numeric" class="form-control neg-campo" [value]="f().endNumero" (input)="alterar('endNumero', $event)" />
+            </div>
+            <div class="col-7 col-md-6">
+              <label class="neg-rotulo" for="endComplemento">Complemento</label>
+              <input id="endComplemento" type="text" class="form-control neg-campo" placeholder="Apto, bloco…" [value]="f().endComplemento" (input)="alterar('endComplemento', $event)" />
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="neg-rotulo" for="bairro">Bairro</label>
+              <input id="bairro" type="text" class="form-control neg-campo" [value]="f().bairro" (input)="alterar('bairro', $event)" />
+            </div>
+            <div class="col-9">
+              <label class="neg-rotulo" for="cidade">Cidade</label>
+              <input id="cidade" type="text" class="form-control neg-campo" [value]="f().cidade" (input)="alterar('cidade', $event)" />
+            </div>
+            <div class="col-3">
+              <label class="neg-rotulo" for="uf">UF</label>
+              <input id="uf" type="text" class="form-control neg-campo text-uppercase" maxlength="2" [value]="f().uf" (input)="alterar('uf', $event)" />
+            </div>
+          </div>
+        }
+      </section>
+
+      <div class="neg-rodape-acoes">
+        <a routerLink="/negocios/clientes" class="btn btn-light border neg-acao">Cancelar</a>
+        <button type="submit" class="btn btn-neg neg-acao" [disabled]="salvando()">
+          @if (salvando()) {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-check2-circle" aria-hidden="true"></i>
+          }
+          Salvar
+        </button>
       </div>
-      <div class="circle-deco"></div>
-    </div>
-
-    <div class="card-body p-4 p-md-5">
-      <form>
-        
-        <!-- SEÇÃO: Dados Pessoais -->
-        <div class="mb-4">
-          <h6 class="text-primary fw-bold text-uppercase small mb-3 tracking-wide border-bottom pb-2">
-            <i class="bi bi-person-badge me-1"></i> Dados Pessoais
-          </h6>
-          
-          <div class="row g-3">
-            <div class="col-12 col-md-8">
-              <div class="form-floating">
-                <input type="text" class="form-control rounded-3" id="nome" [(ngModel)]="cliente.nome" name="nome" placeholder="Nome Completo">
-                <label for="nome">Nome Completo</label>
-              </div>
-            </div>
-            
-            <div class="col-12 col-md-4">
-              <div class="form-floating">
-                <input type="text" class="form-control rounded-3" id="cpf" [(ngModel)]="cliente.cpf" name="cpf" (input)="mascaraCpf($event)" [value]="cpfFormatado" maxlength="14" placeholder="CPF">
-                <label for="cpf">CPF</label>
-              </div>
-            </div>
-
-            <div class="col-12 col-md-6">
-              <div class="form-floating">
-                <input type="text" class="form-control rounded-3" id="telefone" [(ngModel)]="cliente.telefone" name="telefone" (input)="mascaraTelefone($event)" [value]="telefoneFormatado" maxlength="17" placeholder="Telefone">
-                <label for="telefone">Telefone / WhatsApp</label>
-              </div>
-            </div>
-
-            <div class="col-12 col-md-6">
-              <div class="form-floating">
-                <div class="input-group has-validation">
-                  <span class="input-group-text bg-light border-end-0 text-muted">&#64;</span>
-                  <div class="form-floating flex-grow-1">
-                    <input type="text" class="form-control rounded-end-3 border-start-0" id="insta" [(ngModel)]="cliente.instaUser" name="insta" (input)="mascaraInstagram($event)" [value]="instagramFormatado" maxlength="30" placeholder="Instagram">
-                    <label for="insta">Instagram (sem &#64;)</label>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- SEÇÃO: Endereço -->
-        <div class="mb-4">
-          <h6 class="text-primary fw-bold text-uppercase small mb-3 tracking-wide border-bottom pb-2">
-            <i class="bi bi-geo-alt me-1"></i> Endereço
-          </h6>
-          
-          <div class="row g-3">
-            <div class="col-6 col-md-4">
-              <div class="form-floating">
-                <input type="text" class="form-control rounded-3" id="cep" [(ngModel)]="cliente.cep" name="cep" (input)="mascaraCep($event)" [value]="cepFormatado" (blur)="buscarCep()" maxlength="9" placeholder="CEP">
-                <label for="cep">CEP</label>
-                <!-- Spinner pequeno de carregamento se quiser implementar dps -->
-                <!-- <div class="spinner-border spinner-border-sm text-primary position-absolute top-50 end-0 translate-middle-y me-3" role="status"></div> -->
-              </div>
-            </div>
-
-            <div class="col-12 col-md-8">
-              <div class="form-floating">
-                <input type="text" class="form-control rounded-3 bg-light" id="endereco" [(ngModel)]="cliente.endereco" name="endereco" placeholder="Logradouro" [disabled]="enderecoDesativado">
-                <label for="endereco">Logradouro (Rua, Av...)</label>
-              </div>
-            </div>
-
-            <div class="col-4 col-md-3">
-              <div class="form-floating">
-                <input type="text" class="form-control rounded-3" id="endNumero" [(ngModel)]="cliente.endNumero" name="endNumero" placeholder="Nº">
-                <label for="endNumero">Número</label>
-              </div>
-            </div>
-
-            <div class="col-8 col-md-5">
-              <div class="form-floating">
-                <input type="text" class="form-control rounded-3" id="bairro" [(ngModel)]="cliente.bairro" name="bairro" placeholder="Bairro" [disabled]="enderecoDesativado">
-                <label for="bairro">Bairro</label>
-              </div>
-            </div>
-
-            <div class="col-12 col-md-4">
-              <div class="form-floating">
-                <input type="text" class="form-control rounded-3" id="endComplemento" [(ngModel)]="cliente.endComplemento" name="endComplemento" placeholder="Comp">
-                <label for="endComplemento">Complemento</label>
-              </div>
-            </div>
-
-            <div class="col-8 col-md-9">
-              <div class="form-floating">
-                <input type="text" class="form-control rounded-3 bg-light" id="cidade" [(ngModel)]="cliente.cidade" name="cidade" placeholder="Cidade" [disabled]="enderecoDesativado">
-                <label for="cidade">Cidade</label>
-              </div>
-            </div>
-
-            <div class="col-4 col-md-3">
-              <div class="form-floating">
-                <input type="text" class="form-control rounded-3 bg-light" id="uf" [(ngModel)]="cliente.uf" name="uf" placeholder="UF" [disabled]="enderecoDesativado">
-                <label for="uf">UF</label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Botões de Ação -->
-        <div class="row g-2 mt-5 pt-2 border-top">
-          <div class="col-6">
-            <button type="button" class="btn btn-light btn-lg w-100 fw-medium text-secondary" (click)="voltar()">
-              Voltar
-            </button>
-          </div>
-          <div class="col-6">
-            <button type="submit" class="btn btn-success btn-lg w-100 fw-bold shadow-sm" (click)="salvar()">
-              <i class="bi bi-check-lg me-1"></i> {{ botao }}
-            </button>
-          </div>
-        </div>
-
-      </form>
-    </div>
-  </div>
+    </form>
+  }
 </div>
