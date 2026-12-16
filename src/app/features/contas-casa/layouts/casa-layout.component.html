@@ -1,128 +1,87 @@
-<div
-  class="module-shell"
-  [class.sidebar-collapsed]="sidebar.collapsed()"
->
-  <nav
-    class="navbar navbar-light bg-white border-bottom shadow-sm sticky-top module-navbar d-lg-none"
-  >
-    <div class="container-fluid px-2 px-md-3">
-      <span class="navbar-brand fw-bolder text-dark mb-0 fs-6">
-        {{ tituloModulo }}
-      </span>
-      <button
-        class="navbar-toggler border-0 shadow-none module-toggler"
-        type="button"
-        data-bs-toggle="offcanvas"
-        data-bs-target="#casaOffcanvas"
-        aria-controls="casaOffcanvas"
-        aria-label="Abrir menu do módulo"
-      >
-        <span class="navbar-toggler-icon"></span>
-      </button>
+<div class="module-shell casa-shell" [class.sidebar-collapsed]="sidebar.collapsed()">
+  <!-- Celular: barra superior compacta -->
+  <header class="casa-topbar d-lg-none sticky-top bg-white border-bottom">
+    <div class="d-flex align-items-center gap-2 px-3">
+      <span class="d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-3 text-white casa-marca" aria-hidden="true"><i class="bi bi-house-heart-fill"></i></span>
+      <span class="fw-bolder text-dark fs-6 me-auto">Casa</span>
+      <a class="btn btn-light border-0 rounded-pill px-3 py-2 text-secondary d-inline-flex align-items-center gap-1" routerLink="/hub" aria-label="Voltar ao Hub">
+        <i class="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+        <span class="small fw-semibold">Hub</span>
+      </a>
     </div>
-  </nav>
-
-  <div
-    class="offcanvas offcanvas-start"
-    tabindex="-1"
-    id="casaOffcanvas"
-    aria-labelledby="casaOffcanvasLabel"
-  >
-    <div class="offcanvas-header border-bottom">
-      <h5 class="offcanvas-title fw-bold" id="casaOffcanvasLabel">
-        {{ tituloModulo }}
-      </h5>
-      <button
-        type="button"
-        class="btn-close"
-        data-bs-dismiss="offcanvas"
-        aria-label="Fechar"
-      ></button>
-    </div>
-
-    <div class="offcanvas-body d-flex flex-column p-0">
-      <nav class="list-group list-group-flush flex-grow-1 py-2">
-        @for (link of links; track link.path) {
-          <a
-            class="list-group-item list-group-item-action border-0 module-nav-link d-flex align-items-center gap-3"
-            [routerLink]="link.path"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: !!link.exact }"
-            data-bs-dismiss="offcanvas"
-          >
-            <i class="bi" [ngClass]="link.icon" aria-hidden="true"></i>
-            <span class="fw-semibold module-nav-label">{{ link.label }}</span>
-          </a>
-        }
-      </nav>
-
-      <div class="p-3 border-top mt-auto">
-        <a
-          class="btn btn-primary w-100 rounded-pill fw-bold module-hub-btn"
-          routerLink="/hub"
-          data-bs-dismiss="offcanvas"
-        >
-          <i class="bi bi-arrow-left me-1 module-hub-icon" aria-hidden="true"></i>
-          <span class="module-hub-label">Voltar ao Hub</span>
-        </a>
-      </div>
-    </div>
-  </div>
+  </header>
 
   <div class="module-body">
-    <aside class="module-sidebar d-none d-lg-flex flex-column">
+    <!-- Computador: menu lateral agrupado -->
+    <aside class="module-sidebar d-none d-lg-flex flex-column" aria-label="Menu do módulo Casa">
       <div class="module-sidebar-brand">
-        <h5 class="module-sidebar-title text-truncate">{{ tituloModulo }}</h5>
+        <div class="d-flex align-items-center gap-2 overflow-hidden">
+          <span class="d-inline-flex align-items-center justify-content-center flex-shrink-0 rounded-3 text-white casa-marca casa-marca--lateral" aria-hidden="true"><i class="bi bi-house-heart-fill"></i></span>
+          <h5 class="module-sidebar-title text-truncate">Casa</h5>
+        </div>
         <button
           type="button"
           class="btn btn-light border-0 module-collapse-btn"
           (click)="sidebar.toggle()"
-          [attr.aria-label]="
-            sidebar.collapsed() ? 'Expandir menu' : 'Recolher menu'
-          "
-          [attr.title]="
-            sidebar.collapsed() ? 'Expandir menu' : 'Recolher menu'
-          "
+          [attr.aria-label]="sidebar.collapsed() ? 'Expandir menu' : 'Recolher menu'"
+          [attr.title]="sidebar.collapsed() ? 'Expandir menu' : 'Recolher menu'"
         >
-          <i
-            class="bi"
-            [ngClass]="
-              sidebar.collapsed() ? 'bi-chevron-right' : 'bi-chevron-left'
-            "
-            aria-hidden="true"
-          ></i>
+          <i class="bi" [class.bi-chevron-right]="sidebar.collapsed()" [class.bi-chevron-left]="!sidebar.collapsed()" aria-hidden="true"></i>
         </button>
       </div>
 
-      <nav class="list-group list-group-flush flex-grow-1 py-2">
-        @for (link of links; track link.path) {
-          <a
-            class="list-group-item list-group-item-action border-0 module-nav-link d-flex align-items-center gap-3"
-            [routerLink]="link.path"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: !!link.exact }"
-            [attr.title]="link.label"
-          >
-            <i class="bi" [ngClass]="link.icon" aria-hidden="true"></i>
-            <span class="fw-semibold module-nav-label">{{ link.label }}</span>
-          </a>
+      <nav class="flex-grow-1 py-2">
+        @for (grupo of grupos; track $index) {
+          @if (grupo.titulo) {
+            <p class="casa-grupo">{{ grupo.titulo }}</p>
+          }
+          <div class="list-group list-group-flush">
+            @for (link of grupo.links; track link.path) {
+              <a
+                class="list-group-item list-group-item-action border-0 module-nav-link d-flex align-items-center gap-3"
+                [class.active]="ativo(link)"
+                [attr.aria-current]="ativo(link) ? 'page' : null"
+                [routerLink]="link.path"
+                [attr.title]="link.label"
+              >
+                <i [class]="'bi ' + link.icon" aria-hidden="true"></i>
+                <span class="fw-semibold module-nav-label">{{ link.label }}</span>
+              </a>
+            }
+          </div>
         }
       </nav>
 
       <div class="p-3 border-top mt-auto module-sidebar-footer">
-        <a
-          class="btn btn-primary w-100 rounded-pill fw-bold module-hub-btn d-flex align-items-center justify-content-center gap-1"
-          routerLink="/hub"
-          title="Voltar ao Hub"
-        >
+        <a class="btn w-100 rounded-pill fw-bold module-hub-btn casa-btn-hub d-flex align-items-center justify-content-center gap-1" routerLink="/hub" title="Voltar ao Hub">
           <i class="bi bi-arrow-left module-hub-icon" aria-hidden="true"></i>
           <span class="module-hub-label">Voltar ao Hub</span>
         </a>
       </div>
     </aside>
 
-    <div class="container-fluid px-2 px-md-4 py-3 module-content">
+    <div class="container-fluid px-2 px-md-4 py-3 module-content casa-content">
       <router-outlet />
     </div>
   </div>
+
+  <!-- Celular: abas -->
+  <nav class="casa-tabbar d-lg-none fixed-bottom bg-white border-top" aria-label="Navegação do módulo Casa">
+    @for (aba of abas; track aba.path) {
+      <a class="casa-tab" [class.active]="ativo(aba)" [attr.aria-current]="ativo(aba) ? 'page' : null" [routerLink]="aba.path">
+        <i [class]="'bi ' + aba.icon" aria-hidden="true"></i>
+        <span>{{ aba.labelCurto }}</span>
+      </a>
+    }
+    <button type="button" class="casa-tab" [class.active]="maisAtivo()" (click)="maisAberto.set(true)" aria-haspopup="dialog">
+      <i class="bi bi-grid" aria-hidden="true"></i>
+      <span>Mais</span>
+    </button>
+  </nav>
+
+  @if (maisAberto()) {
+    <app-casa-sheet titulo="Mais opções" (fechar)="maisAberto.set(false)">
+      <app-casa-menu-mais [links]="maisLinks" [url]="url()" />
+    </app-casa-sheet>
+  }
 </div>

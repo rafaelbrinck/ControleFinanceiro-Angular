@@ -1,16 +1,7 @@
-.max-w-700 {
-  max-width: 700px;
-}
-
-.btn-redondo {
-  width: 44px;
-  height: 44px;
-}
-
 /* Campo de incluir fica preso no topo ao rolar a lista */
 .incluir {
   position: sticky;
-  top: 0.5rem;
+  top: calc(var(--casa-topo, 0px) + 0.5rem);
   z-index: 5;
   display: flex;
   gap: 0.5rem;

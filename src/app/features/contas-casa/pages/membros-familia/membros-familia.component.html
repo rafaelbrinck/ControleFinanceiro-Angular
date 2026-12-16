@@ -1,247 +1,103 @@
-<div class="container my-3 my-md-4 max-w-700">
-  <div class="d-flex justify-content-between align-items-center mb-3 mb-md-4 page-header">
-    <div class="min-w-0 pe-2">
-      <h4 class="fw-bolder text-dark mb-0 text-truncate">Membros da Família</h4>
-      <small class="text-muted fw-medium d-block text-truncate">
-        @if (familia(); as fam) {
-          {{ fam.nome }} · somente administrador
-        }
-      </small>
-    </div>
-    <a
-      class="btn btn-light text-secondary rounded-pill shadow-sm fw-bold px-3 flex-shrink-0"
-      routerLink="/contas-casa"
-      aria-label="Voltar"
-    >
-      <i class="bi bi-arrow-left"></i>
-      <span class="d-none d-sm-inline ms-1">Voltar</span>
-    </a>
-  </div>
+<div class="pagina">
+  <app-casa-page-header titulo="Membros" icone="bi-people"
+    [subtitulo]="familia() ? familia()!.nome + ' · ' + membros().length + (membros().length === 1 ? ' pessoa' : ' pessoas') : 'Quem mora junto'">
+    @if (podeGerenciar()) {
+      <button type="button" class="btn rounded-pill fw-bold px-4 btn-casa" (click)="convidar()">
+        <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Adicionar pessoa
+      </button>
+    }
+  </app-casa-page-header>
 
-  @if (carregando()) {
-    <div class="text-center py-5 text-muted">
-      <div class="spinner-border spinner-border-sm me-2"></div>
-      Carregando...
-    </div>
+  @if (!verificada() || (carregando() && !familia())) {
+    <div class="cartao p-3"><app-casa-estado [linhas]="3" /></div>
+  } @else if (!familia()) {
+    <app-casa-estado estado="vazio" icone="bi-people" titulo="Você ainda não tem família" mensagem="Crie a família no Início e depois adicione quem mora com você.">
+      <a routerLink="/contas-casa" class="btn rounded-pill fw-bold px-4 btn-casa">Ir para o Início</a>
+    </app-casa-estado>
   } @else {
-    <!-- Cadastro -->
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white p-3 p-sm-4">
-      <h6 class="text-uppercase text-primary fw-bolder small mb-3 tracking-wide">
-        Adicionar membro
-      </h6>
-
-      <div class="row g-3">
-        <div class="col-12">
-          <div class="input-group">
-            <input
-              type="text"
-              class="form-control rounded-start-pill"
-              placeholder="E-mail / usuário cadastrado"
-              [(ngModel)]="usernameBusca"
-              name="usernameBusca"
-              (keyup.enter)="buscarUsuario()"
-            />
-            <button
-              type="button"
-              class="btn btn-outline-primary rounded-end-pill px-3"
-              (click)="buscarUsuario()"
-              [disabled]="buscando()"
-            >
-              {{ buscando() ? 'Buscando...' : 'Buscar' }}
-            </button>
-          </div>
-        </div>
-
-        @if (usuarioEncontrado) {
-          <div class="col-12">
-            <div
-              class="d-flex align-items-center gap-3 p-3 rounded-4 bg-light border"
-            >
-              @if (usuarioEncontrado.logo) {
-                <img
-                  [src]="usuarioEncontrado.logo"
-                  alt=""
-                  class="rounded-circle"
-                  width="40"
-                  height="40"
-                  style="object-fit: cover"
-                />
-              } @else {
-                <div
-                  class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center"
-                  style="width: 40px; height: 40px"
-                >
-                  <i class="bi bi-person"></i>
-                </div>
-              }
-              <div class="flex-grow-1 min-w-0">
-                <div class="fw-bold text-dark text-truncate">
-                  {{ usuarioEncontrado.nome || 'Sem nome' }}
-                </div>
-                <small class="text-muted">{{ usuarioEncontrado.username }}</small>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-6">
-            <div class="form-floating">
-              <select
-                class="form-select rounded-4"
-                id="roleNovo"
-                [(ngModel)]="roleNovo"
-                name="roleNovo"
-              >
-                <option value="membro">Membro</option>
-                <option value="admin">Administrador</option>
-              </select>
-              <label for="roleNovo">Papel</label>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-6 d-flex align-items-stretch">
-            <button
-              type="button"
-              class="btn btn-primary rounded-pill w-100 fw-bold"
-              (click)="adicionarMembro()"
-              [disabled]="salvando()"
-            >
-              {{ salvando() ? 'Adicionando...' : 'Adicionar à família' }}
-            </button>
-          </div>
-        }
-      </div>
-    </div>
-
-    <!-- Lista -->
-    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
-      <div class="px-3 py-3 border-bottom">
-        <h6 class="fw-bold mb-0 text-dark">Lista ({{ membros().length }})</h6>
-      </div>
-
-      @if (membros().length === 0) {
-        <div class="text-center text-muted py-5">
-          <i class="bi bi-people fs-2 d-block mb-2 opacity-50"></i>
-          Nenhum membro encontrado.
-        </div>
-      } @else {
-        <div class="list-group list-group-flush">
-          @for (membro of membros(); track membro.id) {
-            <div
-              class="list-group-item px-3 py-3 d-flex align-items-center gap-3 border-0 border-bottom lista-item-membro"
-            >
-              @if (membro.usuario?.logo) {
-                <img
-                  [src]="membro.usuario?.logo"
-                  alt=""
-                  class="rounded-circle flex-shrink-0"
-                  width="42"
-                  height="42"
-                  style="object-fit: cover"
-                />
-              } @else {
-                <div
-                  class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center flex-shrink-0"
-                  style="width: 42px; height: 42px"
-                >
-                  <i class="bi bi-person"></i>
-                </div>
-              }
-
-              <div class="flex-grow-1 min-w-0">
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                  <h6 class="mb-0 fw-semibold text-dark text-truncate">
-                    {{ nomeMembro(membro) }}
-                  </h6>
-                  <span
-                    class="badge rounded-pill fw-normal"
-                    [class.bg-primary]="membro.role === 'admin'"
-                    [class.bg-secondary]="membro.role !== 'admin'"
-                  >
-                    {{ labelRole(membro.role) }}
-                  </span>
-                  @if (ehTitular(membro)) {
-                    <span class="badge bg-light text-secondary border fw-normal">
-                      Titular
-                    </span>
-                  }
-                </div>
-                <small class="text-muted text-truncate d-block">
-                  {{ membro.usuario?.username || '—' }}
-                  @if (membro.usuario?.qrcode_pix) {
-                    · PIX cadastrado
-                  }
-                </small>
-              </div>
-
-              <div class="lista-acoes-membro">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-light rounded-pill"
-                  (click)="abrirEdicao(membro)"
-                  [disabled]="ehTitular(membro)"
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-danger rounded-pill"
-                  (click)="confirmarExclusao(membro)"
-                  [disabled]="ehTitular(membro)"
-                  [title]="
-                    ehTitular(membro)
-                      ? 'Não é possível remover o titular'
-                      : 'Remover'
-                  "
-                >
-                  Remover
-                </button>
-              </div>
-            </div>
-          }
-        </div>
+    <ul class="list-unstyled cartao lista mb-3">
+      @for (m of membros(); track m.id) {
+        <li>
+          <button type="button" class="linha" [disabled]="!podeGerenciar() || papel(m) === 'titular'" (click)="tocar(m)">
+            <span class="avatar" [class.avatar--titular]="papel(m) === 'titular'" aria-hidden="true">{{ iniciais(nome(m)) }}</span>
+            <span class="flex-grow-1 min-w-0 text-start">
+              <span class="d-block fw-semibold text-dark text-truncate">
+                {{ nome(m) }} @if (souEu(m)) { <span class="voce">você</span> }
+              </span>
+              <small class="text-muted d-block text-truncate">{{ rotuloPapel[papel(m)] }}@if (m.usuario?.username) { · {{ '@' + m.usuario!.username }} }</small>
+            </span>
+            @if (podeGerenciar() && papel(m) !== 'titular') {
+              <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
+            }
+          </button>
+        </li>
       }
-    </div>
+    </ul>
+
+    @if (!podeGerenciar()) {
+      <p class="aviso small mb-3">
+        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+        Só {{ titular() ? nome(titular()!) : 'quem criou a família' }} pode adicionar ou remover pessoas.
+      </p>
+    } @else if (membros().length < 2) {
+      <app-casa-estado estado="vazio" icone="bi-person-plus" titulo="Chame quem mora com você"
+        mensagem="Com mais pessoas, as contas são divididas e o acerto aparece nos Relatórios.">
+        <button type="button" class="btn rounded-pill fw-bold px-4 btn-casa" (click)="convidar()">Adicionar pessoa</button>
+      </app-casa-estado>
+    }
   }
 </div>
 
-@if (modalAberto()) {
-  <div class="modal-backdrop-custom" (click)="fecharModal()"></div>
-  <div class="modal-panel card border-0 shadow-lg rounded-4 p-3 p-sm-4" role="dialog">
-    <h5 class="fw-bold mb-1">Editar membro</h5>
-    <p class="text-muted small mb-3">
-      {{ membroEditando ? nomeMembro(membroEditando) : '' }}
-    </p>
+@if (painel(); as p) {
+  <app-casa-sheet [titulo]="p.modo === 'convidar' ? 'Adicionar pessoa' : (membroAberto() ? nome(membroAberto()!) : 'Membro')" (fechar)="painel.set(null)">
+    @if (p.modo === 'convidar') {
+      <p class="small text-muted">A pessoa precisa já ter conta no app. Use o usuário (ou e-mail) com que ela entra.</p>
+      <form class="d-flex gap-2 mb-3" (submit)="$event.preventDefault(); buscar()">
+        <div class="usuario flex-grow-1">
+          <span aria-hidden="true">&#64;</span>
+          <input type="text" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Usuário da pessoa" placeholder="usuario"
+            [value]="busca()" (input)="busca.set($any($event.target).value)" />
+        </div>
+        <button type="submit" class="btn btn-light rounded-pill fw-semibold px-3 acao" [disabled]="buscando() || !busca().trim()">
+          {{ buscando() ? 'Buscando…' : 'Buscar' }}
+        </button>
+      </form>
 
-    <div class="form-floating mb-3">
-      <select
-        class="form-select rounded-4"
-        id="roleEdicao"
-        [(ngModel)]="roleEdicao"
-        name="roleEdicao"
-      >
-        <option value="membro">Membro</option>
-        <option value="admin">Administrador</option>
-      </select>
-      <label for="roleEdicao">Papel</label>
-    </div>
-
-    <div class="d-flex gap-2">
-      <button
-        type="button"
-        class="btn btn-light rounded-pill flex-fill"
-        (click)="fecharModal()"
-        [disabled]="salvando()"
-      >
-        Cancelar
+      @if (naoAchou()) {
+        <p class="small text-danger fw-semibold" role="alert">Ninguém encontrado com esse usuário. Confira com a pessoa como ela entra no app.</p>
+      }
+      @if (encontrado(); as u) {
+        <div class="achado mb-3">
+          <span class="avatar" aria-hidden="true">{{ iniciais(u.nome || u.username || '?') }}</span>
+          <span class="min-w-0">
+            <span class="d-block fw-semibold text-truncate">{{ u.nome || u.username }}</span>
+            <small class="text-muted">{{ '@' + u.username }}</small>
+          </span>
+        </div>
+        @if (jaEhMembro(u)) {
+          <p class="small text-muted">Essa pessoa já faz parte da família.</p>
+        } @else {
+          <label class="form-switch linha-switch mb-3">
+            <span><span class="d-block fw-semibold">Pode organizar categorias</span><small class="text-muted">Criar, renomear e excluir</small></span>
+            <input type="checkbox" class="form-check-input" role="switch" [checked]="organizaCategorias()" (change)="organizaCategorias.set(!organizaCategorias())" />
+          </label>
+          <button type="button" class="btn rounded-pill fw-bold w-100 acao btn-casa" (click)="adicionar()" [disabled]="salvando()">
+            {{ salvando() ? 'Adicionando…' : 'Adicionar à família' }}
+          </button>
+        }
+      }
+    } @else {
+      @if (membroAberto(); as m) {
+      <label class="form-switch linha-switch mb-3">
+        <span><span class="d-block fw-semibold">Pode organizar categorias</span><small class="text-muted">Criar, renomear e excluir</small></span>
+        <input type="checkbox" class="form-check-input" role="switch" [checked]="m.role === 'admin'" [disabled]="salvando()" (change)="alternarCategorias(m)" />
+      </label>
+      <button type="button" class="btn btn-light text-danger rounded-pill fw-semibold w-100 acao" (click)="remover(m)">
+        <i class="bi bi-person-dash me-1" aria-hidden="true"></i> Remover da família
       </button>
-      <button
-        type="button"
-        class="btn btn-primary rounded-pill flex-fill fw-bold"
-        (click)="salvarEdicao()"
-        [disabled]="salvando()"
-      >
-        {{ salvando() ? 'Salvando...' : 'Salvar' }}
-      </button>
-    </div>
-  </div>
+      } @else {
+        <p class="text-muted mb-0">Essa pessoa não está mais na família.</p>
+      }
+    }
+  </app-casa-sheet>
 }

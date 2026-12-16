@@ -1,134 +1,114 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AlertaService } from '@app/core/services/alerta.service';
 import { CategoriaFamilia } from '@app/shared/models/familia';
+import { CasaEstadoComponent } from '../../components/casa-estado.component';
+import { CasaPageHeaderComponent } from '../../components/casa-page-header.component';
+import { CasaSheetComponent } from '../../components/casa-sheet.component';
 import { FamilyService } from '../../services/family.service';
+import { CATEGORIA_NOME_MAX, CORES_CATEGORIA, sugestoesFaltando, validarCategoria } from '../../utils/casa-familia';
 
-const CORES_PADRAO = [
-  '#4f46e5',
-  '#0ea5e9',
-  '#10b981',
-  '#f59e0b',
-  '#ef4444',
-  '#8b5cf6',
-  '#ec4899',
-  '#64748b',
-];
-
+/** Categorias das contas. Todos veem; quem cria a família ou "organiza categorias" muda. */
 @Component({
   selector: 'app-categorias-familia',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [RouterLink, CasaPageHeaderComponent, CasaEstadoComponent, CasaSheetComponent],
   templateUrl: './categorias-familia.component.html',
   styleUrl: './categorias-familia.component.css',
 })
 export class CategoriasFamiliaComponent implements OnInit {
   private readonly familyService = inject(FamilyService);
-  private readonly alertaService = inject(AlertaService);
-  private readonly router = inject(Router);
+  private readonly alerta = inject(AlertaService);
 
-  readonly familia = this.familyService.familiaAtual;
-  readonly categorias = this.familyService.categorias;
-  readonly ehAdmin = this.familyService.ehAdmin;
-  readonly carregando = this.familyService.carregando;
-  readonly salvando = signal(false);
+  protected readonly familia = this.familyService.familiaAtual;
+  protected readonly categorias = this.familyService.categorias;
+  protected readonly podeMudar = this.familyService.ehAdmin;
+  protected readonly carregando = this.familyService.carregando;
+  protected readonly verificada = signal(false);
 
-  readonly cores = CORES_PADRAO;
+  protected readonly cores = CORES_CATEGORIA;
+  protected readonly NOME_MAX = CATEGORIA_NOME_MAX;
+  protected readonly sugestoes = computed(() => sugestoesFaltando(this.categorias()));
 
-  nome = '';
-  cor = CORES_PADRAO[0];
-  editando: CategoriaFamilia | null = null;
+  /** null = fechado; 0 = nova; id = editando. */
+  protected readonly aberta = signal<number | null>(null);
+  protected readonly nome = signal('');
+  protected readonly cor = signal<string>(CORES_CATEGORIA[0]);
+  protected readonly erro = signal<string | null>(null);
+  protected readonly salvando = signal(false);
+  protected readonly criandoSugestao = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
-    // Cache em memória (forceRefresh só após logout / troca de usuário via limparEstado)
     await this.familyService.carregarFamiliaDoUsuario();
-
-    if (!this.familia()) {
-      this.alertaService.info('Família', 'Você precisa pertencer a uma família.');
-      this.router.navigate(['/contas-casa']);
-      return;
-    }
-
-    if (!this.ehAdmin()) {
-      this.alertaService.info(
-        'Acesso restrito',
-        'Apenas o administrador da família pode gerenciar categorias.',
-      );
-      this.router.navigate(['/contas-casa']);
-    }
+    this.verificada.set(true);
   }
 
-  iniciarEdicao(categoria: CategoriaFamilia): void {
-    this.editando = categoria;
-    this.nome = categoria.nome;
-    this.cor = categoria.cor || CORES_PADRAO[0];
+  protected nova(): void {
+    this.nome.set('');
+    this.cor.set(CORES_CATEGORIA[this.categorias().length % CORES_CATEGORIA.length]);
+    this.erro.set(null);
+    this.aberta.set(0);
   }
 
-  cancelarEdicao(): void {
-    this.editando = null;
-    this.nome = '';
-    this.cor = CORES_PADRAO[0];
+  protected editar(c: CategoriaFamilia): void {
+    if (!this.podeMudar()) return;
+    this.nome.set(c.nome);
+    this.cor.set(c.cor || CORES_CATEGORIA[0]);
+    this.erro.set(null);
+    this.aberta.set(c.id);
   }
 
-  async salvar(): Promise<void> {
+  protected async salvar(): Promise<void> {
     const familia = this.familia();
-    if (!familia) return;
+    const id = this.aberta();
+    if (!familia || id === null || this.salvando()) return;
+    const problema = validarCategoria(this.nome(), this.categorias(), id || null);
+    this.erro.set(problema);
+    if (problema) return;
 
-    const nome = this.nome.trim();
-    if (!nome) {
-      this.alertaService.info('Obrigatório', 'Informe o nome da categoria.');
-      return;
-    }
-
+    const nome = this.nome().trim().replace(/\s+/g, ' ');
     this.salvando.set(true);
     try {
-      if (this.editando) {
-        const res = await this.familyService.atualizarCategoria(this.editando.id, {
-          nome,
-          cor: this.cor,
-        });
-        if (!res.ok) {
-          this.alertaService.erro('Erro', res.mensagem || 'Falha ao atualizar.');
-          return;
-        }
-        this.alertaService.sucesso('Sucesso', 'Categoria atualizada!');
-      } else {
-        const res = await this.familyService.criarCategoria({
-          nome,
-          cor: this.cor,
-          id_familia: familia.id,
-        });
-        if (!res.ok) {
-          this.alertaService.erro('Erro', res.mensagem || 'Falha ao criar.');
-          return;
-        }
-        this.alertaService.sucesso('Sucesso', 'Categoria criada!');
+      const res = id
+        ? await this.familyService.atualizarCategoria(id, { nome, cor: this.cor() })
+        : await this.familyService.criarCategoria({ nome, cor: this.cor(), id_familia: familia.id });
+      if (!res.ok) {
+        this.erro.set(res.mensagem || 'Não foi possível salvar. Tente de novo.');
+        return;
       }
-
-      this.cancelarEdicao();
+      this.aberta.set(null);
+      this.alerta.sucesso(id ? 'Categoria salva' : 'Categoria criada', `"${nome}" está pronta para usar.`);
     } finally {
       this.salvando.set(false);
     }
   }
 
-  confirmarExclusao(categoria: CategoriaFamilia): void {
-    this.alertaService.confirmar(
-      'Excluir categoria',
-      `Deseja excluir "${categoria.nome}"? Contas vinculadas podem impedir a exclusão.`,
-      async (ok) => {
-        if (!ok) return;
-        const res = await this.familyService.removerCategoria(categoria.id);
-        if (!res.ok) {
-          this.alertaService.erro('Erro', res.mensagem || 'Falha ao excluir.');
-          return;
-        }
-        this.alertaService.sucesso('Sucesso', 'Categoria excluída.');
-        if (this.editando?.id === categoria.id) {
-          this.cancelarEdicao();
-        }
-      },
-    );
+  /** Toque numa sugestão cria a categoria na hora. */
+  protected async criarSugestao(s: { nome: string; cor: string }): Promise<void> {
+    const familia = this.familia();
+    if (!familia || this.criandoSugestao()) return;
+    this.criandoSugestao.set(s.nome);
+    try {
+      const res = await this.familyService.criarCategoria({ nome: s.nome, cor: s.cor, id_familia: familia.id });
+      if (!res.ok) this.alerta.erro('Não foi possível criar', res.mensagem || 'Tente de novo em instantes.');
+    } finally {
+      this.criandoSugestao.set(null);
+    }
+  }
+
+  protected excluir(): void {
+    const id = this.aberta();
+    const c = this.categorias().find((x) => x.id === id);
+    if (!c) return;
+    this.alerta.confirmar('Excluir categoria', `Excluir "${c.nome}"? Se alguma conta usa essa categoria, o banco não deixa excluir.`, async (ok) => {
+      if (!ok) return;
+      const res = await this.familyService.removerCategoria(c.id);
+      if (!res.ok) {
+        this.alerta.erro('Não foi possível excluir', 'Há contas usando essa categoria. Mude a categoria delas antes, ou só renomeie esta.');
+        return;
+      }
+      this.aberta.set(null);
+      this.alerta.sucesso('Categoria excluída', `"${c.nome}" saiu da lista.`);
+    });
   }
 }

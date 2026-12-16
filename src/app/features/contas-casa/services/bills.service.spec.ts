@@ -1,11 +1,15 @@
+import { TestBed } from '@angular/core/testing';
 import { ContaDetalhada } from '@app/shared/models/conta';
 import { BillsService } from './bills.service';
+import { FamilyService } from './family.service';
 
 describe('BillsService – lógica de datas (QA)', () => {
   let service: BillsService;
 
   beforeEach(() => {
-    service = new BillsService();
+    // Só a lógica de datas: a família não é usada nesses testes.
+    TestBed.configureTestingModule({ providers: [BillsService, { provide: FamilyService, useValue: {} }] });
+    service = TestBed.inject(BillsService);
   });
 
   it('deve calcular mês anterior corretamente (virada de ano)', () => {
@@ -77,7 +81,7 @@ describe('BillsService – lógica de datas (QA)', () => {
     ] as ContaDetalhada[];
 
     const pendentes = service.filtrarFixasPendentes(templates, doMes);
-    expect(pendentes).toHaveLength(1);
+    expect(pendentes).toHaveSize(1);
     expect(pendentes[0]?.descricao).toBe('Internet');
   });
 });

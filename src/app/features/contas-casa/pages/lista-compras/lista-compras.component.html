@@ -1,47 +1,33 @@
-<div class="container my-3 my-md-4 max-w-700">
-  <div class="d-flex justify-content-between align-items-center mb-3 page-header">
-    <div class="min-w-0 pe-2">
-      <h4 class="fw-bolder text-dark mb-0 text-truncate">Lista de compras</h4>
-      <small class="text-muted fw-medium d-block text-truncate">
-        @if (nomeFamilia()) { {{ nomeFamilia() }} · } a família toda vê e marca
-      </small>
-    </div>
-    <div class="d-flex gap-2 flex-shrink-0">
-      <button type="button" class="btn btn-light rounded-circle shadow-sm btn-redondo" (click)="recarregar()" aria-label="Atualizar lista">
-        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
-      </button>
-      <a class="btn btn-primary rounded-pill shadow-sm fw-bold px-3 btn-nota" routerLink="/contas-casa/compras/nota">
-        <i class="bi bi-qr-code-scan me-1" aria-hidden="true"></i> Ler nota
-      </a>
-    </div>
-  </div>
+<div class="casa-pagina">
+  <app-casa-page-header titulo="Lista de compras" icone="bi-cart3"
+    [subtitulo]="(nomeFamilia() ? nomeFamilia() + ' · ' : '') + 'a família toda vê e marca'">
+    <button type="button" class="btn btn-light rounded-circle casa-voltar" (click)="recarregar()" aria-label="Atualizar lista">
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+    </button>
+    <a class="btn btn-casa rounded-pill fw-bold px-4 btn-nota" routerLink="/contas-casa/compras/nota">
+      <i class="bi bi-qr-code-scan me-1" aria-hidden="true"></i> Ler nota
+    </a>
+  </app-casa-page-header>
 
   @switch (estado().estado) {
     @case ('carregando') {
-      <div class="text-center py-5 text-muted">
-        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> Carregando a lista…
-      </div>
+      <div class="cartao p-3"><app-casa-estado [linhas]="5" /></div>
     }
     @case ('sem_familia') {
-      <div class="card border-0 shadow-sm rounded-4 p-4">
-        <h5 class="fw-bold mb-2">Primeiro, a família</h5>
-        <p class="text-muted small mb-3">A lista é compartilhada com quem mora com você. Crie ou entre numa família na Casa para usar.</p>
-        <a class="btn btn-primary rounded-pill fw-bold px-4 align-self-start" routerLink="/contas-casa">Ir para a Casa</a>
-      </div>
+      <app-casa-estado estado="vazio" icone="bi-people" titulo="Primeiro, a família"
+        mensagem="A lista é compartilhada com quem mora com você. Crie a família no Início para usar.">
+        <a class="btn btn-casa rounded-pill fw-bold px-4" routerLink="/contas-casa">Ir para o Início</a>
+      </app-casa-estado>
     }
     @case ('erro') {
-      <div class="card border-0 shadow-sm rounded-4 p-4 text-center">
-        <i class="bi bi-exclamation-circle fs-2 text-danger" aria-hidden="true"></i>
-        <p class="mb-3 mt-2">{{ $any(estado()).erro }}</p>
-        <button type="button" class="btn btn-outline-primary rounded-pill px-4 align-self-center" (click)="recarregar()">Tentar de novo</button>
-      </div>
+      <app-casa-estado estado="erro" [mensagem]="$any(estado()).erro" (tentarNovamente)="recarregar()" />
     }
     @default {
       <!-- Incluir -->
       <form class="incluir mb-3" (submit)="$event.preventDefault(); adicionar()">
         <input type="text" class="form-control" placeholder="Ex.: 2 leite, café 500g, detergente" aria-label="Item para comprar"
           maxlength="120" enterkeyhint="done" autocomplete="off" [value]="texto()" (input)="texto.set($any($event.target).value)" />
-        <button type="submit" class="btn btn-primary fw-bold" [disabled]="!texto().trim() || adicionando()" aria-label="Incluir na lista">
+        <button type="submit" class="btn btn-casa fw-bold" [disabled]="!texto().trim() || adicionando()" aria-label="Incluir na lista">
           @if (adicionando()) { <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> } @else { <i class="bi bi-plus-lg" aria-hidden="true"></i> }
         </button>
       </form>
@@ -70,14 +56,10 @@
           }
         </ul>
       } @else {
-        <div class="card border-0 shadow-sm rounded-4 p-4 text-center mb-3">
-          <i class="bi bi-cart-check fs-1 text-primary" aria-hidden="true"></i>
-          <p class="fw-bold mb-1 mt-2">{{ lista().comprados.length ? 'Tudo comprado!' : 'Lista vazia' }}</p>
-          <p class="small text-muted mb-0">
-            Escreva acima o que precisa, ou gere pelo
-            <a routerLink="/dieta/alimentacao" [queryParams]="{ aba: 'cardapio' }">cardápio da Dieta</a>.
-          </p>
-        </div>
+        <app-casa-estado class="d-block mb-3" estado="vazio" icone="bi-cart-check" [titulo]="lista().comprados.length ? 'Tudo comprado!' : 'Lista vazia'"
+          mensagem="Escreva acima o que precisa, ou gere a lista pelo cardápio da Dieta.">
+          <a class="btn btn-light rounded-pill fw-semibold px-4" routerLink="/dieta/alimentacao" [queryParams]="{ aba: 'cardapio' }">Abrir o cardápio</a>
+        </app-casa-estado>
       }
 
       <!-- Comprados -->

@@ -1,1 +1,104 @@
 @use '../../../shared/styles/module-shell';
+
+/* Cores da Casa (as mesmas do cartão no Hub). Valem para todas as telas do módulo. */
+.casa-shell {
+  --casa-accent: #db2777;
+  --casa-accent-strong: #be185d;
+  --casa-accent-soft: #fce7f3;
+  --casa-tabbar-h: 64px;
+  /* Altura da barra do topo no celular: telas com algo "grudado" no topo somam isto. */
+  --casa-topo: 0px;
+}
+
+.casa-marca {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #db2777, #f472b6);
+}
+
+.sidebar-collapsed .casa-marca--lateral,
+.sidebar-collapsed .casa-grupo {
+  display: none;
+}
+
+.casa-grupo {
+  margin: 0.9rem 1.25rem 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.casa-shell .module-nav-link.active {
+  background: var(--casa-accent-soft) !important;
+  color: var(--casa-accent-strong) !important;
+
+  i {
+    color: inherit;
+  }
+}
+
+.casa-btn-hub,
+.casa-btn-hub:hover {
+  color: #fff;
+  background: var(--casa-accent);
+}
+
+.casa-topbar {
+  z-index: 1020;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.casa-tabbar {
+  z-index: 1030;
+  display: flex;
+  height: calc(var(--casa-tabbar-h) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
+}
+
+.casa-tab {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  background: none;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #64748b;
+  text-decoration: none;
+
+  i {
+    font-size: 1.2rem;
+    line-height: 1;
+    padding: 0.2rem 0.9rem;
+    border-radius: 999px;
+  }
+
+  &.active {
+    color: var(--casa-accent-strong);
+
+    i {
+      background: var(--casa-accent-soft);
+    }
+  }
+}
+
+@media (max-width: 991.98px) {
+  .casa-shell {
+    --casa-topo: calc(56px + env(safe-area-inset-top, 0px));
+  }
+
+  .casa-content {
+    padding-bottom: calc(var(--casa-tabbar-h) + 1.5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}

@@ -1,409 +1,238 @@
-import { CommonModule, CurrencyPipe } from '@angular/common';
-import {
-  Component,
-  DestroyRef,
-  OnInit,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { AlertaService } from '@app/core/services/alerta.service';
 import { ContaDetalhada } from '@app/shared/models/conta';
-import { MembroFamiliaDetalhado } from '@app/shared/models/familia';
-import { FormContaComponent } from '../../components/form-conta/form-conta.component';
+import { CasaContaFormComponent } from '../../components/conta-form/casa-conta-form.component';
+import { CasaEstadoComponent } from '../../components/casa-estado.component';
+import { CasaKpiCardComponent } from '../../components/casa-kpi-card.component';
+import { CasaPageHeaderComponent } from '../../components/casa-page-header.component';
+import { CasaSeletorMesComponent } from '../../components/casa-seletor-mes.component';
+import { CasaSheetComponent } from '../../components/casa-sheet.component';
 import { BillsService } from '../../services/bills.service';
 import { FamilyService } from '../../services/family.service';
+import { agruparContas, diaMes, hojeIso, nomeDoMembro, resumoMes, rotuloVencimento, situacaoConta } from '../../utils/casa-contas';
+import { MesRef, formatarReais, mesAtual, mesDoServico } from '../../utils/casa-mes';
 
+type Painel =
+  | { modo: 'nova' }
+  | { modo: 'editar'; conta: ContaDetalhada }
+  | { modo: 'conta'; id: number }
+  | { modo: 'pagar'; id: number };
+
+/** Início da Casa: contas do mês da família. */
 @Component({
   selector: 'app-contas-casa-dashboard',
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
-    CurrencyPipe,
-    FormContaComponent,
-    RouterLink,
+    CasaPageHeaderComponent,
+    CasaSeletorMesComponent,
+    CasaKpiCardComponent,
+    CasaEstadoComponent,
+    CasaSheetComponent,
+    CasaContaFormComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
 })
 export class ContasCasaDashboardComponent implements OnInit {
   private readonly familyService = inject(FamilyService);
-  private readonly billsService = inject(BillsService);
-  private readonly alertaService = inject(AlertaService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly bills = inject(BillsService);
+  private readonly alerta = inject(AlertaService);
   private readonly router = inject(Router);
 
-  private readonly meses = [
-    'Janeiro',
-    'Fevereiro',
-    'Março',
-    'Abril',
-    'Maio',
-    'Junho',
-    'Julho',
-    'Agosto',
-    'Setembro',
-    'Outubro',
-    'Novembro',
-    'Dezembro',
-  ];
+  protected readonly familia = this.familyService.familiaAtual;
+  protected readonly membros = this.familyService.membros;
+  protected readonly categorias = this.familyService.categorias;
+  protected readonly carregandoFamilia = this.familyService.carregando;
+  protected readonly carregandoContas = this.bills.carregando;
+  private readonly contas = this.bills.contas;
 
-  readonly mes = signal(new Date().getMonth() + 1);
-  readonly ano = signal(new Date().getFullYear());
-  readonly contas = signal<ContaDetalhada[]>([]);
-  readonly modalAberto = signal(false);
-  readonly contaEditando = signal<ContaDetalhada | null>(null);
-  readonly sugerirImportacao = signal(false);
-  readonly importando = signal(false);
-  readonly nomeFamiliaNova = signal('');
-  readonly criandoFamilia = signal(false);
+  protected readonly mesRef = signal<MesRef>(mesAtual());
+  protected readonly painel = signal<Painel | null>(null);
+  protected readonly pagador = signal<number | null>(null);
+  protected readonly ocupado = signal(false);
+  protected readonly sugerirImportacao = signal(false);
+  protected readonly importando = signal(false);
+  protected readonly nomeFamiliaNova = signal('');
+  protected readonly criandoFamilia = signal(false);
+  /** Família já foi procurada ao menos uma vez (evita piscar "crie sua família"). */
+  protected readonly familiaVerificada = signal(false);
 
-  /** Modal flutuante para selecionar quem pagou. */
-  readonly modalPagamentoAberto = signal(false);
-  readonly contaPagamento = signal<ContaDetalhada | null>(null);
-  readonly pagoPorSelecionado = signal<number | null>(null);
-  readonly confirmandoPagamento = signal(false);
+  protected readonly reais = formatarReais;
+  protected readonly nome = nomeDoMembro;
+  protected readonly dia = diaMes;
+  protected readonly hoje = signal(hojeIso());
 
-  readonly familia = this.familyService.familiaAtual;
-  readonly membros = this.familyService.membros;
-  readonly categorias = this.familyService.categorias;
-  readonly ehAdmin = this.familyService.ehAdmin;
-  readonly carregandoFamilia = this.familyService.carregando;
-  readonly carregandoContas = this.billsService.carregando;
-
-  readonly labelMesAno = computed(
-    () => `${this.meses[this.mes() - 1]} ${this.ano()}`,
-  );
-
-  readonly totalGasto = computed(() =>
-    this.contas().reduce((acc, c) => acc + (c.valor || 0), 0),
-  );
-
-  readonly totalPago = computed(() =>
-    this.contas()
-      .filter((c) => c.pago)
-      .reduce((acc, c) => acc + (c.valor || 0), 0),
-  );
-
-  readonly totalPendente = computed(
-    () => this.totalGasto() - this.totalPago(),
-  );
-
-  readonly valorRateado = computed(() => {
-    const qtd = this.membros().length;
-    if (!qtd) return 0;
-    return this.totalGasto() / qtd;
+  protected readonly resumo = computed(() => resumoMes(this.contas(), this.membros().length, this.hoje()));
+  protected readonly grupos = computed(() => {
+    const g = agruparContas(this.contas(), this.hoje());
+    return [
+      { chave: 'vencidas', titulo: 'Vencidas', itens: g.vencidas },
+      { chave: 'avencer', titulo: 'A pagar', itens: g.aVencer },
+      { chave: 'pagas', titulo: 'Pagas', itens: g.pagas },
+    ].filter((x) => x.itens.length);
   });
 
-  readonly contasVencidas = computed(() =>
-    this.contas().filter((c) => this.estaVencida(c)),
-  );
+  protected readonly contaAberta = computed(() => {
+    const p = this.painel();
+    if (!p || (p.modo !== 'conta' && p.modo !== 'pagar')) return null;
+    return this.contas().find((c) => c.id === p.id) ?? null;
+  });
 
-  readonly totalVencido = computed(() =>
-    this.contasVencidas().reduce((acc, c) => acc + (c.valor || 0), 0),
-  );
+  protected readonly tituloPainel = computed(() => {
+    const p = this.painel();
+    if (!p) return '';
+    if (p.modo === 'nova') return 'Nova conta';
+    if (p.modo === 'editar') return 'Editar conta';
+    if (p.modo === 'pagar') return 'Quem pagou?';
+    return this.contaAberta()?.descricao ?? 'Conta';
+  });
 
   async ngOnInit(): Promise<void> {
-    this.billsService.contas$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((contas) => this.contas.set(contas));
-
     await this.familyService.carregarFamiliaDoUsuario();
-
-    if (this.familia()) {
-      await this.carregarMes();
-    }
+    this.familiaVerificada.set(true);
+    if (this.familia()) await this.carregarMes();
   }
 
-  async mesAnterior(): Promise<void> {
-    if (this.mes() === 1) {
-      this.mes.set(12);
-      this.ano.update((a) => a - 1);
-    } else {
-      this.mes.update((m) => m - 1);
-    }
+  protected async trocarMes(ref: MesRef): Promise<void> {
+    this.mesRef.set(ref);
+    this.painel.set(null);
     await this.carregarMes();
   }
 
-  async mesSeguinte(): Promise<void> {
-    if (this.mes() === 12) {
-      this.mes.set(1);
-      this.ano.update((a) => a + 1);
-    } else {
-      this.mes.update((m) => m + 1);
-    }
-    await this.carregarMes();
-  }
-
-  async carregarMes(): Promise<void> {
+  protected async carregarMes(): Promise<void> {
     const familia = this.familia();
     if (!familia) return;
-
+    this.hoje.set(hojeIso());
     this.sugerirImportacao.set(false);
-    const contas = await this.billsService.buscarPorMes(
-      familia.id,
-      this.mes(),
-      this.ano(),
-    );
-
-    const importadas = await this.billsService.sincronizarContasFixasDoMes(
-      familia.id,
-      this.mes(),
-      this.ano(),
-      contas,
-    );
-
-    if (importadas.length > 0) {
-      this.alertaService.sucesso(
-        'Contas fixas',
-        `${importadas.length} conta(s) fixa(s) replicada(s) para este mês.`,
-      );
+    const { mes, ano } = mesDoServico(this.mesRef());
+    const contas = await this.bills.buscarPorMes(familia.id, mes, ano, true);
+    const importadas = await this.bills.sincronizarContasFixasDoMes(familia.id, mes, ano, contas);
+    if (importadas.length) {
+      this.alerta.sucesso('Contas fixas', `${importadas.length} ${importadas.length === 1 ? 'conta fixa lançada' : 'contas fixas lançadas'} neste mês.`);
       return;
     }
-
-    if (contas.length === 0) {
-      await this.verificarContasFixas();
+    if (!contas.length) {
+      const modelos = await this.bills.buscarTemplatesContasFixas(familia.id, mes, ano);
+      this.sugerirImportacao.set(this.bills.filtrarFixasPendentes(modelos, this.contas()).length > 0);
     }
   }
 
-  async verificarContasFixas(): Promise<void> {
+  protected async importarFixas(): Promise<void> {
     const familia = this.familia();
-    if (!familia) return;
-
-    const templates = await this.billsService.buscarTemplatesContasFixas(
-      familia.id,
-      this.mes(),
-      this.ano(),
-    );
-    const pendentes = this.billsService.filtrarFixasPendentes(
-      templates,
-      this.contas(),
-    );
-
-    this.sugerirImportacao.set(pendentes.length > 0);
-  }
-
-  confirmarImportacao(): void {
-    this.alertaService.confirmar(
-      'Importar contas fixas',
-      'Deseja importar as contas fixas pendentes para este mês?',
-      async (confirmado) => {
-        if (confirmado) {
-          await this.importarContasFixas();
-        }
-      },
-    );
-  }
-
-  async importarContasFixas(): Promise<void> {
-    const familia = this.familia();
-    if (!familia) return;
-
+    if (!familia || this.importando()) return;
     this.importando.set(true);
     try {
-      const importadas = await this.billsService.sincronizarContasFixasDoMes(
-        familia.id,
-        this.mes(),
-        this.ano(),
-        this.contas(),
-      );
-
-      if (!importadas.length) {
-        this.alertaService.info(
-          'Contas fixas',
-          'Não há contas fixas pendentes para importar neste mês.',
-        );
-        this.sugerirImportacao.set(false);
-        return;
-      }
-
-      this.alertaService.sucesso(
-        'Sucesso',
-        `${importadas.length} conta(s) fixa(s) importada(s).`,
-      );
+      const { mes, ano } = mesDoServico(this.mesRef());
+      const importadas = await this.bills.sincronizarContasFixasDoMes(familia.id, mes, ano, this.contas());
       this.sugerirImportacao.set(false);
+      if (importadas.length) this.alerta.sucesso('Contas fixas', `${importadas.length} ${importadas.length === 1 ? 'conta lançada' : 'contas lançadas'}.`);
+      else this.alerta.info('Contas fixas', 'Não há contas fixas para lançar neste mês.');
     } finally {
       this.importando.set(false);
     }
   }
 
-  abrirNovaConta(): void {
+  protected novaConta(): void {
     if (!this.categorias().length) {
-      if (this.ehAdmin()) {
-        this.alertaService.confirmar(
-          'Categorias',
-          'Cadastre ao menos uma categoria antes de criar contas. Deseja ir para categorias agora?',
-          (ok) => {
-            if (ok) this.router.navigate(['/contas-casa/categorias']);
-          },
-        );
+      if (this.familyService.ehAdmin()) {
+        this.alerta.confirmar('Antes, as categorias', 'Crie ao menos uma categoria (ex.: Moradia, Mercado). Ir para Categorias agora?', (ok) => {
+          if (ok) void this.router.navigate(['/contas-casa/categorias']);
+        });
       } else {
-        this.alertaService.info(
-          'Categorias',
-          'Peça ao administrador da família para cadastrar categorias.',
-        );
+        this.alerta.info('Antes, as categorias', 'Peça a quem administra a família para criar as categorias.');
       }
       return;
     }
-    this.contaEditando.set(null);
-    this.modalAberto.set(true);
+    this.painel.set({ modo: 'nova' });
   }
 
-  abrirEdicao(conta: ContaDetalhada): void {
-    this.contaEditando.set(conta);
-    this.modalAberto.set(true);
+  protected abrir(c: ContaDetalhada): void {
+    this.painel.set({ modo: 'conta', id: c.id });
   }
 
-  fecharModal(): void {
-    this.modalAberto.set(false);
-    this.contaEditando.set(null);
+  /** Bolinha da lista: conta aberta → "quem pagou?"; paga → detalhes. */
+  protected tocarStatus(c: ContaDetalhada): void {
+    if (c.pago) this.abrir(c);
+    else this.pagar(c);
   }
 
-  async aoSalvarConta(): Promise<void> {
-    // Lista já foi atualizada otimisticamente no BillsService
+  protected pagar(c: ContaDetalhada): void {
+    this.pagador.set(this.familyService.membroLogado()?.id ?? null);
+    this.painel.set({ modo: 'pagar', id: c.id });
   }
 
-  async alternarPago(conta: ContaDetalhada): Promise<void> {
-    if (!conta.pago) {
-      this.abrirModalPagamento(conta);
-      return;
-    }
+  protected editar(c: ContaDetalhada): void {
+    this.painel.set({ modo: 'editar', conta: c });
+  }
 
-    const ok = await this.billsService.alternarPago(conta.id, false, null);
+  protected async confirmarPagamento(): Promise<void> {
+    const c = this.contaAberta();
+    const quem = this.pagador();
+    if (!c || !quem || this.ocupado()) return;
+    this.ocupado.set(true);
+    const ok = await this.bills.alternarPago(c.id, true, quem);
+    this.ocupado.set(false);
     if (!ok) {
-      this.alertaService.erro('Erro', 'Não foi possível atualizar o status.');
-    }
-  }
-
-  /** Abre o modal flutuante para escolher quem pagou. */
-  abrirModalPagamento(conta: ContaDetalhada): void {
-    if (conta.pago) return;
-    this.contaPagamento.set(conta);
-    this.pagoPorSelecionado.set(null);
-    this.modalPagamentoAberto.set(true);
-  }
-
-  fecharModalPagamento(): void {
-    if (this.confirmandoPagamento()) return;
-    this.modalPagamentoAberto.set(false);
-    this.contaPagamento.set(null);
-    this.pagoPorSelecionado.set(null);
-  }
-
-  async confirmarPagamentoComPagador(): Promise<void> {
-    const conta = this.contaPagamento();
-    const pagoPor = this.pagoPorSelecionado();
-
-    if (!conta) return;
-
-    if (!pagoPor) {
-      this.alertaService.info(
-        'Obrigatório',
-        'Selecione quem efetuou o pagamento.',
-      );
+      this.alerta.erro('Não foi possível marcar', 'Confira a internet e tente de novo.');
       return;
     }
-
-    this.confirmandoPagamento.set(true);
-    try {
-      const ok = await this.billsService.alternarPago(conta.id, true, pagoPor);
-      if (!ok) {
-        this.alertaService.erro(
-          'Erro',
-          'Não foi possível confirmar o pagamento.',
-        );
-        return;
-      }
-
-      this.alertaService.sucesso(
-        'Pago!',
-        `"${conta.descricao}" marcada como paga.`,
-      );
-      this.modalPagamentoAberto.set(false);
-      this.contaPagamento.set(null);
-      this.pagoPorSelecionado.set(null);
-    } finally {
-      this.confirmandoPagamento.set(false);
-    }
+    this.painel.set(null);
+    this.alerta.sucesso('Conta paga', `"${c.descricao}" · ${this.reais(c.valor)}`);
   }
 
-  /** Alias dos botões que abriam o fluxo antigo de confirmação. */
-  confirmarPagamento(conta: ContaDetalhada): void {
-    this.abrirModalPagamento(conta);
+  protected desfazerPagamento(c: ContaDetalhada): void {
+    this.alerta.confirmar('Desfazer pagamento', `"${c.descricao}" volta a ficar em aberto.`, async (ok) => {
+      if (!ok) return;
+      const feito = await this.bills.alternarPago(c.id, false, null);
+      if (!feito) this.alerta.erro('Não foi possível desfazer', 'Confira a internet e tente de novo.');
+    });
   }
 
-  nomeMembro(membro: MembroFamiliaDetalhado): string {
-    return (
-      membro.usuario?.nome ||
-      membro.usuario?.username ||
-      'Usuário sem nome'
-    );
+  protected excluir(c: ContaDetalhada): void {
+    this.alerta.confirmar('Excluir conta', `Excluir "${c.descricao}" (${this.reais(c.valor)})? Some para toda a família.`, async (ok) => {
+      if (!ok) return;
+      this.painel.set(null);
+      const feito = await this.bills.deletar(c.id);
+      if (!feito) this.alerta.erro('Não foi possível excluir', 'Confira a internet e tente de novo.');
+    });
   }
 
-  /**
-   * Conta não paga com vencimento anterior à data de hoje (local).
-   * Comparação em yyyy-MM-dd evita problemas de timezone.
-   */
-  estaVencida(conta: ContaDetalhada): boolean {
-    if (conta.pago) return false;
-    const vencimento = String(conta.data_vencimento || '').slice(0, 10);
-    if (vencimento.length < 10) return false;
-    return vencimento < this.dataHojeLocal();
+  protected situacao(c: ContaDetalhada): string {
+    return situacaoConta(c, this.hoje());
   }
 
-  private dataHojeLocal(): string {
-    const hoje = new Date();
-    const m = String(hoje.getMonth() + 1).padStart(2, '0');
-    const d = String(hoje.getDate()).padStart(2, '0');
-    return `${hoje.getFullYear()}-${m}-${d}`;
+  protected vencimento(c: ContaDetalhada): string {
+    return rotuloVencimento(c, this.hoje());
   }
 
-  confirmarExclusao(conta: ContaDetalhada): void {
-    this.alertaService.confirmar(
-      'Excluir conta',
-      `Deseja excluir "${conta.descricao}"?`,
-      async (confirmado) => {
-        if (!confirmado) return;
-        const ok = await this.billsService.deletar(conta.id);
-        if (!ok) {
-          this.alertaService.erro('Erro', 'Não foi possível excluir a conta.');
-          return;
-        }
-        this.alertaService.sucesso('Sucesso', 'Conta excluída.');
-      },
-    );
+  protected quemPagou(c: ContaDetalhada): string {
+    const m = this.membros().find((x) => x.id === Number(c.pago_por));
+    return m ? this.nome(m) : 'alguém da família';
   }
 
-  async criarFamilia(): Promise<void> {
+  protected totalDe(itens: readonly ContaDetalhada[]): number {
+    return itens.reduce((s, c) => s + (Number(c.valor) || 0), 0);
+  }
+
+  protected async criarFamilia(): Promise<void> {
     const nome = this.nomeFamiliaNova().trim();
     if (!nome) {
-      this.alertaService.info('Obrigatório', 'Informe o nome da família.');
+      this.alerta.info('Falta o nome', 'Dê um nome para a família (ex.: Família Silva).');
       return;
     }
-
     this.criandoFamilia.set(true);
     try {
       const familia = await this.familyService.criarFamilia(nome);
       if (!familia) {
-        this.alertaService.erro('Erro', 'Não foi possível criar a família.');
+        this.alerta.erro('Não foi possível criar', 'Tente de novo em instantes.');
         return;
       }
-      this.alertaService.sucesso('Sucesso', 'Família criada com sucesso!');
+      this.alerta.sucesso('Família criada', 'Agora crie as categorias e convide quem mora com você.');
       this.nomeFamiliaNova.set('');
       await this.carregarMes();
     } finally {
       this.criandoFamilia.set(false);
     }
-  }
-
-  /** Evita shift de timezone do DatePipe em strings yyyy-MM-dd. */
-  formatarDiaMes(data: string): string {
-    const valor = String(data || '').slice(0, 10);
-    if (valor.length < 10) return '—';
-    return `${valor.slice(8, 10)}/${valor.slice(5, 7)}`;
   }
 }

@@ -1,6 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AlertaService } from '@app/core/services/alerta.service';
+import { CasaEstadoComponent } from '../../components/casa-estado.component';
+import { CasaPageHeaderComponent } from '../../components/casa-page-header.component';
 import { CasaLeitorQrComponent } from '../../components/leitor-qr/leitor-qr.component';
 import { ListaComprasService } from '../../services/lista-compras.service';
 import { NotasFiscaisService } from '../../services/notas-fiscais.service';
@@ -13,7 +15,7 @@ type Etapa = { etapa: 'camera' } | { etapa: 'buscando' } | { etapa: 'erro'; erro
 @Component({
   selector: 'app-ler-nota',
   standalone: true,
-  imports: [RouterLink, CasaLeitorQrComponent],
+  imports: [RouterLink, CasaLeitorQrComponent, CasaPageHeaderComponent, CasaEstadoComponent],
   templateUrl: './ler-nota.component.html',
   styleUrl: './ler-nota.component.css',
 })

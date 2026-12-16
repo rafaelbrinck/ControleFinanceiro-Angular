@@ -1,364 +1,128 @@
-import { CommonModule, CurrencyPipe } from '@angular/common';
-import {
-  Component,
-  OnInit,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ChartConfiguration, ChartData } from 'chart.js';
-import { NgChartsModule } from 'ng2-charts';
 import { ContaDetalhada } from '@app/shared/models/conta';
-import { MembroFamiliaDetalhado } from '@app/shared/models/familia';
+import { CasaEstadoComponent } from '../../components/casa-estado.component';
+import { CasaKpiCardComponent } from '../../components/casa-kpi-card.component';
+import { CasaPageHeaderComponent } from '../../components/casa-page-header.component';
+import { CasaSeletorMesComponent } from '../../components/casa-seletor-mes.component';
 import { BillsService } from '../../services/bills.service';
 import { FamilyService } from '../../services/family.service';
+import { CompraRegistrada, NotasFiscaisService } from '../../services/notas-fiscais.service';
+import { diaMes, nomeDoMembro } from '../../utils/casa-contas';
+import { MesRef, formatarReais, mesAtual, mesmoMes, rotuloMes } from '../../utils/casa-mes';
+import { acertoDeContas, contasDoMes, evolucaoMensal, gastosPorCategoria, prefixoMes, ultimosMeses, variacao } from '../../utils/casa-relatorio';
 
-interface GastoPorCategoria {
-  idCategoria: number;
-  nome: string;
-  cor: string;
-  total: number;
-}
-
-interface GastoPorMembro {
-  idMembro: number;
-  nome: string;
-  total: number;
-}
-
-interface TotalMensal {
-  mes: number;
-  ano: number;
-  label: string;
-  total: number;
-}
-
+/** Relatórios da Casa: acerto de contas, categorias, últimos 6 meses e maiores contas. */
 @Component({
   selector: 'app-relatorios-contas-casa',
   standalone: true,
-  imports: [CommonModule, CurrencyPipe, RouterLink, NgChartsModule],
+  imports: [RouterLink, CasaPageHeaderComponent, CasaSeletorMesComponent, CasaKpiCardComponent, CasaEstadoComponent],
   templateUrl: './relatorios.component.html',
   styleUrl: './relatorios.component.scss',
 })
 export class RelatoriosComponent implements OnInit {
   private readonly familyService = inject(FamilyService);
-  private readonly billsService = inject(BillsService);
+  private readonly bills = inject(BillsService);
+  private readonly notasService = inject(NotasFiscaisService);
 
-  private readonly nomesMeses = [
-    'Jan',
-    'Fev',
-    'Mar',
-    'Abr',
-    'Mai',
-    'Jun',
-    'Jul',
-    'Ago',
-    'Set',
-    'Out',
-    'Nov',
-    'Dez',
-  ];
+  protected readonly familia = this.familyService.familiaAtual;
+  protected readonly membros = this.familyService.membros;
+  protected readonly carregandoFamilia = this.familyService.carregando;
 
-  private readonly nomesMesesCompletos = [
-    'Janeiro',
-    'Fevereiro',
-    'Março',
-    'Abril',
-    'Maio',
-    'Junho',
-    'Julho',
-    'Agosto',
-    'Setembro',
-    'Outubro',
-    'Novembro',
-    'Dezembro',
-  ];
+  protected readonly mesRef = signal<MesRef>(mesAtual());
+  protected readonly historico = signal<ContaDetalhada[]>([]);
+  protected readonly meses = signal<MesRef[]>([]);
+  protected readonly notas = signal<CompraRegistrada[] | null>(null);
+  protected readonly carregando = signal(false);
+  protected readonly erro = signal(false);
+  protected readonly familiaVerificada = signal(false);
+  private pedido = 0;
 
-  readonly mes = signal(new Date().getMonth() + 1);
-  readonly ano = signal(new Date().getFullYear());
-  /** Histórico bruto dos últimos 6 meses (client-side). */
-  readonly contasHistorico = signal<ContaDetalhada[]>([]);
-  readonly mesesPeriodo = signal<{ mes: number; ano: number }[]>([]);
-  readonly carregando = signal(false);
+  protected readonly reais = formatarReais;
+  protected readonly dia = diaMes;
 
-  readonly familia = this.familyService.familiaAtual;
-  readonly membros = this.familyService.membros;
-  readonly carregandoFamilia = this.familyService.carregando;
-
-  readonly labelMesAno = computed(
-    () => `${this.nomesMesesCompletos[this.mes() - 1]} ${this.ano()}`,
+  protected readonly contas = computed(() => contasDoMes(this.historico(), this.mesRef()));
+  protected readonly total = computed(() => this.contas().reduce((s, c) => s + (Number(c.valor) || 0), 0));
+  protected readonly acerto = computed(() =>
+    acertoDeContas(this.contas(), this.membros().map((m) => ({ id: m.id, nome: nomeDoMembro(m) }))),
   );
+  protected readonly parteDeCada = computed(() => (this.membros().length ? this.acerto().totalPago / this.membros().length : 0));
+  protected readonly categorias = computed(() => gastosPorCategoria(this.contas()));
+  protected readonly evolucao = computed(() => evolucaoMensal(this.historico(), this.meses()));
+  protected readonly comparacao = computed(() => {
+    const ev = this.evolucao();
+    if (ev.length < 2) return null;
+    return variacao(ev[ev.length - 1].total, ev[ev.length - 2].total);
+  });
+  protected readonly maiores = computed(() => [...this.contas()].sort((a, b) => (Number(b.valor) || 0) - (Number(a.valor) || 0)).slice(0, 5));
 
-  /** Contas do mês de referência — filtro em memória. */
-  readonly contasDoMes = computed(() =>
-    this.filtrarContasDoMes(
-      this.contasHistorico(),
-      this.mes(),
-      this.ano(),
-    ),
-  );
-
-  readonly totalGastosMes = computed(() =>
-    this.calcularTotalMes(this.contasDoMes()),
-  );
-
-  readonly cotaIdealPorMembro = computed(() => {
-    const qtd = this.membros().length;
-    if (qtd <= 0) return 0;
-    return this.totalGastosMes() / qtd;
+  /** Mercado do mês pelas notas lidas (fora das contas). null = notas indisponíveis. */
+  protected readonly mercado = computed(() => {
+    const notas = this.notas();
+    if (!notas) return null;
+    const p = prefixoMes(this.mesRef());
+    const doMes = notas.filter((n) => String(n.emitida_em).startsWith(p));
+    return { qtd: doMes.length, total: doMes.reduce((s, n) => s + Number(n.valor_pago ?? n.total ?? 0), 0) };
   });
 
-  readonly gastosPorCategoria = computed(() =>
-    this.agruparPorCategoria(this.contasDoMes()),
-  );
-
-  readonly gastosPorMembro = computed(() =>
-    this.agruparPagosPorMembro(this.contasDoMes(), this.membros()),
-  );
-
-  readonly evolucaoSemestral = computed(() =>
-    this.agruparTotaisPorMes(
-      this.contasHistorico(),
-      this.mesesPeriodo(),
-    ),
-  );
-
-  readonly top5Despesas = computed(() =>
-    [...this.contasDoMes()]
-      .sort((a, b) => (b.valor || 0) - (a.valor || 0))
-      .slice(0, 5),
-  );
-
-  readonly chartCategoriasData = computed<ChartData<'doughnut'>>(() => {
-    const grupos = this.gastosPorCategoria();
-    return {
-      labels: grupos.map((g) => g.nome),
-      datasets: [
-        {
-          data: grupos.map((g) => g.total),
-          backgroundColor: grupos.map((g) => g.cor),
-          borderWidth: 0,
-        },
-      ],
-    };
-  });
-
-  readonly chartEvolucaoData = computed<ChartData<'bar'>>(() => {
-    const series = this.evolucaoSemestral();
-    return {
-      labels: series.map((s) => s.label),
-      datasets: [
-        {
-          label: 'Total gasto',
-          data: series.map((s) => s.total),
-          backgroundColor: '#4f46e5',
-          borderRadius: 6,
-          maxBarThickness: 40,
-        },
-      ],
-    };
-  });
-
-  readonly chartAcertoData = computed<ChartData<'bar'>>(() => {
-    const grupos = this.gastosPorMembro();
-    return {
-      labels: grupos.map((g) => g.nome.split(' ')[0] || g.nome),
-      datasets: [
-        {
-          label: 'Desembolsado',
-          data: grupos.map((g) => g.total),
-          backgroundColor: [
-            '#10b981',
-            '#3b82f6',
-            '#f59e0b',
-            '#ec4899',
-            '#8b5cf6',
-            '#06b6d4',
-          ],
-          borderRadius: 6,
-          maxBarThickness: 48,
-        },
-      ],
-    };
-  });
-
-  readonly doughnutOptions: ChartConfiguration['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'bottom',
-        labels: { boxWidth: 12, font: { size: 11 } },
-      },
-    },
-  };
-
-  readonly barOptions: ChartConfiguration['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: {
-      x: { grid: { display: false }, ticks: { font: { size: 10 } } },
-      y: {
-        beginAtZero: true,
-        grid: { color: '#f1f5f9' },
-        ticks: {
-          font: { size: 10 },
-          callback: (value) =>
-            typeof value === 'number'
-              ? value.toLocaleString('pt-BR', {
-                  style: 'currency',
-                  currency: 'BRL',
-                  maximumFractionDigits: 0,
-                })
-              : value,
-        },
-      },
-    },
-  };
+  protected readonly nomeMes = computed(() => rotuloMes(this.mesRef()).split(' ')[0].toLowerCase());
 
   async ngOnInit(): Promise<void> {
     await this.familyService.carregarFamiliaDoUsuario();
-    if (this.familia()) {
-      await this.carregarDados();
-    }
+    this.familiaVerificada.set(true);
+    if (!this.familia()) return;
+    void this.carregarNotas();
+    await this.carregar();
   }
 
-  async mesAnterior(): Promise<void> {
-    if (this.mes() === 1) {
-      this.mes.set(12);
-      this.ano.update((a) => a - 1);
-    } else {
-      this.mes.update((m) => m - 1);
-    }
-    await this.carregarDados();
+  protected async trocarMes(ref: MesRef): Promise<void> {
+    if (mesmoMes(ref, this.mesRef())) return;
+    this.mesRef.set(ref);
+    await this.carregar();
   }
 
-  async mesSeguinte(): Promise<void> {
-    if (this.mes() === 12) {
-      this.mes.set(1);
-      this.ano.update((a) => a + 1);
-    } else {
-      this.mes.update((m) => m + 1);
-    }
-    await this.carregarDados();
-  }
-
-  private async carregarDados(): Promise<void> {
+  protected async carregar(): Promise<void> {
     const familia = this.familia();
     if (!familia) return;
-
+    const meu = ++this.pedido;
+    const intervalo = ultimosMeses(this.mesRef(), 6);
     this.carregando.set(true);
+    this.erro.set(false);
     try {
-      const intervalo = this.billsService.intervaloUltimosMeses(
-        this.mes(),
-        this.ano(),
-        6,
-      );
-      this.mesesPeriodo.set(intervalo.meses);
-
-      const contas = await this.billsService.buscarPorPeriodo(
-        familia.id,
-        intervalo.dataInicio,
-        intervalo.dataFim,
-      );
-      this.contasHistorico.set(contas);
+      const contas = await this.bills.buscarPorPeriodo(familia.id, intervalo.inicio, intervalo.fim);
+      if (meu !== this.pedido) return;
+      this.meses.set(intervalo.meses);
+      this.historico.set(contas);
+    } catch {
+      if (meu === this.pedido) this.erro.set(true);
     } finally {
-      this.carregando.set(false);
+      if (meu === this.pedido) this.carregando.set(false);
     }
   }
 
-  /** Total do mês — soma em memória. */
-  calcularTotalMes(contas: ContaDetalhada[]): number {
-    return contas.reduce((acc, c) => acc + (c.valor || 0), 0);
+  private async carregarNotas(): Promise<void> {
+    const r = await this.notasService.listar();
+    this.notas.set(r.ok ? r.notas : null);
   }
 
-  /** Agrupa e soma valores por categoria. */
-  agruparPorCategoria(contas: ContaDetalhada[]): GastoPorCategoria[] {
-    const mapa = new Map<number, GastoPorCategoria>();
-
-    for (const conta of contas) {
-      const id = Number(conta.id_categoria) || 0;
-      const atual = mapa.get(id);
-      if (atual) {
-        atual.total += conta.valor || 0;
-      } else {
-        mapa.set(id, {
-          idCategoria: id,
-          nome: conta.categoria?.nome || 'Sem categoria',
-          cor: conta.categoria?.cor || '#94a3b8',
-          total: conta.valor || 0,
-        });
-      }
-    }
-
-    return Array.from(mapa.values()).sort((a, b) => b.total - a.total);
+  /** Valor curto para cima das barras: "850", "1,2 mil". */
+  protected curto(v: number): string {
+    if (!v) return '–';
+    if (v >= 1000) return `${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`;
+    return String(Math.round(v));
   }
 
-  /** Agrupa valores pagos por membro (`pago_por`). */
-  agruparPagosPorMembro(
-    contas: ContaDetalhada[],
-    membros: MembroFamiliaDetalhado[],
-  ): GastoPorMembro[] {
-    const nomePorId = new Map(
-      membros.map((m) => [m.id, this.nomeMembro(m)] as const),
-    );
-    const mapa = new Map<number, number>();
-
-    for (const conta of contas) {
-      if (!conta.pago || conta.pago_por == null) continue;
-      const id = Number(conta.pago_por);
-      mapa.set(id, (mapa.get(id) || 0) + (conta.valor || 0));
-    }
-
-    // Inclui membros sem desembolso para o gráfico de acerto ficar completo
-    for (const membro of membros) {
-      if (!mapa.has(membro.id)) {
-        mapa.set(membro.id, 0);
-      }
-    }
-
-    return Array.from(mapa.entries())
-      .map(([idMembro, total]) => ({
-        idMembro,
-        nome: nomePorId.get(idMembro) || `Membro #${idMembro}`,
-        total,
-      }))
-      .sort((a, b) => b.total - a.total);
+  protected iniciais(nome: string): string {
+    return nome.trim().charAt(0).toUpperCase() || '?';
   }
 
-  nomeMembro(membro: MembroFamiliaDetalhado): string {
-    return (
-      membro.usuario?.nome ||
-      membro.usuario?.username ||
-      'Usuário sem nome'
-    );
+  protected corDoSaldo(saldo: number): string {
+    if (Math.abs(saldo) < 0.005) return 'text-muted';
+    return saldo > 0 ? 'text-success' : 'text-danger';
   }
 
-  private filtrarContasDoMes(
-    contas: ContaDetalhada[],
-    mes: number,
-    ano: number,
-  ): ContaDetalhada[] {
-    const prefixo = `${ano}-${String(mes).padStart(2, '0')}`;
-    return contas.filter((c) =>
-      String(c.data_vencimento).startsWith(prefixo),
-    );
-  }
-
-  private agruparTotaisPorMes(
-    contas: ContaDetalhada[],
-    meses: { mes: number; ano: number }[],
-  ): TotalMensal[] {
-    return meses.map(({ mes, ano }) => {
-      const doMes = this.filtrarContasDoMes(contas, mes, ano);
-      return {
-        mes,
-        ano,
-        label: `${this.nomesMeses[mes - 1]}/${String(ano).slice(2)}`,
-        total: this.calcularTotalMes(doMes),
-      };
-    });
+  protected textoDoSaldo(saldo: number): string {
+    if (Math.abs(saldo) < 0.005) return 'em dia';
+    return saldo > 0 ? `recebe ${this.reais(saldo)}` : `deve ${this.reais(-saldo)}`;
   }
 }

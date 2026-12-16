@@ -47,6 +47,16 @@ export class FamilyService {
     return membro?.role === 'admin';
   });
 
+  /**
+   * Quem criou a família (Familias.adm_id). É o único que o banco deixa
+   * gerenciar membros: is_admin_of() olha só o adm_id, não o papel "admin".
+   */
+  readonly ehTitular = computed(() => {
+    const userId = this.loginService.getUserLogado();
+    const familia = this.familiaAtual();
+    return !!userId && !!familia && familia.adm_id === userId;
+  });
+
   private familiaCachePronto = false;
   private membrosCacheFamiliaId: number | null = null;
   private categoriasCacheFamiliaId: number | null = null;
@@ -243,7 +253,8 @@ export class FamilyService {
     const { data, error } = await supabase
       .from('usuarios')
       .select('id, username, nome, logo, qrcode_pix')
-      .ilike('username', termo)
+      // Escapa % e _ para a busca ser exata (sem "curingas").
+      .ilike('username', termo.replace(/[\\%_]/g, (c) => `\\${c}`))
       .maybeSingle();
 
     if (error) {
@@ -257,10 +268,10 @@ export class FamilyService {
   async adicionarMembro(
     payload: MembroFamiliaCreate,
   ): Promise<{ ok: boolean; mensagem?: string; membro?: MembroFamilia }> {
-    if (!this.garantirAdmin()) {
+    if (!this.ehTitular()) {
       return {
         ok: false,
-        mensagem: 'Apenas o administrador pode gerenciar membros.',
+        mensagem: 'Só quem criou a família pode mudar os membros.',
       };
     }
 
@@ -307,10 +318,10 @@ export class FamilyService {
     id: number,
     payload: MembroFamiliaUpdate,
   ): Promise<{ ok: boolean; mensagem?: string }> {
-    if (!this.garantirAdmin()) {
+    if (!this.ehTitular()) {
       return {
         ok: false,
-        mensagem: 'Apenas o administrador pode editar membros.',
+        mensagem: 'Só quem criou a família pode mudar os membros.',
       };
     }
 
@@ -368,10 +379,10 @@ export class FamilyService {
   }
 
   async removerMembro(id: number): Promise<{ ok: boolean; mensagem?: string }> {
-    if (!this.garantirAdmin()) {
+    if (!this.ehTitular()) {
       return {
         ok: false,
-        mensagem: 'Apenas o administrador pode remover membros.',
+        mensagem: 'Só quem criou a família pode mudar os membros.',
       };
     }
 

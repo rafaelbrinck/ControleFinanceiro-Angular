@@ -1,0 +1,87 @@
+<form (submit)="$event.preventDefault(); salvar()" novalidate autocomplete="off">
+  <!-- Valor -->
+  <label class="rotulo" for="contaValor">{{ tipo() === 'parcelada' && !editando() ? 'Valor de cada parcela' : 'Valor' }}</label>
+  <div class="valor mb-3">
+    <span aria-hidden="true">R$</span>
+    <input id="contaValor" type="text" inputmode="numeric" placeholder="0,00" [value]="valorTexto()"
+      (input)="digitarValor($any($event.target).value); $any($event.target).value = valorTexto()" />
+  </div>
+
+  <!-- Nome -->
+  <label class="rotulo" for="contaNome">Nome da conta</label>
+  <input id="contaNome" type="text" class="form-control campo mb-3" placeholder="Ex.: Luz, Internet, Aluguel"
+    [attr.maxlength]="DESCRICAO_MAX" [value]="descricao()" (input)="descricao.set($any($event.target).value)" />
+
+  <!-- Vencimento -->
+  <label class="rotulo" for="contaVenc">Vencimento</label>
+  <input id="contaVenc" type="date" class="form-control campo mb-3" [value]="vencimento()" (input)="vencimento.set($any($event.target).value)" />
+
+  <!-- Categoria -->
+  <p class="rotulo" id="rotCategoria">Categoria</p>
+  <div class="chips mb-3" role="radiogroup" aria-labelledby="rotCategoria">
+    @for (c of categorias(); track c.id) {
+      <button type="button" class="chip" role="radio" [attr.aria-checked]="idCategoria() === +c.id" [class.chip--on]="idCategoria() === +c.id"
+        (click)="idCategoria.set(+c.id)">
+        <span class="ponto" [style.background]="c.cor || '#94a3b8'" aria-hidden="true"></span>{{ c.nome }}
+      </button>
+    }
+  </div>
+
+  <!-- Repetição -->
+  @if (!editando()) {
+    <p class="rotulo" id="rotTipo">Repete?</p>
+    <div class="segmentos mb-2" role="radiogroup" aria-labelledby="rotTipo">
+      @for (t of tipos; track t.valor) {
+        <button type="button" role="radio" [attr.aria-checked]="tipo() === t.valor" [class.on]="tipo() === t.valor" (click)="tipo.set(t.valor)">{{ t.rotulo }}</button>
+      }
+    </div>
+    @if (tipo() === 'fixa') {
+      <p class="small text-muted mb-3">Ela é lançada sozinha nos próximos meses, com o mesmo valor.</p>
+    } @else if (tipo() === 'parcelada') {
+      <div class="parcelas mb-1">
+        <span class="fw-semibold">Parcelas</span>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-light rounded-circle passo" (click)="mudarParcelas(-1)" aria-label="Menos uma parcela">−</button>
+          <span class="fw-bold fs-5 text-center qtd" aria-live="polite">{{ parcelas() }}</span>
+          <button type="button" class="btn btn-light rounded-circle passo" (click)="mudarParcelas(1)" aria-label="Mais uma parcela">+</button>
+        </div>
+      </div>
+      <p class="small text-muted mb-3">{{ resumoParcelas() }}</p>
+    } @else {
+      <div class="mb-3"></div>
+    }
+  } @else if (!conta()?.id_grupo_parcelamento) {
+    <label class="form-switch linha-switch mb-3">
+      <span><span class="d-block fw-semibold">Repetir todo mês</span><small class="text-muted">Conta fixa</small></span>
+      <input type="checkbox" class="form-check-input" role="switch" [checked]="tipo() === 'fixa'" (change)="alternarFixa()" />
+    </label>
+  }
+
+  <!-- Pagamento -->
+  <label class="form-switch linha-switch mb-2">
+    <span class="fw-semibold">{{ tipo() === 'parcelada' && !editando() ? 'A 1ª parcela já está paga' : 'Já está paga' }}</span>
+    <input type="checkbox" class="form-check-input" role="switch" [checked]="pago()" (change)="alternarPago()" />
+  </label>
+  @if (pago()) {
+    <p class="rotulo" id="rotQuem">Quem pagou?</p>
+    <div class="chips mb-3" role="radiogroup" aria-labelledby="rotQuem">
+      @for (m of membros(); track m.id) {
+        <button type="button" class="chip" role="radio" [attr.aria-checked]="pagoPor() === m.id" [class.chip--on]="pagoPor() === m.id" (click)="pagoPor.set(m.id)">
+          {{ nome(m) }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (erro()) {
+    <p class="small text-danger fw-semibold mb-2" role="alert">{{ erro() }}</p>
+  }
+
+  <div class="d-flex gap-2 mt-3">
+    <button type="button" class="btn btn-light rounded-pill fw-semibold flex-fill acao" (click)="cancelado.emit()" [disabled]="salvando()">Cancelar</button>
+    <button type="submit" class="btn rounded-pill fw-bold flex-fill acao salvar" [disabled]="salvando()">
+      @if (salvando()) { <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> }
+      {{ editando() ? 'Salvar' : 'Adicionar' }}
+    </button>
+  </div>
+</form>

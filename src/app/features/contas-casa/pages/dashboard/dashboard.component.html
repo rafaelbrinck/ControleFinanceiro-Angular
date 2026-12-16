@@ -1,450 +1,168 @@
-<div class="container my-3 my-md-4 contas-casa-page">
-  <div class="d-flex justify-content-between align-items-center mb-3 page-header">
-    <div class="min-w-0 pe-2">
-      <h4 class="fw-bold text-dark mb-0 text-truncate">Contas de Casa</h4>
-      <small class="text-muted d-block text-truncate">
-        @if (familia(); as fam) {
-          {{ fam.nome }} · rateio entre {{ membros().length }} membro(s)
-        } @else {
-          Gerencie os gastos mensais da família
-        }
-      </small>
-    </div>
-
+<div class="pagina">
+  <app-casa-page-header titulo="Contas da casa" icone="bi-house-heart"
+    [subtitulo]="familia() ? familia()!.nome + ' · ' + membros().length + (membros().length === 1 ? ' pessoa' : ' pessoas') : 'Contas da família e rateio'">
     @if (familia()) {
-      <button
-        type="button"
-        class="btn btn-primary rounded-pill shadow-sm d-flex align-items-center justify-content-center flex-shrink-0"
-        style="min-width: 44px; min-height: 44px"
-        (click)="abrirNovaConta()"
-        aria-label="Nova conta"
-      >
-        <i class="bi bi-plus-lg"></i>
-        <span class="d-none d-sm-inline ms-1">Nova Conta</span>
+      <button type="button" class="btn rounded-pill fw-bold px-4 btn-casa" (click)="novaConta()">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Nova conta
       </button>
     }
-  </div>
+  </app-casa-page-header>
 
-  @if (carregandoFamilia()) {
-    <div class="text-center py-5 text-muted">
-      <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-      Carregando família...
-    </div>
+  @if (!familiaVerificada() || (carregandoFamilia() && !familia())) {
+    <div class="cartao p-3"><app-casa-estado [linhas]="5" /></div>
   } @else if (!familia()) {
-    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
-      <h5 class="fw-bold mb-2">Crie sua família</h5>
-      <p class="text-muted small mb-3">
-        Você ainda não faz parte de uma família. Crie uma para começar a
-        controlar as contas compartilhadas.
-      </p>
-      <div class="input-group">
-        <input
-          type="text"
-          class="form-control rounded-start-pill"
-          placeholder="Nome da família"
-          [ngModel]="nomeFamiliaNova()"
-          (ngModelChange)="nomeFamiliaNova.set($event)"
-        />
-        <button
-          type="button"
-          class="btn btn-primary rounded-end-pill px-4"
-          (click)="criarFamilia()"
-          [disabled]="criandoFamilia()"
-        >
-          {{ criandoFamilia() ? 'Criando...' : 'Criar' }}
+    <!-- Sem família -->
+    <section class="cartao p-4">
+      <h2 class="h5 fw-bold mb-2">Crie a sua família</h2>
+      <p class="text-muted small mb-3">As contas da casa são divididas entre quem mora junto. Comece criando a família; depois você convida as pessoas.</p>
+      <form class="d-flex flex-column flex-sm-row gap-2" (submit)="$event.preventDefault(); criarFamilia()">
+        <input type="text" class="form-control campo" placeholder="Ex.: Família Silva" maxlength="60" aria-label="Nome da família"
+          [value]="nomeFamiliaNova()" (input)="nomeFamiliaNova.set($any($event.target).value)" />
+        <button type="submit" class="btn rounded-pill fw-bold px-4 btn-casa" [disabled]="criandoFamilia()">
+          {{ criandoFamilia() ? 'Criando…' : 'Criar família' }}
         </button>
-      </div>
-    </div>
+      </form>
+    </section>
   } @else {
-    <!-- Seletor Mês/Ano -->
-    <div class="card bg-white shadow-sm rounded-4 border-0 mb-3 month-nav">
-      <div
-        class="card-body py-3 px-3 d-flex align-items-center justify-content-between"
-      >
-        <button
-          type="button"
-          class="btn btn-light rounded-circle nav-arrow"
-          (click)="mesAnterior()"
-          aria-label="Mês anterior"
-        >
-          <i class="bi bi-chevron-left"></i>
-        </button>
+    <app-casa-seletor-mes class="d-block mb-3" [mes]="mesRef()" (mesChange)="trocarMes($event)" />
 
-        <div class="text-center">
-          <div class="fw-bold text-dark fs-5 mb-0">{{ labelMesAno() }}</div>
-          <small class="text-muted">Período selecionado</small>
-        </div>
-
-        <button
-          type="button"
-          class="btn btn-light rounded-circle nav-arrow"
-          (click)="mesSeguinte()"
-          aria-label="Próximo mês"
-        >
-          <i class="bi bi-chevron-right"></i>
-        </button>
+    <!-- Resumo -->
+    <section class="cartao resumo p-3 mb-2">
+      <p class="small fw-semibold text-muted mb-0">Falta pagar</p>
+      <p class="falta mb-2">{{ reais(resumo().falta) }}</p>
+      <div class="barra" role="progressbar" [attr.aria-valuenow]="resumo().pctPago" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="resumo().pctPago + '% pago'">
+        <span [style.width.%]="resumo().pctPago"></span>
       </div>
+      <small class="text-muted d-block mt-1">{{ reais(resumo().pago) }} pagos de {{ reais(resumo().total) }} · {{ resumo().qtdPagas }} de {{ resumo().qtdContas }} contas</small>
+    </section>
+    <div class="kpis mb-3">
+      <app-casa-kpi-card rotulo="Por pessoa" icone="bi-people" tom="azul"
+        [valor]="resumo().porPessoa !== null ? reais(resumo().porPessoa!) : null" [detalhe]="'total ÷ ' + membros().length" />
+      <app-casa-kpi-card rotulo="Vencidas" icone="bi-exclamation-triangle" [tom]="resumo().qtdVencidas ? 'vermelho' : 'verde'"
+        [valor]="resumo().qtdVencidas ? reais(resumo().vencido) : 'Nenhuma'"
+        [detalhe]="resumo().qtdVencidas ? resumo().qtdVencidas + (resumo().qtdVencidas === 1 ? ' conta' : ' contas') : 'tudo em dia'" />
     </div>
 
-    <!-- KPIs -->
-    <div class="row g-2 g-md-3 mb-3">
-      <div class="col-12 col-md-4 kpi-total">
-        <div class="card bg-white shadow-sm rounded-4 border-0 p-3 h-100 analytics-card">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="icon-pill bg-danger-subtle text-danger">
-              <i class="bi bi-receipt"></i>
-            </span>
-            <span class="text-secondary small fw-semibold">Total gasto</span>
-          </div>
-          <div class="fs-5 fw-bold text-dark">
-            {{ totalGasto() | currency: 'BRL' }}
-          </div>
-        </div>
-      </div>
-
-      <div class="col-6 col-md-4">
-        <div class="card bg-white shadow-sm rounded-4 border-0 p-3 h-100 analytics-card">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="icon-pill bg-success-subtle text-success">
-              <i class="bi bi-check2-circle"></i>
-            </span>
-            <span class="text-secondary small fw-semibold">Total pago</span>
-          </div>
-          <div class="fs-5 fw-bold text-success">
-            {{ totalPago() | currency: 'BRL' }}
-          </div>
-        </div>
-      </div>
-
-      <div class="col-6 col-md-4">
-        <div class="card bg-white shadow-sm rounded-4 border-0 p-3 h-100 analytics-card">
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="icon-pill bg-primary-subtle text-primary">
-              <i class="bi bi-people"></i>
-            </span>
-            <span class="text-secondary small fw-semibold">Rateio / pessoa</span>
-          </div>
-          <div class="fs-5 fw-bold text-primary">
-            {{ valorRateado() | currency: 'BRL' }}
-          </div>
-          <small class="text-muted">
-            Pendente: {{ totalPendente() | currency: 'BRL' }}
-          </small>
-        </div>
-      </div>
-    </div>
-
-    <!-- Alerta de contas vencidas -->
-    @if (contasVencidas().length > 0) {
-      <div
-        class="alert alert-danger border-0 shadow-sm rounded-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-3"
-      >
-        <div class="d-flex align-items-start gap-2">
-          <i class="bi bi-exclamation-triangle-fill mt-1"></i>
-          <div>
-            <strong>
-              {{ contasVencidas().length }}
-              conta(s) vencida(s)
-            </strong>
-            <div class="small mb-0">
-              Total em atraso:
-              {{ totalVencido() | currency: 'BRL' }}.
-              Confirme o pagamento ao quitar cada uma.
-            </div>
-          </div>
-        </div>
-      </div>
-    }
-
-    <!-- Importação de contas fixas -->
     @if (sugerirImportacao()) {
-      <div
-        class="alert alert-info border-0 shadow-sm rounded-4 d-flex alerta-importacao mb-3"
-      >
-        <div>
-          <strong>Contas fixas pendentes</strong>
-          <div class="small mb-0">
-            Há contas fixas do(s) mês(es) anterior(es) ainda não lançadas neste
-            período.
-          </div>
+      <section class="aviso mb-3">
+        <i class="bi bi-arrow-repeat fs-4" aria-hidden="true"></i>
+        <div class="flex-grow-1">
+          <p class="fw-bold mb-0">Contas fixas dos meses anteriores</p>
+          <small>Lançar neste mês as contas que se repetem?</small>
         </div>
-        <button
-          type="button"
-          class="btn btn-info text-white rounded-pill fw-semibold"
-          (click)="confirmarImportacao()"
-          [disabled]="importando()"
-        >
-          {{ importando() ? 'Importando...' : 'Importar contas fixas' }}
+        <button type="button" class="btn btn-sm rounded-pill fw-bold px-3 btn-casa" (click)="importarFixas()" [disabled]="importando()">
+          {{ importando() ? 'Lançando…' : 'Lançar' }}
         </button>
-      </div>
+      </section>
     }
 
-    <!-- Lista de contas -->
-    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
-      <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center">
-        <h6 class="fw-bold mb-0 text-dark">Contas do mês</h6>
-        @if (carregandoContas()) {
-          <span class="spinner-border spinner-border-sm text-primary"></span>
+    <!-- Contas -->
+    @if (carregandoContas() && !grupos().length) {
+      <div class="cartao p-3"><app-casa-estado [linhas]="5" /></div>
+    } @else if (!grupos().length) {
+      <app-casa-estado estado="vazio" icone="bi-receipt" titulo="Nenhuma conta neste mês"
+        mensagem="Adicione luz, água, aluguel… e marque quem pagou. A divisão é feita sozinha.">
+        <button type="button" class="btn rounded-pill fw-bold px-4 btn-casa" (click)="novaConta()">
+          <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Nova conta
+        </button>
+      </app-casa-estado>
+    }
+
+    @for (g of grupos(); track g.chave) {
+      <h2 class="grupo" [class.grupo--alerta]="g.chave === 'vencidas'">
+        {{ g.titulo }} <span>{{ g.itens.length }}</span>
+        <small class="ms-auto">{{ reais(totalDe(g.itens)) }}</small>
+      </h2>
+      <ul class="list-unstyled cartao lista mb-3">
+        @for (c of g.itens; track c.id) {
+          <li class="linha" [class.linha--paga]="c.pago">
+            <button type="button" [class]="'status status--' + situacao(c)" (click)="tocarStatus(c)"
+              [attr.aria-label]="c.pago ? 'Ver ' + c.descricao : 'Marcar ' + c.descricao + ' como paga'">
+              <i class="bi" [class.bi-check-lg]="c.pago" [class.bi-exclamation-lg]="situacao(c) === 'vencida'" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="corpo" (click)="abrir(c)">
+              <span class="d-block fw-semibold text-dark text-truncate nome">{{ c.descricao }}</span>
+              <small class="d-flex align-items-center gap-1 text-muted">
+                <span class="flex-shrink-0" [class.text-danger]="situacao(c) === 'vencida'" [class.fw-semibold]="situacao(c) === 'hoje'">{{ vencimento(c) }}</span>
+                <span aria-hidden="true">·</span>
+                <span class="ponto" [style.background]="c.categoria?.cor || '#94a3b8'" aria-hidden="true"></span>
+                <span class="text-truncate">{{ c.categoria?.nome || 'Sem categoria' }}</span>
+              </small>
+            </button>
+            <span class="valor" [class.text-danger]="situacao(c) === 'vencida'">{{ reais(c.valor) }}</span>
+          </li>
         }
-      </div>
-
-      @if (!carregandoContas() && contas().length === 0) {
-        <div class="text-center text-muted py-5 px-3">
-          <i class="bi bi-inbox fs-2 d-block mb-2 opacity-50"></i>
-          Nenhuma conta neste mês.
-        </div>
-      } @else {
-        <div class="list-group list-group-flush">
-          @for (conta of contas(); track conta.id) {
-            <div
-              class="list-group-item px-3 py-3 border-0 border-bottom conta-item"
-              [class.conta-vencida]="estaVencida(conta)"
-            >
-              <div class="d-flex align-items-start gap-3">
-                <button
-                  type="button"
-                  class="btn btn-sm rounded-circle p-0 status-btn"
-                  [class.pago]="conta.pago"
-                  [class.vencida]="estaVencida(conta)"
-                  (click)="alternarPago(conta)"
-                  [attr.aria-label]="conta.pago ? 'Marcar como pendente' : 'Marcar como paga'"
-                >
-                  <i
-                    class="bi"
-                    [class.bi-check-lg]="conta.pago"
-                    [class.bi-exclamation-lg]="estaVencida(conta)"
-                    [class.bi-circle]="!conta.pago && !estaVencida(conta)"
-                  ></i>
-                </button>
-
-                <div class="flex-grow-1 min-w-0" (click)="abrirEdicao(conta)" role="button">
-                  <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
-                    <span
-                      class="categoria-dot"
-                      [style.background]="conta.categoria?.cor || '#94a3b8'"
-                    ></span>
-                    <h6
-                      class="mb-0 fw-semibold text-dark text-truncate"
-                      [class.text-decoration-line-through]="conta.pago"
-                      [class.text-muted]="conta.pago"
-                    >
-                      {{ conta.descricao }}
-                    </h6>
-                    @if (estaVencida(conta)) {
-                      <span class="badge badge-vencida fw-semibold">
-                        <i class="bi bi-clock-history me-1"></i>Vencida
-                      </span>
-                    }
-                    @if (conta.is_fixa) {
-                      <span class="badge bg-light text-secondary border fw-normal">
-                        Fixa
-                      </span>
-                    }
-                  </div>
-                  <small [class.text-danger]="estaVencida(conta)" [class.text-muted]="!estaVencida(conta)">
-                    {{ conta.categoria?.nome || 'Sem categoria' }}
-                    ·
-                    {{ estaVencida(conta) ? 'venceu' : 'vence' }}
-                    {{ formatarDiaMes(conta.data_vencimento) }}
-                  </small>
-                </div>
-
-                <div class="lista-acoes">
-                  <div
-                    class="fw-bold"
-                    [class.text-success]="conta.pago"
-                    [class.text-danger]="estaVencida(conta)"
-                    [class.text-dark]="!conta.pago && !estaVencida(conta)"
-                  >
-                    {{ conta.valor | currency: 'BRL' }}
-                  </div>
-                  <button
-                    type="button"
-                    class="btn btn-link btn-sm text-danger p-0"
-                    (click)="confirmarExclusao(conta)"
-                  >
-                    Excluir
-                  </button>
-                </div>
-              </div>
-
-              @if (estaVencida(conta)) {
-                <div class="mt-2 ps-0 ps-sm-5">
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-danger rounded-pill px-3 fw-semibold btn-pagar-vencida"
-                    (click)="confirmarPagamento(conta)"
-                  >
-                    <i class="bi bi-cash-coin me-1"></i>
-                    Confirmar pagamento
-                  </button>
-                </div>
-              }
-            </div>
-          }
-        </div>
-      }
-    </div>
-
-    <!-- Atalho Relatórios (todos os membros) -->
-    <div class="mt-4 pt-2">
-      <a
-        class="card border-0 shadow-sm rounded-4 bg-white text-decoration-none d-block mb-2"
-        routerLink="/contas-casa/relatorios"
-      >
-        <div class="card-body d-flex align-items-center justify-content-between p-3">
-          <div class="d-flex align-items-center gap-3">
-            <div
-              class="text-white rounded-circle d-flex align-items-center justify-content-center link-icon-relatorios"
-            >
-              <i class="bi bi-bar-chart-fill"></i>
-            </div>
-            <div>
-              <h6 class="mb-0 fw-bold text-dark">Relatórios</h6>
-              <small class="text-muted">Gráficos, KPIs e evolução semestral</small>
-            </div>
-          </div>
-          <i class="bi bi-chevron-right text-muted"></i>
-        </div>
-      </a>
-    </div>
-
-    @if (ehAdmin()) {
-      <div class="mt-2 pt-2">
-        <h6 class="fw-bold text-uppercase text-muted small mb-3 tracking-wide px-2">
-          Gestão da família
-        </h6>
-        <div class="row g-2">
-          <div class="col-12 col-md-6">
-            <a
-              class="card border-0 shadow-sm rounded-4 bg-white text-decoration-none h-100"
-              routerLink="/contas-casa/categorias"
-            >
-              <div class="card-body d-flex align-items-center justify-content-between p-3">
-                <div class="d-flex align-items-center gap-3">
-                  <div
-                    class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
-                    style="width: 40px; height: 40px"
-                  >
-                    <i class="bi bi-tags-fill"></i>
-                  </div>
-                  <div>
-                    <h6 class="mb-0 fw-bold text-dark">Categorias</h6>
-                    <small class="text-muted">Criar, editar e excluir</small>
-                  </div>
-                </div>
-                <i class="bi bi-chevron-right text-muted"></i>
-              </div>
-            </a>
-          </div>
-          <div class="col-12 col-md-6">
-            <a
-              class="card border-0 shadow-sm rounded-4 bg-white text-decoration-none h-100"
-              routerLink="/contas-casa/membros"
-            >
-              <div class="card-body d-flex align-items-center justify-content-between p-3">
-                <div class="d-flex align-items-center gap-3">
-                  <div
-                    class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center"
-                    style="width: 40px; height: 40px"
-                  >
-                    <i class="bi bi-people-fill"></i>
-                  </div>
-                  <div>
-                    <h6 class="mb-0 fw-bold text-dark">Membros</h6>
-                    <small class="text-muted">Cadastrar, editar e remover</small>
-                  </div>
-                </div>
-                <i class="bi bi-chevron-right text-muted"></i>
-              </div>
-            </a>
-          </div>
-        </div>
-      </div>
+      </ul>
     }
   }
 </div>
 
-<app-form-conta
-  [aberto]="modalAberto()"
-  [conta]="contaEditando()"
-  [idFamilia]="familia()?.id ?? 0"
-  [categorias]="categorias()"
-  [mes]="mes()"
-  [ano]="ano()"
-  (fechado)="fecharModal()"
-  (salvo)="aoSalvarConta()"
-/>
-
-@if (modalPagamentoAberto() && contaPagamento(); as contaPg) {
-  <div class="modal-pagamento-backdrop" (click)="fecharModalPagamento()"></div>
-
-  <div
-    class="modal-pagamento-panel card border-0 shadow-lg rounded-4 overflow-hidden"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="tituloModalPagamento"
-  >
-    <div class="bg-success p-3 p-sm-4 text-center text-white position-relative overflow-hidden">
-      <div class="position-relative z-1">
-        <h3 class="fw-bolder mb-1 fs-5" id="tituloModalPagamento">
-          Confirmar pagamento
-        </h3>
-        <p class="mb-0 opacity-75 small fw-medium text-truncate px-2">
-          {{ contaPg.descricao }}
-          ·
-          {{ contaPg.valor | currency: 'BRL' }}
-        </p>
-      </div>
-      <div class="modal-pagamento-deco"></div>
-    </div>
-
-    <div class="card-body p-3 p-sm-4">
-      @if (estaVencida(contaPg)) {
-        <div class="alert alert-warning border-0 rounded-4 small mb-3 py-2">
-          Conta vencida desde {{ formatarDiaMes(contaPg.data_vencimento) }}.
-        </div>
+@if (painel(); as p) {
+  <app-casa-sheet [titulo]="tituloPainel()" (fechar)="painel.set(null)">
+    @switch (p.modo) {
+      @case ('nova') {
+        <app-casa-conta-form [idFamilia]="familia()!.id" [categorias]="categorias()" [mesRef]="mesRef()" (salvo)="painel.set(null)" (cancelado)="painel.set(null)" />
       }
-
-      <div class="mb-4">
-        <div class="form-floating">
-          <select
-            class="form-select rounded-4"
-            id="pagoPorModal"
-            [ngModel]="pagoPorSelecionado()"
-            (ngModelChange)="pagoPorSelecionado.set($event)"
-            name="pagoPorModal"
-          >
-            <option [ngValue]="null" disabled>Quem pagou?</option>
-            @for (membro of membros(); track membro.id) {
-              <option [ngValue]="membro.id">{{ nomeMembro(membro) }}</option>
+      @case ('editar') {
+        <app-casa-conta-form [conta]="$any(p).conta" [idFamilia]="familia()!.id" [categorias]="categorias()" [mesRef]="mesRef()"
+          (salvo)="painel.set(null)" (cancelado)="painel.set(null)" />
+      }
+      @case ('pagar') {
+        @if (contaAberta(); as c) {
+          <p class="text-muted mb-3">{{ c.descricao }} · <strong class="text-dark">{{ reais(c.valor) }}</strong></p>
+          <div class="pessoas mb-3" role="radiogroup" aria-label="Quem pagou">
+            @for (m of membros(); track m.id) {
+              <button type="button" class="pessoa" role="radio" [attr.aria-checked]="pagador() === m.id" [class.pessoa--on]="pagador() === m.id" (click)="pagador.set(m.id)">
+                <span class="avatar" aria-hidden="true">{{ nome(m).charAt(0).toUpperCase() }}</span>
+                <span class="flex-grow-1 text-start fw-semibold">{{ nome(m) }}</span>
+                <i class="bi" [class.bi-check-circle-fill]="pagador() === m.id" [class.bi-circle]="pagador() !== m.id" aria-hidden="true"></i>
+              </button>
             }
-          </select>
-          <label for="pagoPorModal">Pago por</label>
-        </div>
-        <small class="text-muted px-1">
-          Obrigatório para registrar o acerto de contas.
-        </small>
-      </div>
-
-      <div class="d-flex gap-2">
-        <button
-          type="button"
-          class="btn btn-light rounded-pill flex-fill"
-          (click)="fecharModalPagamento()"
-          [disabled]="confirmandoPagamento()"
-        >
-          Cancelar
-        </button>
-        <button
-          type="button"
-          class="btn btn-success rounded-pill flex-fill fw-bold"
-          (click)="confirmarPagamentoComPagador()"
-          [disabled]="confirmandoPagamento() || !pagoPorSelecionado()"
-        >
-          {{ confirmandoPagamento() ? 'Confirmando...' : 'Confirmar' }}
-        </button>
-      </div>
-    </div>
-  </div>
+          </div>
+          <p class="small text-muted">Quem pagou entra no acerto de contas do mês.</p>
+          <button type="button" class="btn rounded-pill fw-bold w-100 acao btn-casa" (click)="confirmarPagamento()" [disabled]="!pagador() || ocupado()">
+            @if (ocupado()) { <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> }
+            Confirmar pagamento
+          </button>
+        }
+      }
+      @default {
+        @if (contaAberta(); as c) {
+          <p class="valor-grande mb-1">{{ reais(c.valor) }}</p>
+          <p class="mb-3">
+            <span [class]="'etiqueta etiqueta--' + situacao(c)">
+              @switch (situacao(c)) {
+                @case ('paga') { Paga por {{ quemPagou(c) }} }
+                @case ('vencida') { Vencida }
+                @case ('hoje') { Vence hoje }
+                @default { Em aberto }
+              }
+            </span>
+            @if (c.is_fixa) { <span class="etiqueta">Fixa</span> }
+            @if (c.id_grupo_parcelamento) { <span class="etiqueta">Parcela</span> }
+          </p>
+          <dl class="dados mb-3">
+            <dt>Vencimento</dt><dd>{{ dia(c.data_vencimento) }} <small class="text-muted">({{ vencimento(c) }})</small></dd>
+            <dt>Categoria</dt>
+            <dd><span class="ponto me-1" [style.background]="c.categoria?.cor || '#94a3b8'" aria-hidden="true"></span>{{ c.categoria?.nome || 'Sem categoria' }}</dd>
+          </dl>
+          <div class="d-flex flex-column gap-2">
+            @if (!c.pago) {
+              <button type="button" class="btn rounded-pill fw-bold acao btn-casa" (click)="pagar(c)">
+                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> Marcar como paga
+              </button>
+            } @else {
+              <button type="button" class="btn btn-light rounded-pill fw-semibold acao" (click)="desfazerPagamento(c)">Desfazer pagamento</button>
+            }
+            <button type="button" class="btn btn-light rounded-pill fw-semibold acao" (click)="editar(c)">
+              <i class="bi bi-pencil me-1" aria-hidden="true"></i> Editar
+            </button>
+            <button type="button" class="btn btn-link text-danger fw-semibold text-decoration-none acao" (click)="excluir(c)">Excluir conta</button>
+          </div>
+        } @else {
+          <p class="text-muted mb-0">Essa conta não está mais neste mês.</p>
+        }
+      }
+    }
+  </app-casa-sheet>
 }

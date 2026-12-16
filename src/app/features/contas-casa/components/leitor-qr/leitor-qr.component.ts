@@ -33,7 +33,7 @@ interface ConstrutorDetector {
     <form class="d-flex gap-2" (submit)="$event.preventDefault(); colado()">
       <input type="url" class="form-control rounded-4" placeholder="Ou cole o link do QR" aria-label="Link do QR Code da nota"
         maxlength="400" autocomplete="off" [value]="manual()" (input)="manual.set($any($event.target).value)" />
-      <button type="submit" class="btn btn-primary rounded-4 fw-semibold px-3" [disabled]="!manual().trim()">Ler</button>
+      <button type="submit" class="btn btn-casa rounded-4 fw-semibold px-3" [disabled]="!manual().trim()">Ler</button>
     </form>
   `,
   styles: `

@@ -1,5 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CasaEstadoComponent } from '../../components/casa-estado.component';
+import { CasaPageHeaderComponent } from '../../components/casa-page-header.component';
 import { AlertaService } from '@app/core/services/alerta.service';
 import { CompraRegistrada, ItemCompra, NotasFiscaisService } from '../../services/notas-fiscais.service';
 import { descreverQuantidadeNota, formatarReais } from '../../utils/nota-fiscal';
@@ -17,56 +19,44 @@ const FUSO = 'America/Sao_Paulo';
 @Component({
   selector: 'app-notas-compras',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, CasaPageHeaderComponent, CasaEstadoComponent],
   template: `
-    <div class="container my-3 my-md-4 max-w-700">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <div class="min-w-0 pe-2">
-          <h4 class="fw-bolder text-dark mb-0">Notas de compra</h4>
-          <small class="text-muted fw-medium">Histórico da família</small>
-        </div>
-        <a class="btn btn-light rounded-circle shadow-sm flex-shrink-0 redondo" routerLink="/contas-casa/compras" aria-label="Voltar para a lista">
-          <i class="bi bi-arrow-left" aria-hidden="true"></i>
-        </a>
-      </div>
+    <div class="casa-pagina">
+      <app-casa-page-header titulo="Notas de compra" icone="bi-receipt" subtitulo="Cupons do mercado lidos pela família" />
 
       @switch (estado().estado) {
         @case ('carregando') {
-          <div class="text-center py-5 text-muted"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Carregando…</div>
+          <div class="cartao p-3"><app-casa-estado [linhas]="4" /></div>
         }
         @case ('erro') {
-          <div class="card border-0 shadow-sm rounded-4 p-4 text-center">
-            <p class="mb-3">{{ $any(estado()).erro }}</p>
-            @if ($any(estado()).semFamilia) {
-              <a class="btn btn-primary rounded-pill px-4 align-self-center" routerLink="/contas-casa">Ir para a Casa</a>
-            } @else {
-              <button type="button" class="btn btn-outline-primary rounded-pill px-4 align-self-center" (click)="carregar()">Tentar de novo</button>
-            }
-          </div>
+          @if ($any(estado()).semFamilia) {
+            <app-casa-estado estado="vazio" icone="bi-people" titulo="Primeiro, a família" [mensagem]="$any(estado()).erro">
+              <a class="btn btn-casa rounded-pill fw-bold px-4" routerLink="/contas-casa">Ir para o Início</a>
+            </app-casa-estado>
+          } @else {
+            <app-casa-estado estado="erro" [mensagem]="$any(estado()).erro" (tentarNovamente)="carregar()" />
+          }
         }
         @default {
-          <section class="card border-0 shadow-sm rounded-4 p-3 mb-3 d-flex flex-row align-items-center gap-3">
+          <section class="cartao p-3 mb-3 d-flex flex-row align-items-center gap-3">
             <div class="flex-grow-1">
               <small class="text-muted fw-semibold">Neste mês</small>
               <p class="mes mb-0">{{ reais(mes().total) }}</p>
               <small class="text-muted">{{ mes().notas }} {{ mes().notas === 1 ? 'nota' : 'notas' }}</small>
             </div>
-            <a class="btn btn-primary rounded-pill fw-bold px-3 acao d-inline-flex align-items-center" routerLink="/contas-casa/compras/nota">
+            <a class="btn btn-casa rounded-pill fw-bold px-3 acao d-inline-flex align-items-center" routerLink="/contas-casa/compras/nota">
               <i class="bi bi-qr-code-scan me-1" aria-hidden="true"></i> Ler nota
             </a>
           </section>
 
           @if (!notas().length) {
-            <div class="card border-0 shadow-sm rounded-4 p-4 text-center">
-              <i class="bi bi-receipt fs-1 text-primary" aria-hidden="true"></i>
-              <p class="fw-bold mt-2 mb-1">Nenhuma nota ainda</p>
-              <p class="small text-muted mb-0">Leia o QR Code do cupom do mercado para guardar o que foi comprado e quanto custou.</p>
-            </div>
+            <app-casa-estado estado="vazio" icone="bi-receipt" titulo="Nenhuma nota ainda"
+              mensagem="Leia o QR Code do cupom do mercado para guardar o que foi comprado e quanto custou." />
           }
 
           <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
             @for (n of notas(); track n.id) {
-              <li class="card border-0 shadow-sm rounded-4">
+              <li class="cartao">
                 <button type="button" class="nota" (click)="abrir(n.id)" [attr.aria-expanded]="aberta()?.id === n.id">
                   <span class="min-w-0 flex-grow-1 text-start">
                     <span class="d-block fw-semibold text-dark text-truncate">{{ n.mercado }}</span>
@@ -101,8 +91,7 @@ const FUSO = 'America/Sao_Paulo';
     </div>
   `,
   styles: `
-    .max-w-700 { max-width: 700px; }
-    .redondo { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
+    .cartao { border-radius: 1.1rem; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.05); }
     .mes { font-size: 1.5rem; font-weight: 800; }
     .acao { min-height: 48px; }
     .nota { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 64px; padding: 0.6rem 0.9rem; border: 0; background: transparent; }

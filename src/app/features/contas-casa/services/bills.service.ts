@@ -118,64 +118,6 @@ export class BillsService {
     return (data ?? []).map((c) => this.normalizarConta(c));
   }
 
-  /**
-   * Retorna início/fim do intervalo dos últimos `qtdMeses` meses
-   * terminando no mês/ano de referência (incluso).
-   */
-  intervaloUltimosMeses(
-    mes: number,
-    ano: number,
-    qtdMeses = 6,
-  ): { dataInicio: string; dataFim: string; meses: { mes: number; ano: number }[] } {
-    const meses: { mes: number; ano: number }[] = [];
-    let m = mes;
-    let a = ano;
-
-    for (let i = 0; i < qtdMeses; i++) {
-      meses.unshift({ mes: m, ano: a });
-      const ant = this.mesAnterior(m, a);
-      m = ant.mes;
-      a = ant.ano;
-    }
-
-    const primeiro = meses[0]!;
-    const ultimo = meses[meses.length - 1]!;
-    const ultimoDia = new Date(ultimo.ano, ultimo.mes, 0).getDate();
-
-    return {
-      dataInicio: this.formatarData(primeiro.ano, primeiro.mes, 1),
-      dataFim: this.formatarData(ultimo.ano, ultimo.mes, ultimoDia),
-      meses,
-    };
-  }
-
-  async buscarPorId(id: number): Promise<ContaDetalhada | null> {
-    const local = this.contas().find((c) => c.id === id);
-    if (local) return local;
-
-    const { data, error } = await supabase
-      .from('Contas')
-      .select(
-        `
-        *,
-        categoria:CategoriasFamilias (
-          id,
-          nome,
-          cor
-        )
-      `,
-      )
-      .eq('id', id)
-      .maybeSingle();
-
-    if (error || !data) {
-      console.error('Erro ao buscar conta:', error?.message);
-      return null;
-    }
-
-    return this.normalizarConta(data);
-  }
-
   async criar(contas: ContaCreate | ContaCreate[]): Promise<ContaDetalhada[]> {
     const lista = Array.isArray(contas) ? contas : [contas];
     if (lista.length === 0) return [];
@@ -311,18 +253,6 @@ export class BillsService {
     return (data ?? []).map((c) =>
       this.normalizarConta(c as Record<string, unknown>),
     );
-  }
-
-  /**
-   * Busca contas fixas (`is_fixa = true`) do mês imediatamente anterior.
-   */
-  async buscarContasFixasMesAnterior(
-    idFamilia: number,
-    mes: number,
-    ano: number,
-  ): Promise<Conta[]> {
-    const { mes: mesAnt, ano: anoAnt } = this.mesAnterior(mes, ano);
-    return this.buscarContasFixasNoMes(idFamilia, mesAnt, anoAnt);
   }
 
   /**

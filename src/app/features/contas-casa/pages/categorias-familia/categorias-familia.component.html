@@ -1,148 +1,92 @@
-<div class="container my-3 my-md-4 max-w-700">
-  <div class="d-flex justify-content-between align-items-center mb-3 mb-md-4 page-header">
-    <div class="min-w-0 pe-2">
-      <h4 class="fw-bolder text-dark mb-0 text-truncate">Categorias da Família</h4>
-      <small class="text-muted fw-medium d-block text-truncate">
-        @if (familia(); as fam) {
-          {{ fam.nome }} · somente administrador
-        }
-      </small>
-    </div>
-    <a
-      class="btn btn-light text-secondary rounded-pill shadow-sm fw-bold px-3 flex-shrink-0"
-      routerLink="/contas-casa"
-      aria-label="Voltar"
-    >
-      <i class="bi bi-arrow-left"></i>
-      <span class="d-none d-sm-inline ms-1">Voltar</span>
-    </a>
-  </div>
+<div class="pagina">
+  <app-casa-page-header titulo="Categorias" icone="bi-tags"
+    [subtitulo]="familia() ? 'Para separar as contas · ' + categorias().length + (categorias().length === 1 ? ' categoria' : ' categorias') : 'Para separar as contas'">
+    @if (podeMudar()) {
+      <button type="button" class="btn rounded-pill fw-bold px-4 btn-casa" (click)="nova()">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Nova categoria
+      </button>
+    }
+  </app-casa-page-header>
 
-  @if (carregando()) {
-    <div class="text-center py-5 text-muted">
-      <div class="spinner-border spinner-border-sm me-2"></div>
-      Carregando...
-    </div>
+  @if (!verificada() || (carregando() && !familia())) {
+    <div class="cartao p-3"><app-casa-estado [linhas]="4" /></div>
+  } @else if (!familia()) {
+    <app-casa-estado estado="vazio" icone="bi-tags" titulo="Você ainda não tem família" mensagem="Crie a família no Início para organizar as categorias.">
+      <a routerLink="/contas-casa" class="btn rounded-pill fw-bold px-4 btn-casa">Ir para o Início</a>
+    </app-casa-estado>
   } @else {
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white p-4">
-      <h6 class="text-uppercase text-primary fw-bolder small mb-3 tracking-wide">
-        {{ editando ? 'Editar categoria' : 'Nova categoria' }}
-      </h6>
-
-      <form (ngSubmit)="salvar()">
-        <div class="row g-3 align-items-end">
-          <div class="col-12 col-md-6">
-            <div class="form-floating">
-              <input
-                type="text"
-                class="form-control rounded-4"
-                id="nomeCatFamilia"
-                [(ngModel)]="nome"
-                name="nome"
-                placeholder="Ex: Mercado"
-                required
-              />
-              <label for="nomeCatFamilia">Nome</label>
-            </div>
-          </div>
-
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-bold text-muted mb-2">Cor</label>
-            <div class="d-flex flex-wrap gap-2">
-              @for (c of cores; track c) {
-                <button
-                  type="button"
-                  class="cor-swatch"
-                  [style.background]="c"
-                  [class.selecionada]="cor === c"
-                  (click)="cor = c"
-                  [attr.aria-label]="'Cor ' + c"
-                ></button>
-              }
-              <input
-                type="color"
-                class="form-control form-control-color cor-custom"
-                [(ngModel)]="cor"
-                name="cor"
-                title="Cor personalizada"
-              />
-            </div>
-          </div>
-
-          <div class="col-12 d-flex gap-2">
-            @if (editando) {
-              <button
-                type="button"
-                class="btn btn-light rounded-pill flex-fill"
-                (click)="cancelarEdicao()"
-                [disabled]="salvando()"
-              >
-                Cancelar
-              </button>
-            }
-            <button
-              type="submit"
-              class="btn btn-primary rounded-pill flex-fill fw-bold"
-              [disabled]="salvando()"
-            >
-              {{
-                salvando()
-                  ? 'Salvando...'
-                  : editando
-                    ? 'Salvar alterações'
-                    : 'Criar categoria'
-              }}
+    @if (categorias().length) {
+      <ul class="list-unstyled cartao lista mb-3">
+        @for (c of categorias(); track c.id) {
+          <li>
+            <button type="button" class="linha" [disabled]="!podeMudar()" (click)="editar(c)">
+              <span class="bolinha" [style.background]="c.cor || '#94a3b8'" aria-hidden="true"></span>
+              <span class="flex-grow-1 text-start fw-semibold text-dark text-truncate">{{ c.nome }}</span>
+              @if (podeMudar()) { <i class="bi bi-pencil text-muted" aria-hidden="true"></i> }
             </button>
-          </div>
-        </div>
-      </form>
-    </div>
+          </li>
+        }
+      </ul>
+    } @else if (!podeMudar()) {
+      <app-casa-estado estado="vazio" icone="bi-tags" titulo="Nenhuma categoria ainda" mensagem="Peça a quem criou a família para criar as categorias." />
+    }
 
-    <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
-      <div class="px-3 py-3 border-bottom">
-        <h6 class="fw-bold mb-0 text-dark">
-          Lista ({{ categorias().length }})
-        </h6>
-      </div>
-
-      @if (categorias().length === 0) {
-        <div class="text-center text-muted py-5">
-          <i class="bi bi-tags fs-2 d-block mb-2 opacity-50"></i>
-          Nenhuma categoria cadastrada.
-        </div>
-      } @else {
-        <div class="list-group list-group-flush">
-          @for (cat of categorias(); track cat.id) {
-            <div
-              class="list-group-item px-3 py-3 d-flex align-items-center gap-3 border-0 border-bottom lista-item-cat"
-            >
-              <span
-                class="categoria-dot"
-                [style.background]="cat.cor || '#94a3b8'"
-              ></span>
-              <div class="flex-grow-1 min-w-0">
-                <h6 class="mb-0 fw-semibold text-dark text-truncate">{{ cat.nome }}</h6>
-              </div>
-              <div class="lista-acoes-cat">
-                <button
-                  type="button"
-                  class="btn btn-sm btn-light rounded-pill"
-                  (click)="iniciarEdicao(cat)"
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-sm btn-outline-danger rounded-pill"
-                  (click)="confirmarExclusao(cat)"
-                >
-                  Excluir
-                </button>
-              </div>
-            </div>
+    @if (podeMudar() && sugestoes().length) {
+      <section class="mb-3" aria-labelledby="tituloSug">
+        <h2 id="tituloSug" class="secao">{{ categorias().length ? 'Sugestões' : 'Comece com um toque' }}</h2>
+        <div class="sugestoes">
+          @for (s of sugestoes(); track s.nome) {
+            <button type="button" class="sugestao" (click)="criarSugestao(s)" [disabled]="!!criandoSugestao()" [attr.aria-label]="'Criar categoria ' + s.nome">
+              @if (criandoSugestao() === s.nome) {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              } @else {
+                <i class="bi bi-plus" aria-hidden="true"></i>
+              }
+              <span class="bolinha bolinha--p" [style.background]="s.cor" aria-hidden="true"></span>{{ s.nome }}
+            </button>
           }
         </div>
-      }
-    </div>
+      </section>
+    }
+
+    @if (!podeMudar() && categorias().length) {
+      <p class="aviso small mb-3">
+        <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+        Quem criou a família pode deixar você organizar as categorias, em Membros.
+      </p>
+    }
   }
 </div>
+
+@if (aberta() !== null) {
+  <app-casa-sheet [titulo]="aberta() ? 'Editar categoria' : 'Nova categoria'" (fechar)="aberta.set(null)">
+    <form (submit)="$event.preventDefault(); salvar()" novalidate autocomplete="off">
+      <label class="rotulo" for="catNome">Nome</label>
+      <input id="catNome" type="text" class="form-control campo mb-3" placeholder="Ex.: Moradia" [attr.maxlength]="NOME_MAX"
+        [value]="nome()" (input)="nome.set($any($event.target).value)" />
+
+      <p class="rotulo" id="rotCor">Cor</p>
+      <div class="cores mb-3" role="radiogroup" aria-labelledby="rotCor">
+        @for (c of cores; track c) {
+          <button type="button" class="cor" role="radio" [attr.aria-checked]="cor() === c" [attr.aria-label]="'Cor ' + c"
+            [style.background]="c" [class.cor--on]="cor() === c" (click)="cor.set(c)">
+            @if (cor() === c) { <i class="bi bi-check-lg" aria-hidden="true"></i> }
+          </button>
+        }
+      </div>
+
+      <p class="rotulo">Como fica</p>
+      <p class="previa mb-3"><span class="bolinha bolinha--p" [style.background]="cor()" aria-hidden="true"></span>{{ nome().trim() || 'Nome da categoria' }}</p>
+
+      @if (erro()) { <p class="small text-danger fw-semibold mb-2" role="alert">{{ erro() }}</p> }
+
+      <button type="submit" class="btn rounded-pill fw-bold w-100 acao btn-casa mb-2" [disabled]="salvando()">
+        @if (salvando()) { <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> }
+        {{ aberta() ? 'Salvar' : 'Criar categoria' }}
+      </button>
+      @if (aberta()) {
+        <button type="button" class="btn btn-link text-danger fw-semibold text-decoration-none w-100 acao" (click)="excluir()">Excluir categoria</button>
+      }
+    </form>
+  </app-casa-sheet>
+}

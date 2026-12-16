@@ -1,117 +1,156 @@
-:host {
-  --primary-color: #4f46e5;
-  display: block;
-}
-
-.relatorios-page {
-  max-width: 960px;
+.pagina {
+  max-width: 760px;
   margin: 0 auto;
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
-@media (min-width: 576px) {
-  .relatorios-page {
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
+.cartao {
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.05);
 }
 
-@media (min-width: 992px) {
-  .relatorios-page {
-    padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
-  }
+.secao {
+  margin-bottom: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
 }
 
-.page-header {
+.pix {
+  display: flex;
+  align-items: center;
   gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  background: var(--casa-accent-soft, #fce7f3);
+  color: #831843;
 }
 
-.page-header h4 {
-  font-size: 1.2rem;
-  line-height: 1.25;
+.pix + .pix {
+  margin-top: 0.4rem;
 }
 
-@media (min-width: 576px) {
-  .page-header h4 {
-    font-size: 1.4rem;
-  }
+.pix i {
+  color: var(--casa-accent, #db2777);
 }
 
-.month-nav {
-  transition: box-shadow 0.2s ease;
+.pix--ok {
+  background: #dcfce7;
+  color: #166534;
 }
 
-.nav-arrow {
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
+.pix--ok i {
+  color: #16a34a;
+}
+
+.pessoa,
+.top {
+  display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.75rem;
+  min-height: 56px;
+}
+
+.pessoa + .pessoa,
+.top + .top {
+  border-top: 1px solid #f1f5f9;
+}
+
+.avatar,
+.posicao {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  font-weight: 800;
   color: #475569;
-  border: none;
-  flex-shrink: 0;
 }
 
-@media (hover: hover) {
-  .nav-arrow:hover:not(:disabled) {
-    transform: translateY(-1px);
-    background-color: #f1f5f9 !important;
-    color: var(--primary-color);
-  }
-}
-
-.analytics-card {
-  transition: box-shadow 0.2s ease;
-}
-
-@media (hover: hover) and (min-width: 768px) {
-  .analytics-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08) !important;
-  }
-}
-
-.icon-pill {
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.95rem;
-  flex-shrink: 0;
-}
-
-.chart-wrap {
-  position: relative;
-  height: 240px;
-  width: 100%;
-}
-
-.chart-wrap-wide {
-  height: 260px;
-}
-
-.top-list .list-group-item {
-  border-color: #f1f5f9;
-}
-
-.rank-badge {
+.posicao {
   width: 28px;
   height: 28px;
-  border-radius: 999px;
-  background: #eef2ff;
-  color: var(--primary-color);
   font-size: 0.8rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
 }
 
-.min-w-0 {
+.kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.categoria + .categoria {
+  margin-top: 0.85rem;
+}
+
+.ponto {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.valor {
+  min-width: 5.5rem;
+  text-align: end;
+}
+
+.trilho {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+
+.trilho span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.colunas {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.4rem;
+  text-align: center;
+  color: #64748b;
+}
+
+.coluna {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
   min-width: 0;
+}
+
+.topo-valor {
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.barra-v {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 36px;
+  height: 120px;
+}
+
+.barra-v span {
+  width: 100%;
+  border-radius: 0.5rem 0.5rem 0.2rem 0.2rem;
+  background: #fbcfe8;
+}
+
+.coluna--atual {
+  color: var(--casa-accent-strong, #be185d);
+}
+
+.coluna--atual .barra-v span {
+  background: var(--casa-accent, #db2777);
 }

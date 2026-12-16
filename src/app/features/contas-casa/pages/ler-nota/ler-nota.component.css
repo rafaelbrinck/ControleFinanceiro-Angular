@@ -1,13 +1,7 @@
-.max-w-700 {
-  max-width: 700px;
-}
-
-.btn-redondo {
+.voltar {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
+  min-height: 44px;
 }
 
 .total {

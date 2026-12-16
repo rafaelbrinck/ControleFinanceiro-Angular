@@ -1,5 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { CasaEstadoComponent } from '../../components/casa-estado.component';
+import { CasaPageHeaderComponent } from '../../components/casa-page-header.component';
 import { AlertaService } from '@app/core/services/alerta.service';
 import { FamilyService } from '../../services/family.service';
 import { ListaComprasService } from '../../services/lista-compras.service';
@@ -12,7 +14,7 @@ const ATUALIZAR_MS = 20_000;
 @Component({
   selector: 'app-lista-compras',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, CasaPageHeaderComponent, CasaEstadoComponent],
   templateUrl: './lista-compras.component.html',
   styleUrl: './lista-compras.component.css',
 })
