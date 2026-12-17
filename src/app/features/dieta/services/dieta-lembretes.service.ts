@@ -12,6 +12,7 @@ import {
   nomeDispositivo,
 } from '../utils/dieta-lembretes';
 import { ErroDieta, RecursoDieta, obterIdUsuarioAutenticado } from './dieta-recurso';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 const FUNCAO = 'dieta-lembretes';
 
@@ -74,13 +75,13 @@ export class DietaLembretesService {
         p_dispositivo: nomeDispositivo(navigator.userAgent),
       });
       if (error) {
-        console.error('Erro ao registrar aparelho:', error.message);
+        registrarErro('dieta', 'Erro ao registrar aparelho', error);
         return { ok: false, erro: mensagemErroLembretes(error.message) };
       }
       await this.config.carregar(true);
       return { ok: true };
     } catch (e) {
-      console.error('Erro ao ativar lembretes:', e);
+      registrarErro('dieta', 'Erro ao ativar lembretes', e);
       return { ok: false, erro: mensagemErroLembretes((e as Error)?.message ?? String(e)) };
     }
   }
@@ -96,13 +97,13 @@ export class DietaLembretesService {
             .delete()
             .eq('endpoint', sub.endpoint)
             .eq('id_usuario', idUsuario);
-          if (error) console.error('Erro ao remover aparelho:', error.message);
+          if (error) registrarErro('dieta', 'Erro ao remover aparelho', error);
         }
         await this.swPush.unsubscribe();
       }
       return { ok: true };
     } catch (e) {
-      console.error('Erro ao desativar lembretes:', e);
+      registrarErro('dieta', 'Erro ao desativar lembretes', e);
       return { ok: false, erro: 'Não foi possível desativar. Tente novamente.' };
     }
   }
@@ -130,7 +131,7 @@ export class DietaLembretesService {
       { onConflict: 'id_usuario' },
     );
     if (error) {
-      console.error('Erro ao salvar lembretes:', error.message);
+      registrarErro('dieta', 'Erro ao salvar lembretes', error);
       return { ok: false, erro: mensagemErroLembretes(error.message) };
     }
     await this.config.carregar(true);

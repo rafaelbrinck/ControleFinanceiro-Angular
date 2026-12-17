@@ -1,0 +1,69 @@
+<div class="vei-pagina">
+  <app-vei-page-header titulo="Histórico" icone="bi-clock-history"
+    [subtitulo]="ativo() ? ativo()!.nome + ' · tudo que já foi lançado' : 'Abastecimentos e manutenções'">
+    @if (ativo()) {
+      <button type="button" class="btn btn-vei rounded-pill fw-bold px-4 acao" (click)="registrar()">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Registrar
+      </button>
+    }
+  </app-vei-page-header>
+
+  @if (!iniciado()) {
+    <div class="cartao p-3"><app-vei-estado [linhas]="6" /></div>
+  } @else if (!veiculos().length) {
+    <app-vei-estado estado="vazio" icone="bi-car-front" titulo="Cadastre seu veículo"
+      mensagem="Com o veículo cadastrado você registra abastecimentos e manutenções.">
+      <a class="btn btn-vei rounded-pill fw-bold px-4 acao" routerLink="/veiculos/meus">Cadastrar veículo</a>
+    </app-vei-estado>
+  } @else {
+    <app-vei-seletor-veiculo [veiculos]="veiculos()" [ativoId]="ativo()?.id ?? null" (trocar)="trocarVeiculo($event)" />
+
+    <div class="filtros mb-2" role="radiogroup" aria-label="Mostrar">
+      @for (f of filtros; track f.valor) {
+        <button type="button" role="radio" [attr.aria-checked]="filtro() === f.valor" [class.on]="filtro() === f.valor" (click)="escolherFiltro(f.valor)">
+          {{ f.rotulo }}
+        </button>
+      }
+    </div>
+
+    @if (erro()) {
+      <app-vei-estado estado="erro" mensagem="Não foi possível carregar o histórico." (tentarNovamente)="carregar()" />
+    } @else if (carregando() && !historico()) {
+      <div class="cartao p-3"><app-vei-estado [linhas]="6" /></div>
+    } @else if (!eventos().length) {
+      <app-vei-estado estado="vazio" icone="bi-clock-history" titulo="Nada lançado ainda"
+        mensagem="Os abastecimentos e manutenções aparecem aqui, do mais novo para o mais antigo.">
+        <button type="button" class="btn btn-vei rounded-pill fw-bold px-4 acao" (click)="registrar()">Registrar</button>
+      </app-vei-estado>
+    } @else {
+      <p class="small text-muted px-1 mb-3">
+        {{ eventos().length }} {{ eventos().length === 1 ? 'lançamento' : 'lançamentos' }} · <strong class="text-dark">{{ reais(total()) }}</strong> no total
+      </p>
+
+      @for (g of grupos(); track g.chave) {
+        <h2 class="grupo">{{ g.rotulo }} <small class="ms-auto">{{ reais(g.total) }}</small></h2>
+        <ul class="list-unstyled cartao lista mb-3">
+          @for (e of g.itens; track e.id) {
+            <li>
+              <button type="button" class="linha" (click)="abrir(e)">
+                <span class="icone" [class.icone--man]="e.tipo === 'manutencao'" aria-hidden="true">
+                  <i class="bi" [class.bi-fuel-pump-fill]="e.tipo === 'abastecimento'" [class.bi-wrench-adjustable]="e.tipo === 'manutencao'"></i>
+                </span>
+                <span class="corpo">
+                  <span class="d-block fw-semibold text-dark text-truncate">{{ tituloDe(e) }}</span>
+                  <small class="d-block text-muted text-truncate">{{ linha(e) }}</small>
+                </span>
+                <span class="valor">{{ reais(e.valor_total) }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      @if (temMais()) {
+        <button type="button" class="btn btn-light rounded-pill fw-semibold w-100 acao" (click)="verMais()">Ver mais</button>
+      }
+    }
+  }
+</div>
+
+<app-vei-painel-lancamento [(painel)]="painel" />

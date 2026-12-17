@@ -1,0 +1,51 @@
+/*
+ * Peças visuais comuns das telas de Veículos (global: angular.json → styles).
+ * Tudo preso em .vei-shell para não vazar para outros módulos.
+ */
+
+/* Botão principal na cor de Veículos */
+.vei-shell .btn-vei {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--vei-accent, #0284c7);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--vei-accent-strong, #0369a1);
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--vei-accent-strong, #0369a1);
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: var(--vei-accent, #0284c7);
+  --bs-btn-disabled-border-color: transparent;
+  --bs-btn-focus-shadow-rgb: 2, 132, 199;
+}
+
+/* Telas antigas que ainda usam "primary" ficam azuis dentro de Veículos */
+.vei-shell .text-primary {
+  color: var(--vei-accent, #0284c7) !important;
+}
+
+.vei-shell .form-check-input:checked {
+  border-color: var(--vei-accent, #0284c7);
+  background-color: var(--vei-accent, #0284c7);
+}
+
+.vei-shell .form-check-input:focus,
+.vei-shell .form-control:focus {
+  border-color: #7dd3fc;
+  box-shadow: 0 0 0 0.2rem rgba(2, 132, 199, 0.15);
+}
+
+.vei-shell .vei-pagina {
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.vei-shell .vei-voltar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}

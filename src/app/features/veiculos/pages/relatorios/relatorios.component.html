@@ -1,0 +1,109 @@
+<div class="vei-pagina">
+  <app-vei-page-header titulo="Relatórios" icone="bi-bar-chart"
+    [subtitulo]="ativo() ? ativo()!.nome + ' · consumo e gastos' : 'Consumo e gastos'" />
+
+  @if (!iniciado()) {
+    <div class="cartao p-3"><app-vei-estado [linhas]="6" /></div>
+  } @else if (!veiculos().length) {
+    <app-vei-estado estado="vazio" icone="bi-car-front" titulo="Cadastre seu veículo"
+      mensagem="Os relatórios aparecem depois dos primeiros lançamentos.">
+      <a class="btn btn-vei rounded-pill fw-bold px-4 acao" routerLink="/veiculos/meus">Cadastrar veículo</a>
+    </app-vei-estado>
+  } @else {
+    <app-vei-seletor-veiculo [veiculos]="veiculos()" [ativoId]="ativo()?.id ?? null" (trocar)="trocarVeiculo($event)" />
+    <app-vei-seletor-mes class="d-block mb-3" [mes]="mesRef()" (mesChange)="trocarMes($event)" />
+
+    @if (erro()) {
+      <app-vei-estado estado="erro" titulo="Não foi possível carregar" mensagem="Confira a internet e tente de novo." (tentarNovamente)="carregar()" />
+    } @else if (!historico()) {
+      <div class="cartao p-3"><app-vei-estado [linhas]="6" /></div>
+    } @else if (!temLancamentos()) {
+      <app-vei-estado estado="vazio" icone="bi-bar-chart" titulo="Ainda sem lançamentos"
+        mensagem="Registre abastecimentos com o tanque cheio para ver o consumo.">
+        <a class="btn btn-vei rounded-pill fw-bold px-4 acao" routerLink="/veiculos">Ir para o Início</a>
+      </app-vei-estado>
+    } @else {
+      @if (rel(); as r) {
+      <!-- Números do mês -->
+      <div class="kpis mb-3">
+        <app-vei-kpi-card rotulo="Consumo" icone="bi-speedometer" tom="verde" [valor]="kmL(r.combustivel.consumoMedioKmL)"
+          [detalhe]="r.combustivel.consumoMedioKmL == null ? semConsumo : (geral() ? 'média geral ' + kmL(geral()) : '')" />
+        <app-vei-kpi-card rotulo="Custo por km" icone="bi-cash-coin" [valor]="custoKm()" detalhe="só combustível" />
+        <app-vei-kpi-card rotulo="Gasto do mês" icone="bi-wallet2" tom="laranja" [valor]="reais(r.totalGeral)"
+          [detalhe]="'combustível ' + reais(r.combustivel.totalGasto)" />
+        <app-vei-kpi-card rotulo="Preço médio" icone="bi-fuel-pump" [valor]="precoMedio()"
+          [detalhe]="r.combustivel.totalLitros ? numero(r.combustivel.totalLitros) + ' L em ' + r.combustivel.qtdAbastecimentos + ' abast.' : 'sem abastecimento'" />
+      </div>
+
+      <!-- Consumo por trecho -->
+      <section class="cartao p-3 mb-3" aria-labelledby="tituloTrechos">
+        <h2 id="tituloTrechos" class="secao">Consumo por trecho</h2>
+        @if (trechos().length) {
+          <ul class="list-unstyled mb-2">
+            @for (t of trechos(); track t.ate + t.km) {
+              <li class="trecho">
+                <div class="d-flex align-items-baseline gap-2 mb-1">
+                  <span class="fw-semibold flex-grow-1">{{ periodo(t.de, t.ate) }}</span>
+                  @if (t.marca === 'melhor') { <span class="marca marca--melhor">melhor</span> }
+                  @if (t.marca === 'pior') { <span class="marca marca--pior">pior</span> }
+                  <strong class="text-nowrap">{{ kmL(t.kmPorLitro) }}</strong>
+                </div>
+                <div class="trilho"><span [style.width.%]="t.largura"></span></div>
+                <small class="text-muted">{{ numero(t.km, 0) }} km · {{ numero(t.litros, 2) }} L · {{ reais(t.custoPorKm) }}/km</small>
+              </li>
+            }
+          </ul>
+          <p class="small text-muted mb-0">Cada trecho vai de um tanque cheio até o próximo, somando os abastecimentos no meio.</p>
+        } @else {
+          <p class="small text-muted mb-0">Nenhum trecho terminou em {{ nomeMes() }}. O consumo é medido entre dois abastecimentos com o tanque cheio.</p>
+        }
+      </section>
+
+      <!-- Últimos 6 meses -->
+      <section class="cartao p-3 mb-3" aria-labelledby="tituloEvo">
+        <h2 id="tituloEvo" class="secao">Últimos 6 meses</h2>
+        <div class="colunas" role="list">
+          @for (m of evolucao(); track m.rotulo + m.ref.ano; let ultimo = $last) {
+            <div class="coluna" role="listitem" [class.coluna--atual]="ultimo"
+              [attr.aria-label]="m.rotulo + ': ' + reais(m.total) + (m.consumoKmL ? ', ' + kmL(m.consumoKmL) : '')">
+              <small class="topo-valor">{{ curto(m.total) }}</small>
+              <div class="barra-v">
+                <span class="parte-man" [style.height.%]="m.altMan"></span>
+                <span class="parte-comb" [style.height.%]="m.altComb || (m.total ? 0 : 2)"></span>
+              </div>
+              <small class="fw-semibold">{{ m.rotulo }}</small>
+              <small class="kml">{{ m.consumoKmL ? numero(m.consumoKmL) : '—' }}</small>
+            </div>
+          }
+        </div>
+        <p class="legenda mb-0 mt-2">
+          <span><span class="ponto ponto--comb" aria-hidden="true"></span>Combustível</span>
+          <span><span class="ponto ponto--man" aria-hidden="true"></span>Manutenção</span>
+          <span class="ms-auto">embaixo: km/L</span>
+        </p>
+      </section>
+
+      <!-- Manutenção por serviço -->
+      <section class="cartao p-3 mb-3" aria-labelledby="tituloServ">
+        <h2 id="tituloServ" class="secao">Manutenção em {{ nomeMes() }}</h2>
+        @if (r.manutencao.porCategoria.length) {
+          <ul class="list-unstyled mb-0">
+            @for (c of r.manutencao.porCategoria; track c.id_tipo_servico) {
+              <li class="servico">
+                <div class="d-flex align-items-baseline gap-2 mb-1">
+                  <span class="fw-semibold flex-grow-1 text-truncate">{{ c.nome }}</span>
+                  <span class="small text-muted">{{ numero(c.percentual, 0) }}%</span>
+                  <strong class="text-nowrap">{{ reais(c.total) }}</strong>
+                </div>
+                <div class="trilho trilho--man"><span [style.width.%]="c.percentual"></span></div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="small text-muted mb-0">Nenhuma manutenção em {{ nomeMes() }}.</p>
+        }
+      </section>
+      }
+    }
+  }
+</div>

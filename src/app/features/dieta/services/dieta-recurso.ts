@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { supabase } from '@app/core/data/supabase/supabase.client';
 import { SecaoDados } from '@app/shared/models/dieta';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 /** Tamanho de página do PostgREST (limite padrão de linhas por requisição no Supabase). */
 export const TAMANHO_PAGINA = 1000;
@@ -13,7 +14,7 @@ export const TAMANHO_PAGINA = 1000;
 export async function obterIdUsuarioAutenticado(): Promise<string | null> {
   const { data, error } = await supabase.auth.getSession();
   if (error) {
-    console.error('Erro ao ler sessão:', error.message);
+    registrarErro('dieta', 'Erro ao ler sessão', error);
     return null;
   }
   return data.session?.user.id ?? null;
@@ -89,7 +90,7 @@ export class RecursoDieta<T> {
           this._estado.set({ estado: 'pronto', dados, erro: null });
         }
       } catch (e) {
-        console.error(`${this.mensagemErro}:`, e);
+        registrarErro('dieta', this.mensagemErro, e);
         if (minhaSeq === this.seq) {
           const erro = e instanceof ErroDieta ? e.message : this.mensagemErro;
           this._estado.set({ estado: 'erro', dados: null, erro });

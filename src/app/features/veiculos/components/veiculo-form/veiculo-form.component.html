@@ -1,0 +1,71 @@
+<form class="d-flex flex-column gap-3" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <div>
+    <label class="rotulo" for="veiNome">Nome</label>
+    <input id="veiNome" type="text" class="form-control campo" formControlName="nome" maxlength="40"
+      autocomplete="off" placeholder="Ex.: Carro da família" />
+  </div>
+
+  <div>
+    <span class="rotulo" id="veiTipoRotulo">Tipo</span>
+    <div class="tipos" role="radiogroup" aria-labelledby="veiTipoRotulo">
+      @for (t of tipos; track t.valor) {
+        <button type="button" class="tipo" role="radio" [attr.aria-checked]="form.controls.tipo.value === t.valor"
+          [class.tipo--on]="form.controls.tipo.value === t.valor" (click)="escolherTipo(t.valor)">
+          {{ t.rotulo }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div>
+    <label class="rotulo" for="veiKm">Km atual do painel</label>
+    <input id="veiKm" type="number" class="form-control campo" formControlName="odometro_base"
+      inputmode="numeric" step="1" min="0" placeholder="Ex.: 34500" />
+    @if (maiorKm() != null && maiorKm()! > 0) {
+      <small class="dica">Maior km já lançado: {{ maiorKm()!.toLocaleString('pt-BR') }} km. O km atual não pode ser menor.</small>
+    } @else if (!veiculo()) {
+      <small class="dica">Olhe no painel. Ele é a base para conferir os próximos lançamentos.</small>
+    }
+  </div>
+
+  <div class="d-flex gap-2">
+    <div class="flex-fill">
+      <label class="rotulo" for="veiMarca">Marca <span class="opcional">(opcional)</span></label>
+      <input id="veiMarca" type="text" class="form-control campo" formControlName="marca" maxlength="30" placeholder="Ex.: Yamaha" />
+    </div>
+    <div class="flex-fill">
+      <label class="rotulo" for="veiModelo">Modelo <span class="opcional">(opcional)</span></label>
+      <input id="veiModelo" type="text" class="form-control campo" formControlName="modelo" maxlength="30" placeholder="Ex.: Lander 250" />
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <div class="flex-fill">
+      <label class="rotulo" for="veiPlaca">Placa <span class="opcional">(opcional)</span></label>
+      <input id="veiPlaca" type="text" class="form-control campo text-uppercase" formControlName="placa" maxlength="8"
+        autocomplete="off" placeholder="ABC1D23" />
+    </div>
+    <div class="ano">
+      <label class="rotulo" for="veiAno">Ano <span class="opcional">(opcional)</span></label>
+      <input id="veiAno" type="number" class="form-control campo" formControlName="ano" inputmode="numeric" step="1" placeholder="2020" />
+    </div>
+  </div>
+
+  @if (erros().length) {
+    <ul class="erros mb-0" role="alert">
+      @for (e of erros(); track e) {
+        <li>{{ e }}</li>
+      }
+    </ul>
+  }
+
+  <div class="d-flex gap-2 mt-1">
+    <button type="button" class="btn btn-light rounded-pill fw-semibold flex-fill acao" (click)="cancelado.emit()">Cancelar</button>
+    <button type="submit" class="btn btn-vei rounded-pill fw-bold flex-fill acao" [disabled]="salvando()">
+      @if (salvando()) {
+        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+      }
+      {{ veiculo() ? 'Salvar alteração' : 'Cadastrar' }}
+    </button>
+  </div>
+</form>

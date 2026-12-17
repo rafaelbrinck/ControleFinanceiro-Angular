@@ -1,128 +1,66 @@
-<form class="manutencao-form" [formGroup]="form" (ngSubmit)="salvar()">
-  <div class="row g-3">
-    <div class="col-12 col-md-6">
-      <div class="form-floating">
-        <input
-          type="date"
-          class="form-control rounded-4"
-          id="manData"
-          formControlName="data"
-        />
-        <label for="manData">Data</label>
-      </div>
-    </div>
-
-    <div class="col-12 col-md-6">
-      <div class="form-floating">
-        <input
-          type="number"
-          class="form-control rounded-4"
-          id="manOdometro"
-          formControlName="odometro"
-          inputmode="numeric"
-          step="1"
-          min="0"
-          placeholder="0"
-        />
-        <label for="manOdometro">Odômetro (km)</label>
-      </div>
-    </div>
-
-    <div class="col-12">
-      <div class="form-floating">
-        <input
-          type="text"
-          class="form-control rounded-4"
-          id="manOficina"
-          formControlName="oficina"
-          placeholder="Oficina"
-        />
-        <label for="manOficina">Oficina (opcional)</label>
-      </div>
-    </div>
-
-    <div class="col-12">
-      <label class="form-label small fw-bold text-muted text-uppercase mb-2">
-        Serviços
-      </label>
-      <div class="d-flex flex-wrap gap-2 mb-2">
-        @for (tipo of tipos(); track tipo.id) {
-          <button
-            type="button"
-            class="badge rounded-pill chip-servico border-0"
-            [class.ativo]="estaSelecionado(tipo)"
-            (click)="toggleServico(tipo)"
-          >
-            {{ tipo.nome }}
-          </button>
-        } @empty {
-          <small class="text-muted">Nenhum tipo de serviço cadastrado.</small>
-        }
-      </div>
-
-      @if (selecionados().length) {
-        <div class="list-group list-group-flush rounded-4 border overflow-hidden">
-          @for (s of selecionados(); track s.id) {
-            <div
-              class="list-group-item d-flex align-items-center justify-content-between gap-2 py-2 servico-linha"
-            >
-              <span class="fw-semibold small">{{ s.nome }}</span>
-              <div class="input-group input-group-sm servico-valor">
-                <span class="input-group-text">R$</span>
-                <input
-                  type="number"
-                  class="form-control"
-                  inputmode="decimal"
-                  step="0.01"
-                  min="0"
-                  [value]="s.valor"
-                  (input)="
-                    atualizarValorServico(
-                      s.id,
-                      +$any($event.target).value
-                    )
-                  "
-                />
-              </div>
-            </div>
-          }
-        </div>
-        <div class="d-flex justify-content-between align-items-center mt-2 px-1">
-          <small class="text-muted">Total dos serviços</small>
-          <strong>{{ totalServicos() | currency: 'BRL' }}</strong>
-        </div>
+<form class="d-flex flex-column gap-3" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+  <div>
+    <span class="rotulo" id="manServicosRotulo">O que foi feito</span>
+    <div class="chips" role="group" aria-labelledby="manServicosRotulo">
+      @for (tipo of tipos(); track tipo.id) {
+        <button type="button" class="chip" [class.chip--on]="estaSelecionado(tipo)" [attr.aria-pressed]="estaSelecionado(tipo)" (click)="toggleServico(tipo)">
+          @if (estaSelecionado(tipo)) { <i class="bi bi-check-lg" aria-hidden="true"></i> }
+          {{ tipo.nome }}
+        </button>
+      } @empty {
+        <small class="text-muted">Nenhum tipo de serviço cadastrado.</small>
       }
     </div>
+  </div>
 
-    <div class="col-12">
-      <div class="form-floating">
-        <textarea
-          class="form-control rounded-4"
-          id="manObs"
-          formControlName="observacoes"
-          placeholder="Observações"
-          style="height: 90px"
-        ></textarea>
-        <label for="manObs">Observações</label>
-      </div>
-    </div>
+  @if (selecionados().length) {
+    <ul class="list-unstyled servicos mb-0">
+      @for (s of selecionados(); track s.id) {
+        <li class="servico">
+          <label class="flex-grow-1 fw-semibold text-truncate" [for]="'manValor' + s.id">{{ s.nome }}</label>
+          <div class="dinheiro">
+            <span aria-hidden="true">R$</span>
+            <input [id]="'manValor' + s.id" type="number" class="form-control campo" inputmode="decimal" step="0.01" min="0" placeholder="0,00"
+              [value]="s.valor ?? ''" (input)="atualizarValorServico(s.id, $any($event.target).value)" />
+          </div>
+        </li>
+      }
+      <li class="servico servico--total">
+        <span class="flex-grow-1">Total</span>
+        <strong>{{ reais(totalServicos()) }}</strong>
+      </li>
+    </ul>
+  }
 
-    <div class="col-12 d-flex gap-2 pt-2">
-      <button
-        type="button"
-        class="btn btn-light rounded-pill flex-fill"
-        (click)="cancelar()"
-        [disabled]="salvando()"
-      >
-        Cancelar
-      </button>
-      <button
-        type="submit"
-        class="btn btn-warning rounded-pill flex-fill fw-bold"
-        [disabled]="salvando()"
-      >
-        {{ salvando() ? 'Salvando...' : 'Registrar' }}
-      </button>
+  <div class="d-flex gap-2">
+    <div class="flex-fill">
+      <label class="rotulo" for="manOdometro">Km do painel</label>
+      <input id="manOdometro" type="number" class="form-control campo" formControlName="odometro" inputmode="numeric" step="1" min="1" placeholder="Ex.: 34500" />
     </div>
+    <div class="flex-fill">
+      <label class="rotulo" for="manData">Data</label>
+      <input id="manData" type="date" class="form-control campo" formControlName="data" [max]="hoje" />
+    </div>
+  </div>
+  @if (dicaKm()) {
+    <small class="dica">{{ dicaKm() }}</small>
+  }
+
+  <div>
+    <label class="rotulo" for="manOficina">Oficina <span class="fw-normal">(opcional)</span></label>
+    <input id="manOficina" type="text" class="form-control campo" formControlName="oficina" maxlength="80" placeholder="Ex.: Moto Center" />
+  </div>
+
+  <div>
+    <label class="rotulo" for="manObs">Observações <span class="fw-normal">(opcional)</span></label>
+    <textarea id="manObs" class="form-control campo" formControlName="observacoes" rows="2" maxlength="500" placeholder="Ex.: trocar a corrente em 2.000 km"></textarea>
+  </div>
+
+  <div class="d-flex gap-2 pt-1">
+    <button type="button" class="btn btn-light rounded-pill fw-semibold flex-fill acao" (click)="cancelar()" [disabled]="salvando()">Cancelar</button>
+    <button type="submit" class="btn btn-vei rounded-pill fw-bold flex-fill acao" [disabled]="salvando()">
+      @if (salvando()) { <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> }
+      {{ editando ? 'Salvar alteração' : 'Registrar' }}
+    </button>
   </div>
 </form>

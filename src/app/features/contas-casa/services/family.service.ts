@@ -14,6 +14,7 @@ import {
   MembroFamiliaUpdate,
   UsuarioFamilia,
 } from '@app/shared/models/familia';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 @Injectable({
   providedIn: 'root',
@@ -103,7 +104,7 @@ export class FamilyService {
         .maybeSingle();
 
       if (erroMembro) {
-        console.error('Erro ao buscar vínculo familiar:', erroMembro.message);
+        registrarErro('casa', 'Erro ao buscar vínculo familiar', erroMembro);
         this.atualizarFamilia(null);
         this.membroLogado.set(null);
         this.familiaCachePronto = false;
@@ -167,7 +168,7 @@ export class FamilyService {
       .single();
 
     if (error || !familia) {
-      console.error('Erro ao criar família:', error?.message);
+      registrarErro('casa', 'Erro ao criar família', error);
       return null;
     }
 
@@ -182,7 +183,7 @@ export class FamilyService {
       .insert(membroPayload);
 
     if (erroMembro) {
-      console.error('Erro ao vincular admin à família:', erroMembro.message);
+      registrarErro('casa', 'Erro ao vincular admin à família', erroMembro);
       return null;
     }
 
@@ -222,7 +223,7 @@ export class FamilyService {
       .order('created_at', { ascending: true });
 
     if (error) {
-      console.error('Erro ao buscar membros:', error.message);
+      registrarErro('casa', 'Erro ao buscar membros', error);
       this.atualizarMembros([]);
       this.membrosCacheFamiliaId = null;
       return [];
@@ -258,7 +259,7 @@ export class FamilyService {
       .maybeSingle();
 
     if (error) {
-      console.error('Erro ao buscar usuário:', error.message);
+      registrarErro('casa', 'Erro ao buscar usuário', error);
       return null;
     }
 
@@ -304,7 +305,7 @@ export class FamilyService {
       .single();
 
     if (error || !data) {
-      console.error('Erro ao adicionar membro:', error?.message);
+      registrarErro('casa', 'Erro ao adicionar membro', error);
       return { ok: false, mensagem: 'Não foi possível adicionar o membro.' };
     }
 
@@ -360,7 +361,7 @@ export class FamilyService {
       .eq('id_familia', familia.id);
 
     if (error) {
-      console.error('Erro ao atualizar membro:', error.message);
+      registrarErro('casa', 'Erro ao atualizar membro', error);
       return { ok: false, mensagem: 'Não foi possível atualizar o membro.' };
     }
 
@@ -413,7 +414,7 @@ export class FamilyService {
       .eq('id_familia', familia.id);
 
     if (error) {
-      console.error('Erro ao remover membro:', error.message);
+      registrarErro('casa', 'Erro ao remover membro', error);
       return { ok: false, mensagem: 'Não foi possível remover o membro.' };
     }
 
@@ -438,7 +439,7 @@ export class FamilyService {
       .order('nome', { ascending: true });
 
     if (error) {
-      console.error('Erro ao buscar categorias:', error.message);
+      registrarErro('casa', 'Erro ao buscar categorias', error);
       this.atualizarCategorias([]);
       this.categoriasCacheFamiliaId = null;
       return [];
@@ -467,7 +468,7 @@ export class FamilyService {
       .single();
 
     if (error || !data) {
-      console.error('Erro ao criar categoria:', error?.message);
+      registrarErro('casa', 'Erro ao criar categoria', error);
       return { ok: false, mensagem: 'Não foi possível criar a categoria.' };
     }
 
@@ -504,7 +505,7 @@ export class FamilyService {
       .eq('id_familia', familia.id);
 
     if (error) {
-      console.error('Erro ao atualizar categoria:', error.message);
+      registrarErro('casa', 'Erro ao atualizar categoria', error);
       return { ok: false, mensagem: 'Não foi possível atualizar a categoria.' };
     }
 
@@ -538,7 +539,7 @@ export class FamilyService {
       .eq('id_familia', familia.id);
 
     if (error) {
-      console.error('Erro ao remover categoria:', error.message);
+      registrarErro('casa', 'Erro ao remover categoria', error);
       return {
         ok: false,
         mensagem:
@@ -575,7 +576,7 @@ export class FamilyService {
       .maybeSingle();
 
     if (error || !data) {
-      console.error('Erro ao obter membro logado:', error?.message);
+      registrarErro('casa', 'Erro ao obter membro logado', error);
       return null;
     }
 

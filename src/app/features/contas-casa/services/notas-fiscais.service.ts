@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { supabase } from '@app/core/data/supabase/supabase.client';
 import { FamilyService } from './family.service';
 import { ItemNota, NotaLida } from '../utils/nota-fiscal';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 export type ResultadoLeitura = { ok: true; nota: NotaLida } | { ok: false; erro: string };
 export type ResultadoNota = { ok: true } | { ok: false; erro: string };
@@ -73,7 +74,7 @@ export class NotasFiscaisService {
       p_marcar: marcar,
     });
     if (!error) return { ok: true };
-    console.error('Erro ao registrar nota:', error.message);
+    registrarErro('casa', 'Erro ao registrar nota', error);
     if (error.code === '23505' || /casa_compras_nota_unica/.test(error.message)) {
       return { ok: false, erro: 'Essa nota já foi registrada na família.' };
     }
@@ -90,7 +91,7 @@ export class NotasFiscaisService {
       .order('emitida_em', { ascending: false })
       .limit(100);
     if (error) {
-      console.error('Erro ao listar notas:', error.message);
+      registrarErro('casa', 'Erro ao listar notas', error);
       return { ok: false, erro: FALTA_SQL.test(error.message) ? MSG_SQL : 'Não foi possível carregar as notas.' };
     }
     return { ok: true, notas: (data ?? []).map((n) => ({ ...n, total: Number(n.total), desconto: Number(n.desconto) })) as CompraRegistrada[] };
@@ -106,7 +107,7 @@ export class NotasFiscaisService {
       .eq('id_familia', ctx.idFamilia)
       .order('ordem', { ascending: true });
     if (error) {
-      console.error('Erro ao carregar itens da nota:', error.message);
+      registrarErro('casa', 'Erro ao carregar itens da nota', error);
       return { ok: false, erro: 'Não foi possível carregar os produtos.' };
     }
     return {
@@ -120,7 +121,7 @@ export class NotasFiscaisService {
     if (!ctx.ok) return ctx;
     const { error } = await supabase.from('casa_compras').delete().eq('id', idCompra).eq('id_familia', ctx.idFamilia);
     if (error) {
-      console.error('Erro ao remover nota:', error.message);
+      registrarErro('casa', 'Erro ao remover nota', error);
       return { ok: false, erro: 'Não foi possível remover a nota.' };
     }
     return { ok: true };
@@ -138,7 +139,7 @@ export class NotasFiscaisService {
       if (contexto.status === 404) return MSG_FUNCAO;
       if (contexto.status === 401) return MSG_SESSAO;
     }
-    if (error) console.error('Erro na função nfce-ler:', (error as Error).message);
+    if (error) registrarErro('casa', 'Erro na função nfce-ler', (error as Error).message);
     return 'Não foi possível ler a nota agora. Confira a internet e tente de novo.';
   }
 

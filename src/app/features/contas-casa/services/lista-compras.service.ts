@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { supabase } from '@app/core/data/supabase/supabase.client';
 import { FamilyService } from './family.service';
 import { ItemLista, validarItem } from '../utils/lista-compras';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 export type EstadoLista =
   | { estado: 'carregando' }
@@ -60,7 +61,7 @@ export class ListaComprasService {
     } catch (e) {
       if (minha !== this.seq) return;
       const msg = e instanceof Error ? e.message : String(e);
-      console.error('Erro ao carregar a lista de compras:', msg);
+      registrarErro('casa', 'Erro ao carregar a lista de compras', msg);
       this._estado.set({ estado: 'erro', erro: FALTA_SQL.test(msg) ? MSG_SQL : 'Não foi possível carregar a lista de compras.' });
     }
   }
@@ -152,7 +153,7 @@ export class ListaComprasService {
 
   private async depois(error: { message: string } | null, mensagem: string): Promise<Resultado> {
     if (error) {
-      console.error(`${mensagem}:`, error.message);
+      registrarErro('casa', mensagem, error);
       await this.carregar();
       return { ok: false, erro: FALTA_SQL.test(error.message) ? MSG_SQL : mensagem };
     }

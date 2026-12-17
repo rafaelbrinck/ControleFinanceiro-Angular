@@ -1,0 +1,120 @@
+.cartao {
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.05);
+}
+
+.acao {
+  min-height: 48px;
+}
+
+.total {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.barra {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+
+.barra-comb,
+.ponto--comb {
+  background: var(--vei-accent, #0284c7);
+}
+
+.barra-man,
+.ponto--man {
+  background: #f59e0b;
+}
+
+.legenda li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  font-size: 0.9rem;
+}
+
+.ponto {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.secao {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0.25rem 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.secao span {
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.lista {
+  overflow: hidden;
+}
+
+.lista li + li {
+  border-top: 1px solid #f1f5f9;
+}
+
+.linha {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 64px;
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 0.8rem;
+  background: var(--vei-accent-soft, #e0f2fe);
+  color: var(--vei-accent, #0284c7);
+}
+
+.icone--man {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.corpo {
+  flex: 1;
+  min-width: 0;
+}
+
+.valor {
+  flex: none;
+  font-weight: 700;
+}

@@ -109,24 +109,34 @@ export const routes: Routes = [
       {
         path: '',
         loadComponent: () =>
-          import('./features/veiculos/pages/dashboard/dashboard.component').then(
-            (m) => m.VeiculosDashboardComponent,
+          import('./features/veiculos/pages/inicio/inicio.component').then(
+            (m) => m.VeiculosInicioComponent,
           ),
       },
       {
-        path: 'abastecimentos',
+        path: 'historico',
         loadComponent: () =>
-          import('./features/veiculos/pages/dashboard/dashboard.component').then(
-            (m) => m.VeiculosDashboardComponent,
+          import('./features/veiculos/pages/historico/historico.component').then(
+            (m) => m.VeiculosHistoricoComponent,
           ),
       },
       {
-        path: 'manutencoes',
+        path: 'relatorios',
         loadComponent: () =>
-          import('./features/veiculos/pages/dashboard/dashboard.component').then(
-            (m) => m.VeiculosDashboardComponent,
+          import('./features/veiculos/pages/relatorios/relatorios.component').then(
+            (m) => m.VeiculosRelatoriosComponent,
           ),
       },
+      {
+        path: 'meus',
+        loadComponent: () =>
+          import('./features/veiculos/pages/meus/meus.component').then(
+            (m) => m.VeiculosMeusComponent,
+          ),
+      },
+      // Endereços antigos
+      { path: 'abastecimentos', redirectTo: 'historico', pathMatch: 'full' },
+      { path: 'manutencoes', redirectTo: 'historico', pathMatch: 'full' },
       { path: 'jornada', redirectTo: '/jornada', pathMatch: 'full' },
     ],
   },

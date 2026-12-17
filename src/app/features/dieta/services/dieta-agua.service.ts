@@ -6,6 +6,7 @@ import { DietaConquistasService } from './dieta-conquistas.service';
 import { DietaGamificacaoService } from './dieta-gamificacao.service';
 import { DietaMetasService } from './dieta-metas.service';
 import { ErroDieta, RecursoDieta, obterIdUsuarioAutenticado } from './dieta-recurso';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 const MSG_SESSAO = 'Sua sessão expirou. Entre novamente para continuar.';
 const MSG_SEM_PERMISSAO = 'Registro não encontrado ou você não tem permissão para alterá-lo.';
@@ -145,7 +146,7 @@ export class DietaAguaService {
   }
 
   private falha(log: string, detalhe: string, mensagem: string): ResultadoOperacao {
-    console.error(`${log}:`, detalhe);
+    registrarErro('dieta', log, detalhe);
     return { ok: false, erro: FALTA_SQL.test(detalhe) ? MSG_SQL_11 : mensagem };
   }
 }

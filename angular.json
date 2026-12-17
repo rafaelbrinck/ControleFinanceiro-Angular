@@ -30,7 +30,8 @@
               "node_modules/bootstrap/dist/css/bootstrap.min.css",
               "src/styles.css",
               "src/app/features/negocios/styles/neg-ui.css",
-              "src/app/features/contas-casa/styles/casa-ui.css"
+              "src/app/features/contas-casa/styles/casa-ui.css",
+              "src/app/features/veiculos/styles/vei-ui.css"
             ],
             "scripts": [
               "node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"
@@ -95,7 +96,8 @@
             "styles": [
               "src/styles.css",
               "src/app/features/negocios/styles/neg-ui.css",
-              "src/app/features/contas-casa/styles/casa-ui.css"
+              "src/app/features/contas-casa/styles/casa-ui.css",
+              "src/app/features/veiculos/styles/vei-ui.css"
             ],
             "scripts": []
           }

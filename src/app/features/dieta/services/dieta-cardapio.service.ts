@@ -4,6 +4,7 @@ import { ResultadoOperacao } from '@app/shared/models/dieta';
 import { CardapioEntrada, CardapioItem, diasDaSemana } from '../utils/dieta-cardapio';
 import { deslocarDia } from '../utils/dieta-alimentacao';
 import { obterIdUsuarioAutenticado } from './dieta-recurso';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 export type EstadoCardapio =
   | { estado: 'carregando' }
@@ -50,7 +51,7 @@ export class DietaCardapioService {
       .limit(2000);
     if (minha !== this.seq) return;
     if (error) {
-      console.error('Erro ao carregar cardápio:', error.message);
+      registrarErro('dieta', 'Erro ao carregar cardápio', error);
       this._estado.set({ estado: 'erro', erro: FALTA_SQL.test(error.message) ? MSG_SQL : 'Não foi possível carregar o cardápio.' });
       return;
     }
@@ -91,7 +92,7 @@ export class DietaCardapioService {
     const s = this._estado();
     if (s.estado === 'pronto') await this.carregarSemana(s.segunda);
     if (error) {
-      console.error(`${mensagem}:`, error.message);
+      registrarErro('dieta', mensagem, error);
       return { ok: false, erro: FALTA_SQL.test(error.message) ? MSG_SQL : mensagem };
     }
     return { ok: true };

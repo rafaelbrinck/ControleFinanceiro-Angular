@@ -1,0 +1,93 @@
+<div class="vei-pagina">
+  <app-vei-page-header titulo="Veículos" icone="bi-car-front"
+    [subtitulo]="ativo() ? ativo()!.nome + (ativo()!.placa ? ' · ' + ativo()!.placa : '') : 'Abastecimentos e manutenções'">
+    @if (ativo()) {
+      <button type="button" class="btn btn-vei rounded-pill fw-bold px-4 acao" (click)="registrar()">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Registrar
+      </button>
+    }
+  </app-vei-page-header>
+
+  @if (!iniciado()) {
+    <div class="cartao p-3"><app-vei-estado [linhas]="5" /></div>
+  } @else if (!veiculos().length) {
+    <app-vei-estado estado="vazio" icone="bi-car-front" titulo="Cadastre seu veículo"
+      mensagem="Com o veículo cadastrado você registra abastecimentos e manutenções e acompanha o consumo.">
+      <a class="btn btn-vei rounded-pill fw-bold px-4 acao" routerLink="/veiculos/meus">Cadastrar veículo</a>
+    </app-vei-estado>
+  } @else {
+    <app-vei-seletor-veiculo [veiculos]="veiculos()" [ativoId]="ativo()?.id ?? null" (trocar)="trocarVeiculo($event)" />
+
+    <app-vei-seletor-mes class="d-block mb-3" [mes]="mesRef()" (mesChange)="trocarMes($event)" />
+
+    <!-- Resumo do mês -->
+    <section class="cartao p-3 mb-2">
+      <p class="small fw-semibold text-muted mb-0">Gasto em {{ rotuloDoMes().toLowerCase() }}</p>
+      <p class="total mb-2">{{ reais(resumo().total) }}</p>
+      <div class="barra" aria-hidden="true">
+        <span class="barra-comb" [style.width.%]="fatias().combustivel"></span>
+        <span class="barra-man" [style.width.%]="fatias().manutencao"></span>
+      </div>
+      <ul class="list-unstyled legenda mb-0 mt-2">
+        <li>
+          <span class="ponto ponto--comb" aria-hidden="true"></span>
+          <span class="flex-grow-1">Combustível
+            @if (resumo().litros > 0) {
+              <small class="text-muted">· {{ resumo().litros.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) }} L · média {{ precoLitro(resumo().mediaLitro) }}</small>
+            }
+          </span>
+          <strong>{{ reais(resumo().abastecimentos) }}</strong>
+        </li>
+        <li>
+          <span class="ponto ponto--man" aria-hidden="true"></span>
+          <span class="flex-grow-1">Manutenção</span>
+          <strong>{{ reais(resumo().manutencoes) }}</strong>
+        </li>
+      </ul>
+    </section>
+
+    <div class="kpis mb-2">
+      <app-vei-kpi-card rotulo="Consumo" icone="bi-speedometer" tom="verde" [valor]="consumo()" [detalhe]="detalheConsumo()" />
+      <app-vei-kpi-card rotulo="Custo por km" icone="bi-cash-coin" [valor]="custoKm()" detalhe="só combustível" />
+    </div>
+    @if (ativo()?.odometro_base) {
+      <p class="small text-muted px-1 mb-3"><i class="bi bi-signpost-2 me-1" aria-hidden="true"></i>Km atual: <strong class="text-dark">{{ kmTexto(ativo()!.odometro_base!) }}</strong></p>
+    }
+
+    <!-- Lançamentos -->
+    <h2 class="secao">Lançamentos do mês <span>{{ lancamentos().length }}{{ temMais() ? '+' : '' }}</span></h2>
+    @if (carregandoMes() && !lancamentos().length) {
+      <div class="cartao p-3"><app-vei-estado [linhas]="4" /></div>
+    } @else if (!lancamentos().length) {
+      <app-vei-estado estado="vazio" icone="bi-fuel-pump" titulo="Nada lançado neste mês"
+        mensagem="Registre os abastecimentos (de preferência com o tanque cheio) e as manutenções.">
+        <button type="button" class="btn btn-vei rounded-pill fw-bold px-4 acao" (click)="registrar()">Registrar</button>
+      </app-vei-estado>
+    } @else {
+      <ul class="list-unstyled cartao lista mb-2">
+        @for (e of lancamentos(); track e.id) {
+          <li>
+            <button type="button" class="linha" (click)="abrir(e)">
+              <span class="icone" [class.icone--man]="e.tipo === 'manutencao'" aria-hidden="true">
+                <i class="bi" [class.bi-fuel-pump-fill]="e.tipo === 'abastecimento'" [class.bi-wrench-adjustable]="e.tipo === 'manutencao'"></i>
+              </span>
+              <span class="corpo">
+                <span class="d-block fw-semibold text-dark text-truncate">
+                  {{ tituloDe(e) }}
+                  @if (e.refId < 0) { <small class="text-muted fw-normal">· salvando…</small> }
+                </span>
+                <small class="d-block text-muted text-truncate">{{ linha(e) }}</small>
+              </span>
+              <span class="valor">{{ reais(e.valor_total) }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (temMais()) {
+        <button type="button" class="btn btn-light rounded-pill fw-semibold w-100 acao" (click)="verMais()">Ver mais</button>
+      }
+    }
+  }
+</div>
+
+<app-vei-painel-lancamento [(painel)]="painel" (alterado)="aoSalvar()" />

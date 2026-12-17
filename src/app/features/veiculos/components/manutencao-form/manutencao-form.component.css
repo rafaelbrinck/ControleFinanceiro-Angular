@@ -1,54 +1,90 @@
-.chip-servico {
-  background: #f1f5f9;
+.rotulo {
+  display: block;
+  margin: 0 0 0.3rem 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 700;
   color: #475569;
+}
+
+.campo {
+  min-height: 48px;
+  border-radius: 0.9rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
   font-size: 0.85rem;
   font-weight: 600;
-  padding: 0.65rem 0.95rem;
-  min-height: 40px;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.15s ease;
+  color: #334155;
 }
 
-@media (hover: hover) {
-  .chip-servico:hover {
-    transform: translateY(-1px);
-  }
+.chip--on {
+  border-color: var(--vei-accent, #0284c7);
+  background: var(--vei-accent-soft, #e0f2fe);
+  color: var(--vei-accent-strong, #0369a1);
 }
 
-.chip-servico.ativo {
-  background: #4f46e5;
-  color: #fff;
+.servicos {
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
 }
 
-.servico-linha {
-  flex-wrap: wrap;
+.servico {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 60px;
+  padding: 0.4rem 0.5rem 0.4rem 1rem;
 }
 
-.servico-valor {
-  max-width: 140px;
-  flex-shrink: 0;
+.servico + .servico {
+  border-top: 1px solid #f1f5f9;
 }
 
-@media (max-width: 575.98px) {
-  .servico-linha {
-    flex-direction: column;
-    align-items: stretch !important;
-  }
-
-  .servico-valor {
-    max-width: none;
-    width: 100%;
-  }
+.servico--total {
+  min-height: 48px;
+  padding-right: 1rem;
+  background: #f8fafc;
 }
 
-.manutencao-form .btn {
-  min-height: 44px;
+.dinheiro {
+  position: relative;
+  width: 130px;
+  flex: none;
 }
 
-.manutencao-form .form-control,
-.manutencao-form .form-select {
-  font-size: 16px; /* evita zoom no iOS */
+.dinheiro span {
+  position: absolute;
+  top: 50%;
+  left: 0.8rem;
+  transform: translateY(-50%);
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+.dinheiro .campo {
+  padding-left: 2.2rem;
+  font-weight: 700;
+}
+
+.dica {
+  display: block;
+  margin: -0.6rem 0 0 0.2rem;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.acao {
+  min-height: 48px;
 }

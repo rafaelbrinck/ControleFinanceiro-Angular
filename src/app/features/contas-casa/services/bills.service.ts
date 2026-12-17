@@ -8,6 +8,7 @@ import {
   ContaUpdate,
 } from '@app/shared/models/conta';
 import { FamilyService } from './family.service';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 @Injectable({
   providedIn: 'root',
@@ -69,7 +70,7 @@ export class BillsService {
         .order('data_vencimento', { ascending: true });
 
       if (error) {
-        console.error('Erro ao buscar contas do mês:', error.message);
+        registrarErro('casa', 'Erro ao buscar contas do mês', error);
         this.atualizarContas([]);
         this.cacheMesKey = null;
         return [];
@@ -111,7 +112,7 @@ export class BillsService {
       .order('data_vencimento', { ascending: true });
 
     if (error) {
-      console.error('Erro ao buscar contas do período:', error.message);
+      registrarErro('casa', 'Erro ao buscar contas do período', error);
       return [];
     }
 
@@ -148,7 +149,7 @@ export class BillsService {
       );
 
     if (error || !data) {
-      console.error('Erro ao criar conta(s):', error?.message);
+      registrarErro('casa', 'Erro ao criar conta(s)', error);
       return [];
     }
 
@@ -176,7 +177,7 @@ export class BillsService {
     const { error } = await supabase.from('Contas').update(conta).eq('id', id);
 
     if (error) {
-      console.error('Erro ao atualizar conta:', error.message);
+      registrarErro('casa', 'Erro ao atualizar conta', error);
       if (anterior) {
         this.inserirContaOrdenada(anterior);
       }
@@ -195,7 +196,7 @@ export class BillsService {
     const { error } = await supabase.from('Contas').delete().eq('id', id);
 
     if (error) {
-      console.error('Erro ao deletar conta:', error.message);
+      registrarErro('casa', 'Erro ao deletar conta', error);
       if (anterior) {
         this.inserirContaOrdenada(anterior);
       }
@@ -246,7 +247,7 @@ export class BillsService {
       .lte('data_vencimento', fim);
 
     if (error) {
-      console.error('Erro ao buscar contas fixas:', error.message);
+      registrarErro('casa', 'Erro ao buscar contas fixas', error);
       return [];
     }
 
@@ -365,7 +366,7 @@ export class BillsService {
       );
 
     if (error) {
-      console.error('Erro ao importar contas fixas:', error.message);
+      registrarErro('casa', 'Erro ao importar contas fixas', error);
       return [];
     }
 

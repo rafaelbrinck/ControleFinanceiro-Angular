@@ -21,6 +21,7 @@ import {
   historicoPronto,
   obterIdUsuarioAutenticado,
 } from './dieta-recurso';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 const COLUNAS = 'id, created_at, data_registro, tempo, tipo_exercicio';
 const MSG_SESSAO = 'Sua sessão expirou. Entre novamente para continuar.';
@@ -132,7 +133,7 @@ export class DietaExercicioService {
   }
 
   private falha(log: string, detalhe: string, mensagem: string): ResultadoOperacao {
-    console.error(`${log}:`, detalhe);
+    registrarErro('dieta', log, detalhe);
     return { ok: false, erro: mensagem };
   }
 

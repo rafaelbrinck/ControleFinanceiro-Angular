@@ -21,6 +21,7 @@ import { DietaConquistasService } from './dieta-conquistas.service';
 import { DietaGamificacaoService } from './dieta-gamificacao.service';
 import { DietaPesoService } from './dieta-peso.service';
 import { RecursoDieta, obterIdUsuarioAutenticado } from './dieta-recurso';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 export { TIPOS_META_SEMANAL } from '../utils/dieta-metas';
 
@@ -175,7 +176,7 @@ export class DietaMetasService {
       .order('created_at', { ascending: true })
       .limit(1);
     if (error) {
-      console.error('Erro ao ler perfil:', error.message);
+      registrarErro('dieta', 'Erro ao ler perfil', error);
       return vazio;
     }
     const l = (data?.[0] ?? {}) as Record<string, unknown>;
@@ -277,7 +278,7 @@ export class DietaMetasService {
   }
 
   private falha(log: string, detalhe: string, mensagem: string): ResultadoOperacao {
-    console.error(`${log}:`, detalhe);
+    registrarErro('dieta', log, detalhe);
     return { ok: false, erro: mensagem };
   }
 

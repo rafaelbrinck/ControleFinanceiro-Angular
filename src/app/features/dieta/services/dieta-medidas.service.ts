@@ -10,6 +10,7 @@ import {
   validarMedidaEntrada,
 } from '../utils/dieta-medidas';
 import { ErroDieta, RecursoDieta, buscarTodasPaginas, obterIdUsuarioAutenticado } from './dieta-recurso';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 const TABELA = 'dieta_medidas';
 const COLUNAS = ['id', 'data_medicao', 'observacao', 'created_at', ...CHAVES_MEDIDAS].join(', ');
@@ -88,7 +89,7 @@ export class DietaMedidasService {
   }
 
   private falha(log: string, detalhe: string, mensagem: string): ResultadoOperacao {
-    console.error(`${log}:`, detalhe);
+    registrarErro('dieta', log, detalhe);
     if (DIA_REPETIDO.test(detalhe)) {
       return { ok: false, erro: 'Já existe uma medição nesse dia. Abra a do histórico para editar.' };
     }

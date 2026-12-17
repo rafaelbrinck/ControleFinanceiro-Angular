@@ -1,0 +1,72 @@
+<div class="vei-pagina">
+  <app-vei-page-header titulo="Meus veículos" icone="bi-car-front" subtitulo="Cadastro e km de cada veículo">
+    @if (veiculos().length) {
+      <button type="button" class="btn btn-vei rounded-pill fw-bold px-4 acao" (click)="novo()">
+        <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Novo veículo
+      </button>
+    }
+  </app-vei-page-header>
+
+  @if (!iniciado()) {
+    <div class="cartao p-3"><app-vei-estado [linhas]="3" /></div>
+  } @else if (!veiculos().length) {
+    <app-vei-estado estado="vazio" icone="bi-car-front" titulo="Cadastre seu veículo"
+      mensagem="Com o veículo cadastrado você registra abastecimentos e manutenções e acompanha o consumo.">
+      <button type="button" class="btn btn-vei rounded-pill fw-bold px-4 acao" (click)="novo()">Cadastrar veículo</button>
+    </app-vei-estado>
+  } @else {
+    <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+      @for (v of veiculos(); track v.id) {
+        <li>
+          <button type="button" class="veiculo cartao" [class.veiculo--ativo]="ativo()?.id === v.id" (click)="abrir(v)">
+            <span class="icone" aria-hidden="true"><i class="bi {{ icone(v.tipo) }}"></i></span>
+            <span class="corpo">
+              <span class="d-flex align-items-center gap-2">
+                <span class="fw-bold text-dark text-truncate">{{ v.nome }}</span>
+                @if (ativo()?.id === v.id) {
+                  <span class="em-uso">em uso</span>
+                }
+              </span>
+              <small class="d-block text-muted text-truncate">{{ descricao(v) }}</small>
+              <small class="d-block km"><i class="bi bi-signpost-2 me-1" aria-hidden="true"></i>{{ km(v.odometro_base ?? 0) }}</small>
+            </span>
+            <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+@if (painel(); as p) {
+  <app-vei-sheet [titulo]="tituloPainel()" (fechar)="fechar()">
+    @if (p.modo === 'detalhe') {
+      <dl class="dados mb-3">
+        <dt>Tipo</dt><dd>{{ tipo(p.veiculo.tipo) }}</dd>
+        <dt>Km atual</dt><dd>{{ km(p.veiculo.odometro_base ?? 0) }}</dd>
+        @if (p.veiculo.marca || p.veiculo.modelo) {
+          <dt>Modelo</dt><dd>{{ [p.veiculo.marca, p.veiculo.modelo].join(' ').trim() }}</dd>
+        }
+        @if (p.veiculo.placa) {
+          <dt>Placa</dt><dd>{{ p.veiculo.placa }}</dd>
+        }
+        @if (p.veiculo.ano) {
+          <dt>Ano</dt><dd>{{ p.veiculo.ano }}</dd>
+        }
+      </dl>
+      <div class="d-flex flex-column gap-2">
+        @if (ativo()?.id !== p.veiculo.id) {
+          <button type="button" class="btn btn-vei rounded-pill fw-bold acao" (click)="usar(p.veiculo)">Usar este veículo</button>
+        }
+        <button type="button" class="btn btn-light rounded-pill fw-semibold acao" (click)="editar(p.veiculo)">
+          <i class="bi bi-pencil me-1" aria-hidden="true"></i> Editar ou corrigir km
+        </button>
+        <button type="button" class="btn btn-link text-danger fw-semibold text-decoration-none acao" (click)="excluir(p.veiculo)" [disabled]="excluindo()">
+          Excluir veículo
+        </button>
+      </div>
+    } @else {
+      <app-veiculo-form [veiculo]="p.modo === 'editar' ? p.veiculo : null" (salvo)="aoSalvar($event)" (cancelado)="fechar()" />
+    }
+  </app-vei-sheet>
+}

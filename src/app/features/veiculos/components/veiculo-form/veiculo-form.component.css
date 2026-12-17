@@ -1,0 +1,66 @@
+.rotulo {
+  display: block;
+  margin: 0 0 0.3rem 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.opcional {
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.campo {
+  min-height: 48px;
+  border-radius: 0.9rem;
+}
+
+.ano {
+  width: 7rem;
+  flex: none;
+}
+
+.dica {
+  display: block;
+  margin: 0.3rem 0 0 0.15rem;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.tipos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+}
+
+.tipo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.9rem;
+  background: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.tipo--on {
+  border-color: var(--vei-accent, #0284c7);
+  background: var(--vei-accent-soft, #e0f2fe);
+  color: var(--vei-accent-strong, #0369a1);
+}
+
+.erros {
+  padding: 0.75rem 0.9rem 0.75rem 1.9rem;
+  border-radius: 0.9rem;
+  background: #fef2f2;
+  font-size: 0.85rem;
+  color: #b91c1c;
+}
+
+.acao {
+  min-height: 48px;
+}

@@ -17,6 +17,7 @@ import {
   historicoPronto,
   obterIdUsuarioAutenticado,
 } from './dieta-recurso';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 /** Quantidade de medições usadas no indicador de evolução do dashboard. */
 const PONTOS_EVOLUCAO = 8;
@@ -124,7 +125,7 @@ export class DietaPesoService {
   }
 
   private falha(log: string, detalhe: string, mensagem: string): ResultadoOperacao {
-    console.error(`${log}:`, detalhe);
+    registrarErro('dieta', log, detalhe);
     return { ok: false, erro: mensagem };
   }
 
@@ -164,7 +165,7 @@ export class DietaPesoService {
     ]);
 
     // A meta é complementar: falha no perfil não derruba o card de peso.
-    if (perfil.error) console.error('Erro ao carregar perfil da dieta:', perfil.error.message);
+    if (perfil.error) registrarErro('dieta', 'Erro ao carregar perfil da dieta', perfil.error);
     const meta = perfil.data?.[0]?.peso_meta;
     const pesoMeta = meta != null && Number.isFinite(Number(meta)) ? Number(meta) : null;
 

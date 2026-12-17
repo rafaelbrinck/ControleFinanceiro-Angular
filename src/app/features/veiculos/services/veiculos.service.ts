@@ -10,16 +10,18 @@ import {
   GastoPorCategoria,
   ManutencaoCreate,
   ManutencaoDetalhada,
-  RelatorioCombustivel,
   RelatorioManutencao,
   RelatorioVeiculo,
   ResumoGastosMes,
   TipoServico,
-  TrechoConsumo,
   Veiculo,
   VeiculoCreate,
   VeiculoUpdate,
 } from '@app/shared/models/veiculo';
+import { registrarErro } from '@app/core/logs/registro-erros';
+import { montarRelatorioCombustivel } from '../utils/veiculos-consumo';
+import { MarcoOdometro, maiorOdometro } from '../utils/veiculos-validacao';
+import { HistoricoVeiculo } from '../utils/veiculos-relatorio';
 
 const TIMELINE_PAGE_SIZE = 20;
 /** Lookback máximo de abastecimentos para cálculo de consumo (km/L). */
@@ -69,6 +71,12 @@ export class VeiculosService {
   readonly carregandoRelatorio = signal(false);
   readonly carregando = signal(false);
   readonly carregandoMaisTimeline = signal(false);
+  /** Muda a cada lançamento salvo, editado ou excluído (telas recarregam o histórico). */
+  readonly versaoDados = signal(0);
+
+  /** Histórico completo do veículo (Histórico e Relatórios), em memória. */
+  private historicoCache: { idVeiculo: number; dados: HistoricoVeiculo } | null = null;
+  private historicoEmAndamento: { idVeiculo: number; promessa: Promise<HistoricoVeiculo | null> } | null = null;
 
   constructor(
     private loginService: LoginService,
@@ -84,6 +92,8 @@ export class VeiculosService {
     this.loadTimelineSeq += 1;
     this.loadRelatorioSeq += 1;
     this.resetCacheMes();
+    this.historicoCache = null;
+    this.historicoEmAndamento = null;
     this.veiculosSubject.next([]);
     this.timelineSubject.next([]);
     this.veiculos.set([]);
@@ -121,7 +131,7 @@ export class VeiculosService {
         .order('nome', { ascending: true });
 
       if (error) {
-        console.error('Erro ao listar veículos:', error.message);
+        registrarErro('veiculos', 'Erro ao listar veículos', error);
         this.atualizarVeiculos([]);
         this.veiculosCachePronto = false;
         return [];
@@ -174,7 +184,7 @@ export class VeiculosService {
       .single();
 
     if (error || !data) {
-      console.error('Erro ao criar veículo:', error?.message);
+      registrarErro('veiculos', 'Erro ao criar veículo', error);
       return null;
     }
 
@@ -203,7 +213,7 @@ export class VeiculosService {
       .eq('id_usuario', userId);
 
     if (error) {
-      console.error('Erro ao atualizar veículo:', error.message);
+      registrarErro('veiculos', 'Erro ao atualizar veículo', error);
       if (anterior) {
         this.patchVeiculoLocal(id, anterior);
       }
@@ -229,7 +239,7 @@ export class VeiculosService {
       .eq('id_usuario', userId);
 
     if (error) {
-      console.error('Erro ao excluir veículo:', error.message);
+      registrarErro('veiculos', 'Erro ao excluir veículo', error);
       return false;
     }
 
@@ -239,6 +249,121 @@ export class VeiculosService {
       this.selecionarVeiculo(restante[0]?.id ?? null);
     }
     return true;
+  }
+
+  /** Quantos abastecimentos e manutenções o veículo tem. Null se não deu para ler. */
+  async contarLancamentos(idVeiculo: number): Promise<{ abastecimentos: number; manutencoes: number } | null> {
+    const [abs, man] = await Promise.all([
+      supabase.from('Abastecimentos').select('id', { count: 'exact', head: true }).eq('id_veiculo', idVeiculo),
+      supabase.from('Manutencoes').select('id', { count: 'exact', head: true }).eq('id_veiculo', idVeiculo),
+    ]);
+    if (abs.error || man.error) {
+      registrarErro('veiculos', 'Erro ao contar lançamentos do veículo', abs.error ?? man.error);
+      return null;
+    }
+    return { abastecimentos: abs.count ?? 0, manutencoes: man.count ?? 0 };
+  }
+
+  /**
+   * Data e km de tudo que já foi lançado no veículo (abastecimentos e
+   * manutenções), para validar um lançamento novo. Null se não conseguiu ler.
+   */
+  async carregarMarcosOdometro(idVeiculo: number): Promise<MarcoOdometro[] | null> {
+    const [abs, man] = await Promise.all([
+      supabase.from('Abastecimentos').select('id, data, odometro').eq('id_veiculo', idVeiculo),
+      supabase.from('Manutencoes').select('id, data, odometro').eq('id_veiculo', idVeiculo),
+    ]);
+    if (abs.error || man.error) {
+      registrarErro('veiculos', 'Erro ao carregar km do histórico', abs.error ?? man.error);
+      return null;
+    }
+    const marco = (tipo: MarcoOdometro['tipo']) => (r: { id: unknown; data: unknown; odometro: unknown }) => ({
+      tipo,
+      id: Number(r.id),
+      data: String(r.data ?? '').slice(0, 10),
+      odometro: Number(r.odometro ?? 0),
+    });
+    return [...(abs.data ?? []).map(marco('abastecimento')), ...(man.data ?? []).map(marco('manutencao'))];
+  }
+
+  /**
+   * Depois de excluir um registro que tinha o maior km, volta o km do veículo
+   * para o maior km que sobrou. Destrava o caso de km digitado errado.
+   */
+  private async reajustarOdometroAposExclusao(idVeiculo: number, odometroRemovido: number): Promise<void> {
+    const veiculo = this.veiculos().find((v) => v.id === idVeiculo);
+    const atual = Number(veiculo?.odometro_base ?? 0);
+    if (!veiculo || odometroRemovido < atual) return;
+
+    const marcos = await this.carregarMarcosOdometro(idVeiculo);
+    if (!marcos) return;
+    const maior = maiorOdometro(marcos);
+    if (maior == null || maior >= atual) return;
+
+    this.patchOdometroLocal(idVeiculo, maior);
+    await this.persistirOdometroNoBanco(idVeiculo, maior);
+  }
+
+  // ─── Histórico completo ────────────────────────────────────
+
+  /**
+   * Todos os abastecimentos e manutenções do veículo (paginando de 1000 em
+   * 1000). Fica em memória até algum lançamento mudar. Null se falhou.
+   */
+  async carregarHistoricoCompleto(idVeiculo: number, forcar = false): Promise<HistoricoVeiculo | null> {
+    if (!forcar && this.historicoCache?.idVeiculo === idVeiculo) return this.historicoCache.dados;
+    if (!forcar && this.historicoEmAndamento?.idVeiculo === idVeiculo) return this.historicoEmAndamento.promessa;
+
+    const promessa = (async (): Promise<HistoricoVeiculo | null> => {
+      try {
+        const [abs, man] = await Promise.all([
+          this.todasAsPaginas((de, ate) =>
+            supabase.from('Abastecimentos').select('*').eq('id_veiculo', idVeiculo).order('data').order('id').range(de, ate),
+          ),
+          this.todasAsPaginas((de, ate) =>
+            supabase
+              .from('Manutencoes')
+              .select('*, Manutencao_Servicos ( id_manutencao, id_tipo_servico, valor_servico, TiposServico ( id, nome ) )')
+              .eq('id_veiculo', idVeiculo)
+              .order('data')
+              .order('id')
+              .range(de, ate),
+          ),
+        ]);
+        const dados: HistoricoVeiculo = {
+          abastecimentos: abs.map((a) => this.normalizarAbastecimento(a)),
+          manutencoes: man.map((m) => this.normalizarManutencao(m)),
+        };
+        this.historicoCache = { idVeiculo, dados };
+        return dados;
+      } catch (e) {
+        registrarErro('veiculos', 'Erro ao carregar histórico completo', e);
+        return null;
+      } finally {
+        this.historicoEmAndamento = null;
+      }
+    })();
+    this.historicoEmAndamento = { idVeiculo, promessa };
+    return promessa;
+  }
+
+  private async todasAsPaginas(
+    montar: (de: number, ate: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>,
+  ): Promise<Record<string, unknown>[]> {
+    const linhas: Record<string, unknown>[] = [];
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await montar(de, de + 999);
+      if (error) throw error;
+      const pagina = (data ?? []) as Record<string, unknown>[];
+      linhas.push(...pagina);
+      if (pagina.length < 1000) return linhas;
+    }
+  }
+
+  /** Algum lançamento mudou: o histórico em memória deixa de valer. */
+  private dadosMudaram(): void {
+    this.historicoCache = null;
+    this.versaoDados.update((v) => v + 1);
   }
 
   // ─── Tipos de serviço (cache em memória) ───────────────────
@@ -254,7 +379,7 @@ export class VeiculosService {
       .order('nome', { ascending: true });
 
     if (error) {
-      console.error('Erro ao listar tipos de serviço:', error.message);
+      registrarErro('veiculos', 'Erro ao listar tipos de serviço', error);
       this.tiposServico.set([]);
       this.tiposCachePronto = false;
       return [];
@@ -301,7 +426,7 @@ export class VeiculosService {
       .maybeSingle();
 
     if (error) {
-      console.error('Erro ao buscar último valor/litro:', error.message);
+      registrarErro('veiculos', 'Erro ao buscar último valor/litro', error);
       return null;
     }
 
@@ -378,11 +503,12 @@ export class VeiculosService {
       if (data?.id != null) {
         await supabase.from('Abastecimentos').delete().eq('id', data.id);
       }
+      void this.reajustarOdometroAposExclusao(payload.id_veiculo, payload.odometro);
       return;
     }
 
     if (error || !data) {
-      console.error('Erro ao criar abastecimento:', error?.message);
+      registrarErro('veiculos', 'Erro ao criar abastecimento', error);
       this.absMesCache = this.absMesCache.filter((a) => a.id !== tempId);
       this.reconstruirTimelineDoCache();
       this.recalcularResumoDoCache();
@@ -407,6 +533,7 @@ export class VeiculosService {
     }
 
     this.invalidarRelatorioSeMesmoVeiculo(payload.id_veiculo, payload.data);
+    this.dadosMudaram();
   }
 
   /** @deprecated Prefira `registrarAbastecimentoOtimista`. */
@@ -425,7 +552,7 @@ export class VeiculosService {
       .single();
 
     if (error || !data) {
-      console.error('Erro ao criar abastecimento:', error?.message);
+      registrarErro('veiculos', 'Erro ao criar abastecimento', error);
       return null;
     }
 
@@ -434,7 +561,8 @@ export class VeiculosService {
     return criado;
   }
 
-  async deletarAbastecimento(id: number): Promise<boolean> {
+  /** `registro` ajuda a acertar o km quando o item não está no mês aberto. */
+  async deletarAbastecimento(id: number, registro?: Abastecimento): Promise<boolean> {
     // Item ainda não sincronizado: cancela o persist e remove só da UI
     if (id < 0) {
       this.tempsCancelados.add(id);
@@ -457,7 +585,7 @@ export class VeiculosService {
       .eq('id', id);
 
     if (error) {
-      console.error('Erro ao excluir abastecimento:', error.message);
+      registrarErro('veiculos', 'Erro ao excluir abastecimento', error);
       if (removido) {
         this.absMesCache = [removido, ...this.absMesCache];
         this.reconstruirTimelineDoCache();
@@ -467,6 +595,9 @@ export class VeiculosService {
     }
 
     this.invalidarRelatorioAtual();
+    const alvo = removido ?? registro;
+    if (alvo) void this.reajustarOdometroAposExclusao(alvo.id_veiculo, alvo.odometro);
+    this.dadosMudaram();
     return true;
   }
 
@@ -542,11 +673,12 @@ export class VeiculosService {
           .eq('id_manutencao', idReal);
         await supabase.from('Manutencoes').delete().eq('id', idReal);
       }
+      void this.reajustarOdometroAposExclusao(payload.id_veiculo, payload.odometro);
       return;
     }
 
     if (error || !data) {
-      console.error('Erro ao criar manutenção:', error?.message);
+      registrarErro('veiculos', 'Erro ao criar manutenção', error);
       this.rollbackManutencaoTemp(tempId, payload, odometroAnterior);
       this.alertaService.erro(
         'Sincronização',
@@ -569,7 +701,7 @@ export class VeiculosService {
         .insert(linhas);
 
       if (erroServicos) {
-        console.error('Erro ao vincular serviços:', erroServicos.message);
+        registrarErro('veiculos', 'Erro ao vincular serviços', erroServicos);
         await supabase.from('Manutencoes').delete().eq('id', idManutencao);
         this.rollbackManutencaoTemp(tempId, payload, odometroAnterior);
         this.alertaService.erro(
@@ -588,6 +720,7 @@ export class VeiculosService {
         .delete()
         .eq('id_manutencao', idManutencao);
       await supabase.from('Manutencoes').delete().eq('id', idManutencao);
+      void this.reajustarOdometroAposExclusao(payload.id_veiculo, payload.odometro);
       return;
     }
 
@@ -616,6 +749,7 @@ export class VeiculosService {
     }
 
     this.invalidarRelatorioSeMesmoVeiculo(payload.id_veiculo, payload.data);
+    this.dadosMudaram();
   }
 
   private rollbackManutencaoTemp(
@@ -644,7 +778,7 @@ export class VeiculosService {
       .single();
 
     if (error || !data) {
-      console.error('Erro ao criar manutenção:', error?.message);
+      registrarErro('veiculos', 'Erro ao criar manutenção', error);
       return null;
     }
 
@@ -662,7 +796,7 @@ export class VeiculosService {
         .insert(linhas);
 
       if (erroServicos) {
-        console.error('Erro ao vincular serviços:', erroServicos.message);
+        registrarErro('veiculos', 'Erro ao vincular serviços', erroServicos);
         await supabase.from('Manutencoes').delete().eq('id', idManutencao);
         return null;
       }
@@ -671,7 +805,8 @@ export class VeiculosService {
     return this.normalizarManutencao(data as Record<string, unknown>);
   }
 
-  async deletarManutencao(id: number): Promise<boolean> {
+  /** `registro` ajuda a acertar o km quando o item não está no mês aberto. */
+  async deletarManutencao(id: number, registro?: ManutencaoDetalhada): Promise<boolean> {
     if (id < 0) {
       this.tempsCancelados.add(id);
       this.manMesCache = this.manMesCache.filter((m) => m.id !== id);
@@ -693,7 +828,7 @@ export class VeiculosService {
       .eq('id_manutencao', id);
 
     if (erroServicos) {
-      console.error('Erro ao limpar serviços:', erroServicos.message);
+      registrarErro('veiculos', 'Erro ao limpar serviços', erroServicos);
       if (removida) {
         this.manMesCache = [removida, ...this.manMesCache];
         this.reconstruirTimelineDoCache();
@@ -704,7 +839,7 @@ export class VeiculosService {
 
     const { error } = await supabase.from('Manutencoes').delete().eq('id', id);
     if (error) {
-      console.error('Erro ao excluir manutenção:', error.message);
+      registrarErro('veiculos', 'Erro ao excluir manutenção', error);
       if (removida) {
         this.manMesCache = [removida, ...this.manMesCache];
         this.reconstruirTimelineDoCache();
@@ -714,7 +849,110 @@ export class VeiculosService {
     }
 
     this.invalidarRelatorioAtual();
+    const alvo = removida ?? registro;
+    if (alvo) void this.reajustarOdometroAposExclusao(alvo.id_veiculo, alvo.odometro);
+    this.dadosMudaram();
     return true;
+  }
+
+  /**
+   * Edita um abastecimento já salvo (espera o banco responder).
+   * Depois recarrega o mês aberto e ajusta o km do veículo.
+   */
+  async atualizarAbastecimento(id: number, payload: AbastecimentoCreate, original?: Abastecimento): Promise<boolean> {
+    if (id < 0) return false;
+    const anterior = this.absMesCache.find((a) => a.id === id) ?? original ?? null;
+    const { id_veiculo, ...campos } = payload;
+    const { error } = await supabase
+      .from('Abastecimentos')
+      .update({ ...campos, completou_tanque: payload.completou_tanque ?? false })
+      .eq('id', id)
+      .eq('id_veiculo', id_veiculo);
+
+    if (error) {
+      registrarErro('veiculos', 'Erro ao editar abastecimento', error);
+      return false;
+    }
+    this.ultimoValorLitroCache.delete(id_veiculo);
+    await this.depoisDeEditar(id_veiculo, payload.odometro, anterior?.odometro ?? null);
+    return true;
+  }
+
+  /**
+   * Edita uma manutenção já salva. Os serviços são acertados um a um
+   * (remove os desmarcados, atualiza valores, inclui os novos).
+   */
+  async atualizarManutencao(id: number, payload: ManutencaoCreate, original?: ManutencaoDetalhada): Promise<boolean> {
+    if (id < 0) return false;
+    const anterior = this.manMesCache.find((m) => m.id === id) ?? original ?? null;
+    const { servicos, id_veiculo, ...campos } = payload;
+
+    const { error } = await supabase.from('Manutencoes').update(campos).eq('id', id).eq('id_veiculo', id_veiculo);
+    if (error) {
+      registrarErro('veiculos', 'Erro ao editar manutenção', error);
+      return false;
+    }
+
+    const { data: atuais, error: erroLer } = await supabase
+      .from('Manutencao_Servicos')
+      .select('id_tipo_servico, valor_servico')
+      .eq('id_manutencao', id);
+    if (erroLer) {
+      registrarErro('veiculos', 'Erro ao ler serviços da manutenção', erroLer);
+      return false;
+    }
+
+    const antes = new Map((atuais ?? []).map((s) => [Number(s.id_tipo_servico), Number(s.valor_servico)]));
+    const depois = new Map(servicos.map((s) => [s.id_tipo_servico, s.valor_servico]));
+    const removidos = [...antes.keys()].filter((t) => !depois.has(t));
+    const novos = servicos.filter((s) => !antes.has(s.id_tipo_servico));
+    const alterados = servicos.filter((s) => antes.has(s.id_tipo_servico) && antes.get(s.id_tipo_servico) !== s.valor_servico);
+
+    const passos = [
+      ...(removidos.length
+        ? [supabase.from('Manutencao_Servicos').delete().eq('id_manutencao', id).in('id_tipo_servico', removidos)]
+        : []),
+      ...alterados.map((s) =>
+        supabase
+          .from('Manutencao_Servicos')
+          .update({ valor_servico: s.valor_servico })
+          .eq('id_manutencao', id)
+          .eq('id_tipo_servico', s.id_tipo_servico),
+      ),
+      ...(novos.length
+        ? [
+            supabase.from('Manutencao_Servicos').insert(
+              novos.map((s) => ({ id_manutencao: id, id_tipo_servico: s.id_tipo_servico, valor_servico: s.valor_servico })),
+            ),
+          ]
+        : []),
+    ];
+    const resultados = await Promise.all(passos);
+    const falha = resultados.find((r) => r.error);
+    await this.depoisDeEditar(id_veiculo, payload.odometro, anterior?.odometro ?? null);
+    if (falha?.error) {
+      registrarErro('veiculos', 'Erro ao editar serviços da manutenção', falha.error);
+      return false;
+    }
+    return true;
+  }
+
+  /** Recarrega o mês aberto e acerta o km do veículo depois de uma edição. */
+  private async depoisDeEditar(idVeiculo: number, odometroNovo: number, odometroAntigo: number | null): Promise<void> {
+    this.invalidarRelatorioAtual();
+    this.dadosMudaram();
+    const veiculo = this.veiculos().find((v) => v.id === idVeiculo);
+    const base = Number(veiculo?.odometro_base ?? 0);
+    if (veiculo && odometroNovo > base) {
+      this.patchOdometroLocal(idVeiculo, odometroNovo);
+      await this.persistirOdometroNoBanco(idVeiculo, odometroNovo);
+    } else if (odometroAntigo != null && odometroAntigo > odometroNovo) {
+      await this.reajustarOdometroAposExclusao(idVeiculo, odometroAntigo);
+    }
+    const ctx = this.contextoMes;
+    if (ctx && ctx.idVeiculo === idVeiculo) {
+      await this.carregarTimelineEResumo(ctx.idVeiculo, ctx.mes, ctx.ano, true);
+    }
   }
 
   // ─── Timeline + resumo do mês ──────────────────────────────
@@ -783,10 +1021,10 @@ export class VeiculosService {
       }
 
       if (absRes.error) {
-        console.error('Erro abastecimentos:', absRes.error.message);
+        registrarErro('veiculos', 'Erro abastecimentos', absRes.error);
       }
       if (manRes.error) {
-        console.error('Erro manutenções:', manRes.error.message);
+        registrarErro('veiculos', 'Erro manutenções', manRes.error);
       }
 
       this.absMesCache = (absRes.data ?? []).map((a) =>
@@ -925,13 +1163,13 @@ export class VeiculosService {
       }
 
       if (absPeriodoRes.error) {
-        console.error('Erro relatório combustível:', absPeriodoRes.error.message);
+        registrarErro('veiculos', 'Erro relatório combustível', absPeriodoRes.error);
       }
       if (absLookbackRes.error) {
-        console.error('Erro lookback combustível:', absLookbackRes.error.message);
+        registrarErro('veiculos', 'Erro lookback combustível', absLookbackRes.error);
       }
       if (manRes.error) {
-        console.error('Erro relatório manutenção:', manRes.error.message);
+        registrarErro('veiculos', 'Erro relatório manutenção', manRes.error);
       }
 
       const absPeriodo = (absPeriodoRes.data ?? []).map((a) =>
@@ -944,7 +1182,7 @@ export class VeiculosService {
         this.normalizarManutencao(m as Record<string, unknown>),
       );
 
-      const combustivel = this.montarRelatorioCombustivel(
+      const combustivel = montarRelatorioCombustivel(
         lookback,
         absPeriodo,
         inicio,
@@ -1009,7 +1247,7 @@ export class VeiculosService {
       .eq('id_usuario', userId);
 
     if (error) {
-      console.error('Erro ao sincronizar odômetro:', error.message);
+      registrarErro('veiculos', 'Erro ao sincronizar odômetro', error);
     }
   }
 
@@ -1102,82 +1340,6 @@ export class VeiculosService {
       litros: 0,
       mediaLitro: 0,
     };
-  }
-
-  private montarRelatorioCombustivel(
-    lookback: Abastecimento[],
-    absPeriodo: Abastecimento[],
-    inicio: string | null,
-    fim: string | null,
-  ): RelatorioCombustivel {
-    const totalGasto = absPeriodo.reduce((s, a) => s + a.valor_total, 0);
-    const totalLitros = absPeriodo.reduce((s, a) => s + a.litros, 0);
-    const mediaPrecoLitro = totalLitros > 0 ? totalGasto / totalLitros : 0;
-
-    const trechos = this.calcularTrechosConsumo(lookback).filter((t) => {
-      if (!inicio || !fim) return true;
-      return t.ate >= inicio && t.ate <= fim;
-    });
-
-    const kmTotal = trechos.reduce((s, t) => s + t.km, 0);
-    const litrosTrechos = trechos.reduce((s, t) => s + t.litros, 0);
-    const custoTrechos = trechos.reduce((s, t) => s + t.custoPorKm * t.km, 0);
-
-    const consumoMedioKmL =
-      litrosTrechos > 0 ? kmTotal / litrosTrechos : null;
-    const custoMedioPorKm = kmTotal > 0 ? custoTrechos / kmTotal : null;
-
-    let melhor: TrechoConsumo | null = null;
-    let pior: TrechoConsumo | null = null;
-    for (const t of trechos) {
-      if (!melhor || t.kmPorLitro > melhor.kmPorLitro) melhor = t;
-      if (!pior || t.kmPorLitro < pior.kmPorLitro) pior = t;
-    }
-
-    return {
-      totalGasto,
-      totalLitros,
-      mediaPrecoLitro,
-      qtdAbastecimentos: absPeriodo.length,
-      consumoMedioKmL,
-      custoMedioPorKm,
-      melhorConsumo: melhor,
-      piorConsumo: pior,
-      trechos,
-      kmPercorridosEstimados: kmTotal,
-    };
-  }
-
-  private calcularTrechosConsumo(lista: Abastecimento[]): TrechoConsumo[] {
-    const ordenados = [...lista].sort((a, b) => {
-      const byOdo = a.odometro - b.odometro;
-      if (byOdo !== 0) return byOdo;
-      return a.data.localeCompare(b.data);
-    });
-
-    const trechos: TrechoConsumo[] = [];
-    for (let i = 1; i < ordenados.length; i++) {
-      const atual = ordenados[i];
-      const anterior = ordenados[i - 1];
-      if (!atual.completou_tanque) continue;
-
-      const km = atual.odometro - anterior.odometro;
-      if (km <= 0 || atual.litros <= 0) continue;
-
-      const kmPorLitro = km / atual.litros;
-      const custoPorKm =
-        atual.valor_total > 0 && km > 0 ? atual.valor_total / km : 0;
-
-      trechos.push({
-        de: anterior.data,
-        ate: atual.data,
-        km,
-        litros: atual.litros,
-        kmPorLitro,
-        custoPorKm,
-      });
-    }
-    return trechos;
   }
 
   private montarRelatorioManutencao(

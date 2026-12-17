@@ -16,6 +16,7 @@ import {
 } from './dieta-recurso';
 import { DietaConquistasService } from './dieta-conquistas.service';
 import { DietaGamificacaoService } from './dieta-gamificacao.service';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 const COLUNAS =
   'id, data_registro, tipo_refeicao, nome, quantidade, calorias, proteinas, carboidratos, gorduras, id_catalogo, gramas';
@@ -153,7 +154,7 @@ export class DietaAlimentacaoService {
   }
 
   private falha(log: string, detalhe: string, mensagem: string): ResultadoOperacao {
-    console.error(`${log}:`, detalhe);
+    registrarErro('dieta', log, detalhe);
     if (TABELA_AUSENTE.test(detalhe)) {
       return { ok: false, erro: 'A alimentação ainda não foi ativada no banco (falta rodar o SQL da etapa 08).' };
     }
@@ -205,7 +206,7 @@ export class DietaAlimentacaoService {
         .limit(1),
     ]);
     // A meta é complementar: sem ela (ou sem a coluna ainda), o card mostra só o consumido.
-    if (perfil.error) console.error('Erro ao carregar meta de calorias:', perfil.error.message);
+    if (perfil.error) registrarErro('dieta', 'Erro ao carregar meta de calorias', perfil.error);
     const linha = (perfil.data?.[0] ?? {}) as Record<string, unknown>;
     const positivo = (v: unknown) => {
       const n = Number(v);

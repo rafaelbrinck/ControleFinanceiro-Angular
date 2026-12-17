@@ -1,14 +1,81 @@
-.abastecimento-form .form-check-input {
-  width: 2.5em;
-  height: 1.35em;
-  min-width: 2.5em;
+.rotulo {
+  display: block;
+  margin: 0 0 0.3rem 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #475569;
 }
 
-.abastecimento-form .btn {
-  min-height: 44px;
+.campo {
+  min-height: 48px;
+  border-radius: 0.9rem;
 }
 
-.abastecimento-form .form-control,
-.abastecimento-form .form-select {
-  font-size: 16px; /* evita zoom no iOS */
+.dinheiro {
+  position: relative;
+}
+
+.dinheiro span {
+  position: absolute;
+  top: 50%;
+  left: 1rem;
+  transform: translateY(-50%);
+  font-weight: 700;
+  color: #64748b;
+}
+
+.campo--grande {
+  min-height: 60px;
+  padding-left: 3rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.litros {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 96px;
+}
+
+.litros strong {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 0.9rem;
+  border-radius: 0.9rem;
+  background: #f1f5f9;
+  font-size: 1.05rem;
+}
+
+.dica {
+  display: block;
+  margin: 0.3rem 0 0 0.2rem;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.dica--azul {
+  margin-top: -0.6rem;
+  color: var(--vei-accent-strong, #0369a1);
+}
+
+.tanque {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding: 0.6rem 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  cursor: pointer;
+}
+
+.tanque .form-check-input {
+  width: 2.6rem;
+  height: 1.4rem;
+}
+
+.acao {
+  min-height: 48px;
 }

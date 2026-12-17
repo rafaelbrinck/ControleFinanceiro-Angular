@@ -12,6 +12,7 @@ import {
   validarCodigo,
 } from '../utils/dieta-dupla';
 import { ErroDieta, RecursoDieta, obterIdUsuarioAutenticado } from './dieta-recurso';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 /**
  * Modo casal. Tudo passa pelas funções do banco (SQL 13), que usam o usuário da
@@ -67,7 +68,7 @@ export class DietaDuplaService {
       { onConflict: 'id_usuario' },
     );
     if (error) {
-      console.error('Erro ao salvar preferências da dupla:', error.message);
+      registrarErro('dieta', 'Erro ao salvar preferências da dupla', error);
       return { ok: false, erro: mensagemErroDupla(error.message) };
     }
     await Promise.all([this.preferencias.carregar(true), this.painel.carregar(true)]);
@@ -76,7 +77,7 @@ export class DietaDuplaService {
 
   private async concluir(error: { message: string } | null): Promise<ResultadoOperacao> {
     if (error) {
-      console.error('Erro na dupla:', error.message);
+      registrarErro('dieta', 'Erro na dupla', error);
       return { ok: false, erro: mensagemErroDupla(error.message) };
     }
     await this.painel.carregar(true);

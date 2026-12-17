@@ -16,6 +16,7 @@ import {
 import { DietaConquistasService } from './dieta-conquistas.service';
 import { DietaGamificacaoService } from './dieta-gamificacao.service';
 import { obterIdUsuarioAutenticado } from './dieta-recurso';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 const COLUNAS =
   'id, nome, categoria, unidade, kcal_100, proteinas_100, carboidratos_100, gorduras_100, porcao_nome, porcao_quantidade, origem, criado_por';
@@ -78,7 +79,7 @@ export class DietaCatalogoService {
       .eq('codigo_barras', codigo)
       .limit(1);
     if (error) {
-      console.error('Catálogo (código de barras):', error.message);
+      registrarErro('dieta', 'Catálogo (código de barras)', error);
       if (/codigo_barras|42703|PGRST204/.test(error.message)) return { tipo: 'erro', erro: MSG_SEM_CODIGO };
       return { tipo: 'erro', erro: this.traduzir(error.message, 'Não foi possível buscar no catálogo.') };
     }
@@ -95,7 +96,7 @@ export class DietaCatalogoService {
       const p = converterOpenFoodFacts(codigo, json.product);
       return p ? { tipo: 'externo', preenchimento: p } : { tipo: 'nao_encontrado' };
     } catch (e) {
-      console.error('Open Food Facts:', e);
+      registrarErro('dieta', 'Open Food Facts', e);
       // Sem resposta da base externa: segue para o cadastro manual com o código.
       return { tipo: 'nao_encontrado' };
     } finally {
@@ -197,7 +198,7 @@ export class DietaCatalogoService {
   }
 
   private traduzir(detalhe: string, padrao: string): string {
-    console.error('Catálogo de alimentos:', detalhe);
+    registrarErro('dieta', 'Catálogo de alimentos', detalhe);
     if (/dieta_catalogo_codigo_barras_unico/.test(detalhe)) return 'Esse código de barras já está cadastrado no catálogo.';
     if (/codigo_barras/.test(detalhe)) return MSG_SEM_CODIGO;
     if (/LIMITE_CATALOGO/.test(detalhe)) return 'Você atingiu o limite de 30 alimentos cadastrados por dia. Tente amanhã.';
