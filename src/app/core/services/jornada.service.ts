@@ -1,8 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { LoginService } from '@app/core/auth/services/login.service';
 import { supabase } from '@app/core/data/supabase/supabase.client';
 import { Jornada, TipoJornada } from '@app/shared/models/jornada';
+import { registrarErro } from '@app/core/logs/registro-erros';
 
 @Injectable({
   providedIn: 'root',
@@ -13,6 +14,8 @@ export class JornadaService {
     this.registrosSubject.asObservable();
 
   private fetchPromise: Promise<void> | null = null;
+  /** A última leitura falhou (a tela mostra "tentar de novo"). */
+  readonly falhouCarga = signal(false);
 
   constructor(private loginService: LoginService) {}
 
@@ -43,12 +46,36 @@ export class JornadaService {
       .order('created_at', { ascending: true });
 
     if (error || !data) {
-      console.error('Erro ao carregar jornada:', error?.message);
+      registrarErro('jornada', 'Erro ao carregar jornada', error);
+      this.falhouCarga.set(true);
       this.registrosSubject.next([]);
       return;
     }
 
+    this.falhouCarga.set(false);
+
     this.registrosSubject.next(data as Jornada[]);
+  }
+
+  /**
+   * Ponto esquecido: registra com o horário escolhido. O dono continua
+   * vindo da sessão; o banco só aceita id_user do próprio usuário (RLS).
+   */
+  async registrarPontoManual(tipo: TipoJornada, quando: Date): Promise<boolean> {
+    const userId = this.loginService.getUserLogado();
+    if (!userId) return false;
+
+    const { error } = await supabase
+      .from('controle_jornada')
+      .insert([{ tipo, id_user: userId, created_at: quando.toISOString() }]);
+
+    if (error) {
+      registrarErro('jornada', 'Erro ao registrar ponto esquecido', error);
+      return false;
+    }
+
+    await this.carregarRegistros(true);
+    return true;
   }
 
   async registrarPonto(tipo: TipoJornada): Promise<boolean> {
@@ -63,11 +90,11 @@ export class JornadaService {
     ]);
 
     if (error) {
-      console.error('Erro ao registrar ponto:', error.message);
+      registrarErro('jornada', 'Erro ao registrar ponto', error);
       return false;
     }
 
-    this.registrosSubject.next([]);
+    // Recarrega sem esvaziar antes (a tela não pisca).
     await this.carregarRegistros(true);
     return true;
   }
@@ -83,11 +110,11 @@ export class JornadaService {
       .eq('id_user', userId);
 
     if (error) {
-      console.error('Erro ao deletar ponto:', error.message);
+      registrarErro('jornada', 'Erro ao excluir ponto', error);
       return false;
     }
 
-    this.registrosSubject.next([]);
+    // Recarrega sem esvaziar antes (a tela não pisca).
     await this.carregarRegistros(true);
     return true;
   }

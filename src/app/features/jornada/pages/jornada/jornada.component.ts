@@ -1,244 +1,145 @@
-import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnInit } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AlertaService } from '@app/core/services/alerta.service';
 import { JornadaService } from '@app/core/services/jornada.service';
+import { Jornada, TipoJornada } from '@app/shared/models/jornada';
+import { JornadaPontoManualComponent } from '../../components/jornada-ponto-manual.component';
 import {
-  Jornada,
-  ResumoDiaJornada,
-  TipoJornada,
-  TopDiaJornada,
-} from '@app/shared/models/jornada';
+  Periodo,
+  diaLocal,
+  formatarDuracao,
+  formatarHora,
+  minutosDoDia,
+  montarPeriodos,
+  pausasDoDia,
+  proximoTipo,
+  resumoDoMes,
+  rotuloDia,
+  semanaDoDia,
+  somarDias,
+  tipoSugerido,
+} from '../../utils/jornada-calculo';
 
+/** Ponto do dia: bater entrada/saída, semana, mês e trechos do dia. */
 @Component({
   selector: 'app-jornada',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [JornadaPontoManualComponent],
   templateUrl: './jornada.component.html',
   styleUrl: './jornada.component.css',
 })
 export class JornadaComponent implements OnInit {
-  dataSelecionada = this.hojeISO();
-  registros: Jornada[] = [];
-  registrosDoDia: Jornada[] = [];
-  salvando = false;
+  private readonly servico = inject(JornadaService);
+  private readonly alerta = inject(AlertaService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  horasDia: ResumoDiaJornada = { minutos: 0, label: '0h 00m' };
-  horasMes: ResumoDiaJornada = { minutos: 0, label: '0h 00m' };
-  topDia: TopDiaJornada | null = null;
+  readonly registros = signal<Jornada[]>([]);
+  readonly carregado = signal(false);
+  readonly falhou = this.servico.falhouCarga;
+  readonly salvando = signal(false);
+  /** Relógio da tela (atualiza a cada 30 s para o tempo em andamento). */
+  readonly agora = signal(new Date());
+  readonly diaSelecionado = signal(diaLocal(new Date()));
+  /** Formulário de ponto esquecido aberto (dia e tipo sugeridos). */
+  readonly manual = signal<{ dia: string; tipo: TipoJornada } | null>(null);
 
-  proximoTipo: TipoJornada = 'Entrada';
+  readonly duracao = formatarDuracao;
+  readonly hora = formatarHora;
 
-  constructor(
-    private jornadaService: JornadaService,
-    private alertaService: AlertaService,
-    private destroyRef: DestroyRef,
-  ) {}
+  readonly hoje = computed(() => diaLocal(this.agora()));
+  readonly periodos = computed(() => montarPeriodos(this.registros(), this.agora()));
+  readonly proximo = computed(() => proximoTipo(this.periodos()));
+  readonly emAndamento = computed(() => this.periodos().find((p) => p.emAndamento) ?? null);
+  readonly minutosHoje = computed(() => minutosDoDia(this.periodos(), this.hoje()));
+
+  /** Entrada esquecida mais recente (sem saída, de outro dia). */
+  readonly esquecida = computed(() => [...this.periodos()].reverse().find((p) => p.semSaida) ?? null);
+
+  readonly semana = computed(() => {
+    const dias = semanaDoDia(this.periodos(), this.diaSelecionado());
+    const max = Math.max(...dias.map((d) => d.minutos), 480);
+    return dias.map((d) => ({ ...d, altura: d.minutos ? Math.max(6, Math.round((d.minutos / max) * 100)) : 0 }));
+  });
+  readonly minutosSemana = computed(() => this.semana().reduce((s, d) => s + d.minutos, 0));
+  readonly mes = computed(() => resumoDoMes(this.periodos(), this.diaSelecionado()));
+
+  readonly doDia = computed(() => this.periodos().filter((p) => p.dia === this.diaSelecionado()));
+  readonly pausas = computed(() => pausasDoDia(this.periodos(), this.diaSelecionado()));
+  readonly minutosDia = computed(() => minutosDoDia(this.periodos(), this.diaSelecionado()));
+  readonly rotuloSelecionado = computed(() => rotuloDia(this.diaSelecionado(), this.hoje()));
+  readonly ehSemanaAtual = computed(() => this.semana().some((d) => d.dia === this.hoje()));
 
   async ngOnInit(): Promise<void> {
-    await this.jornadaService.carregarRegistros();
-
-    this.jornadaService.registros$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((regs) => {
-        this.registros = regs;
-        this.recalcular();
-      });
+    this.servico.registros$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((r) => this.registros.set(r));
+    const relogio = setInterval(() => this.agora.set(new Date()), 30_000);
+    this.destroyRef.onDestroy(() => clearInterval(relogio));
+    await this.carregar();
   }
 
-  get isHoje(): boolean {
-    return this.dataSelecionada === this.hojeISO();
+  async carregar(): Promise<void> {
+    await this.servico.carregarRegistros(true);
+    this.carregado.set(true);
   }
 
-  get labelBotao(): string {
-    return this.proximoTipo === 'Entrada'
-      ? 'Registrar Entrada'
-      : 'Registrar Saída';
+  rotulo(dia: string): string {
+    return rotuloDia(dia, this.hoje());
   }
 
-  get classeBotao(): string {
-    return this.proximoTipo === 'Entrada' ? 'btn-entrada' : 'btn-saida';
+  escolherDia(dia: string): void {
+    if (dia > this.hoje()) return;
+    this.diaSelecionado.set(dia);
+  }
+
+  mudarSemana(delta: number): void {
+    const alvo = somarDias(this.diaSelecionado(), delta * 7);
+    this.diaSelecionado.set(alvo > this.hoje() ? this.hoje() : alvo);
   }
 
   irParaHoje(): void {
-    this.dataSelecionada = this.hojeISO();
-    this.recalcular();
-  }
-
-  onDataChange(): void {
-    this.recalcular();
+    this.diaSelecionado.set(this.hoje());
   }
 
   async baterPonto(): Promise<void> {
-    if (this.salvando) return;
-    this.salvando = true;
-
+    if (this.salvando()) return;
+    const tipo = this.proximo();
+    this.salvando.set(true);
     try {
-      const ok = await this.jornadaService.registrarPonto(this.proximoTipo);
+      const ok = await this.servico.registrarPonto(tipo);
       if (!ok) {
-        this.alertaService.erro('Erro', 'Não foi possível registrar o ponto.');
+        this.alerta.erro('Erro', 'Não foi possível registrar o ponto. Confira a internet e tente de novo.');
         return;
       }
-
-      this.alertaService.sucesso(
-        'Ponto registrado',
-        `${this.proximoTipo} salva com sucesso.`,
-      );
-
-      if (!this.isHoje) {
-        this.dataSelecionada = this.hojeISO();
-      }
+      this.agora.set(new Date());
+      this.diaSelecionado.set(this.hoje());
+      this.alerta.sucesso(tipo === 'Entrada' ? 'Bom trabalho!' : 'Até a próxima!', `${tipo === 'Entrada' ? 'Entrada' : 'Saída'} às ${formatarHora(new Date())}.`);
     } finally {
-      this.salvando = false;
+      this.salvando.set(false);
     }
   }
 
-  formatarHora(iso?: string): string {
-    if (!iso) return '--:--';
-    const d = new Date(iso);
-    return d.toLocaleTimeString('pt-BR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
+  /** Exclui o trecho inteiro (entrada e, se houver, a saída). */
+  excluir(p: Periodo): void {
+    const texto = p.saida
+      ? `Excluir o trecho de ${formatarHora(p.entrada)} às ${formatarHora(p.saida)}? A entrada e a saída serão apagadas.`
+      : `Excluir a entrada de ${formatarHora(p.entrada)} (${this.rotulo(p.dia).toLowerCase()})?`;
+    this.alerta.confirmar('Excluir ponto', texto, async (ok) => {
+      if (!ok) return;
+      const ids = [p.idSaida, p.idEntrada].filter((id): id is string => !!id);
+      let tudoCerto = true;
+      for (const id of ids) tudoCerto = (await this.servico.deletar(id)) && tudoCerto;
+      if (tudoCerto) this.alerta.sucesso('Excluído', 'Ponto removido.');
+      else this.alerta.erro('Erro', 'Não foi possível excluir tudo. Confira a lista e tente de novo.');
     });
   }
 
-  formatarDataBR(isoDate: string): string {
-    const [y, m, d] = isoDate.split('-');
-    if (!y || !m || !d) return isoDate;
-    return `${d}/${m}/${y}`;
+  /** Aviso de entrada sem saída: abre o dia já com "Saída" escolhida. */
+  verEsquecida(p: Periodo): void {
+    this.diaSelecionado.set(p.dia);
+    this.manual.set({ dia: p.dia, tipo: 'Saida' });
   }
 
-  private recalcular(): void {
-    this.registrosDoDia = this.filtrarPorDia(
-      this.registros,
-      this.dataSelecionada,
-    );
-
-    this.horasDia = this.calcularResumo(this.registrosDoDia);
-    this.atualizarProximoTipo();
-
-    const mesKey = this.dataSelecionada.slice(0, 7); // yyyy-MM
-    const doMes = this.registros.filter((r) => {
-      const dia = this.toISODate(r.created_at);
-      return !!dia && dia.startsWith(mesKey);
-    });
-
-    this.horasMes = this.calcularResumo(doMes);
-    this.topDia = this.calcularTopDia(doMes);
-  }
-
-  /**
-   * Cruza pares Entrada → Saída em ordem cronológica.
-   * Entrada sem Saída correspondente é ignorada no total (jornada aberta).
-   * Saída sem Entrada prévia também é ignorada.
-   */
-  private calcularMinutosTrabalhados(regs: Jornada[]): number {
-    const ordenados = [...regs].sort(
-      (a, b) =>
-        new Date(a.created_at || 0).getTime() -
-        new Date(b.created_at || 0).getTime(),
-    );
-
-    let totalMinutos = 0;
-    let entradaAberta: Date | null = null;
-
-    for (const r of ordenados) {
-      if (!r.created_at || !r.tipo) continue;
-      const momento = new Date(r.created_at);
-
-      if (r.tipo === 'Entrada') {
-        entradaAberta = momento;
-        continue;
-      }
-
-      if (entradaAberta) {
-        const diffMs = momento.getTime() - entradaAberta.getTime();
-        if (diffMs > 0) {
-          totalMinutos += Math.floor(diffMs / 60000);
-        }
-        entradaAberta = null;
-      }
-    }
-
-    return totalMinutos;
-  }
-
-  private calcularResumo(regs: Jornada[]): ResumoDiaJornada {
-    const minutos = this.calcularMinutosTrabalhados(regs);
-    return { minutos, label: this.formatarDuracao(minutos) };
-  }
-
-  private calcularTopDia(regsMes: Jornada[]): TopDiaJornada | null {
-    const porDia = new Map<string, Jornada[]>();
-
-    for (const r of regsMes) {
-      const dia = this.toISODate(r.created_at);
-      if (!dia) continue;
-      if (!porDia.has(dia)) porDia.set(dia, []);
-      porDia.get(dia)!.push(r);
-    }
-
-    let melhor: TopDiaJornada | null = null;
-
-    for (const [data, lista] of porDia.entries()) {
-      const minutos = this.calcularMinutosTrabalhados(lista);
-      if (!melhor || minutos > melhor.minutos) {
-        melhor = {
-          data,
-          minutos,
-          label: this.formatarDuracao(minutos),
-        };
-      }
-    }
-
-    return melhor && melhor.minutos > 0 ? melhor : null;
-  }
-
-  private atualizarProximoTipo(): void {
-    const hoje = this.hojeISO();
-    const doHoje = this.filtrarPorDia(this.registros, hoje);
-
-    if (doHoje.length === 0) {
-      this.proximoTipo = 'Entrada';
-      return;
-    }
-
-    const ultimo = doHoje[doHoje.length - 1];
-    this.proximoTipo = ultimo.tipo === 'Entrada' ? 'Saida' : 'Entrada';
-  }
-
-  private filtrarPorDia(regs: Jornada[], diaISO: string): Jornada[] {
-    return regs
-      .filter((r) => this.toISODate(r.created_at) === diaISO)
-      .sort(
-        (a, b) =>
-          new Date(a.created_at || 0).getTime() -
-          new Date(b.created_at || 0).getTime(),
-      );
-  }
-
-  private formatarDuracao(minutosTotais: number): string {
-    const h = Math.floor(minutosTotais / 60);
-    const m = minutosTotais % 60;
-    return `${h}h ${m.toString().padStart(2, '0')}m`;
-  }
-
-  private hojeISO(): string {
-    const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  }
-
-  private toISODate(iso?: string): string | null {
-    if (!iso) return null;
-    const d = new Date(iso);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+  abrirManual(): void {
+    const dia = this.diaSelecionado();
+    this.manual.set({ dia, tipo: tipoSugerido(this.periodos(), dia) });
   }
 }
