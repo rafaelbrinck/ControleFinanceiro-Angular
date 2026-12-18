@@ -1,182 +1,187 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import {
-  FormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { Component, DestroyRef, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NgxMaskDirective } from 'ngx-mask';
 import { LoginService } from '@app/core/auth/services/login.service';
-import { UserLogado } from '@app/shared/models/user';
 import { AlertaService } from '@app/core/services/alerta.service';
 import { PerfilService } from '@app/core/services/perfil.service';
-import { DadosEmpresaService } from '@app/core/services/dados-empresa.service';
-import { DadosEmpresa } from '@app/shared/models/dados-empresa';
+import { PerfilEmpresaComponent } from '../../components/perfil-empresa.component';
+import { PerfilPixComponent } from '../../components/perfil-pix.component';
+import {
+  NOME_MAX,
+  iniciais,
+  itensDoPerfil,
+  limparNome,
+  percentualCompleto,
+  textoMembroDesde,
+  validarImagem,
+  validarNome,
+} from '../../utils/perfil-utils';
 
 type AbaPerfil = 'pessoal' | 'empresa';
 
+/** Meu perfil: foto, nome, Pix, empresa e conta. */
 @Component({
   selector: 'app-perfil',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    RouterLink,
-    NgxMaskDirective,
-  ],
+  imports: [FormsModule, RouterLink, PerfilPixComponent, PerfilEmpresaComponent],
   templateUrl: './perfil.component.html',
   styleUrls: ['./perfil.component.css'],
 })
-export class PerfilComponent implements OnInit {
-  private readonly fb = inject(FormBuilder);
+export class PerfilComponent implements OnInit, OnDestroy {
   private readonly loginService = inject(LoginService);
+  private readonly perfil = inject(PerfilService);
+  private readonly alerta = inject(AlertaService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly alertaService = inject(AlertaService);
-  private readonly perfilService = inject(PerfilService);
-  private readonly dadosEmpresaService = inject(DadosEmpresaService);
   private readonly destroyRef = inject(DestroyRef);
 
-  usuario?: UserLogado;
-  username?: string = '';
-  fotoUrl: string = '';
-  userId?: string;
-
-  novaFoto?: File;
-  novaFotoPreview: string = '';
-
+  readonly usuario = toSignal(this.loginService.user$, { initialValue: undefined });
   readonly abaAtiva = signal<AbaPerfil>('pessoal');
   readonly onboarding = signal(false);
-  readonly salvandoEmpresa = signal(false);
-  readonly carregandoEmpresa = this.dadosEmpresaService.carregando;
-  readonly qrcodePix = signal('');
+  readonly membroDesde = signal<string | null>(null);
 
-  readonly formEmpresa = this.fb.nonNullable.group({
-    nome: ['', Validators.required],
-    razao_social: ['', Validators.required],
-    cnpj: ['', Validators.required],
-    email_contato: ['', [Validators.required, Validators.email]],
-    telefone_contato: ['', Validators.required],
-    slogan: [''],
-    endereco_completo: ['', Validators.required],
-  });
+  // Foto
+  readonly fotoNova = signal<File | null>(null);
+  readonly fotoPreview = signal<string | null>(null);
+  readonly fotoQuebrada = signal(false);
+  readonly salvandoFoto = signal(false);
+
+  // Nome
+  readonly nome = signal('');
+  readonly salvandoNome = signal(false);
+  readonly nomeMax = NOME_MAX;
+
+  readonly saindo = signal(false);
+
+  readonly fotoAtual = computed(() => this.fotoPreview() ?? (this.fotoQuebrada() ? null : this.usuario()?.logo || null));
+  readonly iniciais = computed(() => iniciais(this.usuario()?.nome || this.usuario()?.username));
+  readonly nomeExibido = computed(() => this.usuario()?.nome?.trim() || 'Seu nome');
+  readonly nomeMudou = computed(() => limparNome(this.nome()) !== (this.usuario()?.nome?.trim() ?? ''));
+  readonly erroNome = computed(() => (this.nomeMudou() ? validarNome(this.nome()) : null));
+  readonly itens = computed(() => itensDoPerfil(this.usuario()));
+  readonly percentual = computed(() => percentualCompleto(this.itens()));
+
+  constructor() {
+    // Quando o cadastro chega/muda, o campo de nome acompanha (se não estiver sendo editado).
+    let ultimoNome: string | undefined;
+    effect(() => {
+      const n = this.usuario()?.nome?.trim() ?? '';
+      if (n !== ultimoNome) {
+        ultimoNome = n;
+        this.nome.set(n);
+        this.fotoQuebrada.set(false);
+      }
+    });
+  }
 
   ngOnInit(): void {
-    this.loginService.user$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((user) => {
-        if (user) {
-          this.usuario = user;
-          this.username = user.username;
-          this.fotoUrl = user.logo || '';
-          this.userId = user.id;
-          this.qrcodePix.set(user.qrcode_pix || '');
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.abaAtiva.set(params.get('aba') === 'empresa' ? 'empresa' : 'pessoal');
+      this.onboarding.set(params.get('onboarding') === '1');
+    });
+    void this.loginService.getUser();
+    void this.perfil.contaCriadaEm().then((iso) => this.membroDesde.set(textoMembroDesde(iso)));
+  }
 
-          if (!this.novaFoto) {
-            this.novaFotoPreview = '';
-          }
-        }
-      });
-
-    this.route.queryParamMap
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => {
-        this.abaAtiva.set(params.get('aba') === 'empresa' ? 'empresa' : 'pessoal');
-        this.onboarding.set(params.get('onboarding') === '1');
-      });
-
-    void this.carregarEmpresa();
+  ngOnDestroy(): void {
+    this.limparPreview();
   }
 
   selecionarAba(aba: AbaPerfil): void {
     this.abaAtiva.set(aba);
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { aba },
-      queryParamsHandling: 'merge',
-    });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { aba }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
-  selecionarFoto(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) return;
+  // ── Foto ──────────────────────────────────────────────
 
-    this.novaFoto = input.files[0];
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      this.novaFotoPreview = reader.result as string;
-    };
-    reader.readAsDataURL(this.novaFoto);
+  escolherFoto(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    const arquivo = campo.files?.[0];
+    campo.value = '';
+    if (!arquivo) return;
+    const erro = validarImagem(arquivo);
+    if (erro) {
+      this.alerta.info('Imagem', erro);
+      return;
+    }
+    this.limparPreview();
+    this.fotoNova.set(arquivo);
+    this.fotoPreview.set(URL.createObjectURL(arquivo));
   }
 
   cancelarFoto(): void {
-    this.novaFoto = undefined;
-    this.novaFotoPreview = '';
+    this.limparPreview();
   }
 
   async salvarFoto(): Promise<void> {
-    if (!this.novaFoto || !this.userId) return;
-    const novaUrl = await this.perfilService.salvarFoto(this.novaFoto);
-    if (!novaUrl) {
-      this.alertaService.erro('Erro', 'Não foi possível atualizar a foto.');
-      return;
-    }
-    this.fotoUrl = novaUrl;
-    this.cancelarFoto();
-    this.alertaService.sucesso('Sucesso', 'Foto atualizada com sucesso!');
-  }
-
-  async salvarEmpresa(): Promise<void> {
-    if (this.formEmpresa.invalid) {
-      this.formEmpresa.markAllAsTouched();
-      this.alertaService.info(
-        'Campos obrigatórios',
-        'Preencha os dados da empresa para continuar.',
-      );
-      return;
-    }
-
-    this.salvandoEmpresa.set(true);
-    const salvo = await this.dadosEmpresaService.salvar(this.formEmpresa.getRawValue());
-    this.salvandoEmpresa.set(false);
-
-    if (!salvo) {
-      this.alertaService.erro(
-        'Erro',
-        'Não foi possível salvar os dados da empresa.',
-      );
-      return;
-    }
-
-    this.alertaService.sucesso('Sucesso', 'Dados da empresa salvos.');
-
-    if (this.onboarding()) {
-      await this.router.navigate(['/negocios']);
+    const arquivo = this.fotoNova();
+    if (!arquivo || this.salvandoFoto()) return;
+    this.salvandoFoto.set(true);
+    try {
+      const url = await this.perfil.salvarFoto(arquivo);
+      if (!url) {
+        this.alerta.erro('Erro', 'Não foi possível salvar a foto. Se for foto do iPhone (HEIC), tente um print dela.');
+        return;
+      }
+      this.limparPreview();
+      this.alerta.sucesso('Pronto', 'Foto atualizada!');
+    } finally {
+      this.salvandoFoto.set(false);
     }
   }
 
-  campoInvalido(campo: keyof typeof this.formEmpresa.controls): boolean {
-    const control = this.formEmpresa.controls[campo];
-    return control.invalid && control.touched;
-  }
-
-  private async carregarEmpresa(): Promise<void> {
-    const empresa = await this.dadosEmpresaService.carregar();
-    this.patchFormEmpresa(empresa);
-  }
-
-  private patchFormEmpresa(empresa: DadosEmpresa | null): void {
-    this.formEmpresa.reset({
-      nome: empresa?.nome ?? '',
-      razao_social: empresa?.razao_social ?? '',
-      cnpj: empresa?.cnpj ?? '',
-      email_contato: empresa?.email_contato ?? '',
-      telefone_contato: empresa?.telefone_contato ?? '',
-      slogan: empresa?.slogan ?? '',
-      endereco_completo: empresa?.endereco_completo ?? '',
+  removerFoto(): void {
+    this.alerta.confirmar('Remover foto', 'Sua foto sai do perfil e no lugar aparecem suas iniciais. Remover?', async (ok) => {
+      if (!ok) return;
+      if (await this.perfil.removerFoto()) this.alerta.sucesso('Removida', 'Foto removida.');
+      else this.alerta.erro('Erro', 'Não foi possível remover a foto. Tente de novo.');
     });
+  }
+
+  private limparPreview(): void {
+    const url = this.fotoPreview();
+    if (url) URL.revokeObjectURL(url);
+    this.fotoPreview.set(null);
+    this.fotoNova.set(null);
+  }
+
+  // ── Nome ──────────────────────────────────────────────
+
+  async salvarNome(): Promise<void> {
+    if (!this.nomeMudou() || this.salvandoNome()) return;
+    const erro = validarNome(this.nome());
+    if (erro) {
+      this.alerta.info('Nome', erro);
+      return;
+    }
+    this.salvandoNome.set(true);
+    try {
+      if (await this.perfil.salvarNome(this.nome())) this.alerta.sucesso('Pronto', 'Nome atualizado.');
+      else this.alerta.erro('Erro', 'Não foi possível salvar o nome. Tente de novo.');
+    } finally {
+      this.salvandoNome.set(false);
+    }
+  }
+
+  desfazerNome(): void {
+    this.nome.set(this.usuario()?.nome?.trim() ?? '');
+  }
+
+  // ── Conta ─────────────────────────────────────────────
+
+  async empresaSalva(): Promise<void> {
+    if (this.onboarding()) await this.router.navigate(['/negocios']);
+  }
+
+  async sair(): Promise<void> {
+    if (this.saindo()) return;
+    this.saindo.set(true);
+    try {
+      await this.loginService.logout();
+      await this.router.navigate(['/login']);
+    } finally {
+      this.saindo.set(false);
+    }
   }
 }

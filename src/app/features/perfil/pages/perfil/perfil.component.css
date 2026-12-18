@@ -1,128 +1,80 @@
-:host {
-  --primary-color: #4f46e5;
-  --secondary-color: #818cf8;
-}
+:host { display: block; min-height: 100vh; background: #f4f5fb; }
 
-.profile-card {
-  max-width: 860px;
-}
+.limite { max-width: 640px; margin: 0 auto; }
 
-/* 1. Capa com Gradiente */
-.profile-cover {
-  height: 140px;
-  background: linear-gradient(
-    135deg,
-    var(--primary-color),
-    var(--secondary-color)
-  );
-  position: relative;
-
-  /* Padrão sutil no fundo */
-  .cover-pattern {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: radial-gradient(
-      rgba(255, 255, 255, 0.15) 2px,
-      transparent 2px
-    );
-    background-size: 20px 20px;
-    opacity: 0.6;
-  }
-}
-
-/* 2. Wrapper do Avatar (Faz a mágica do posicionamento) */
-.avatar-wrapper {
-  position: relative;
-  width: 140px;
-  height: 140px;
-  margin-top: -70px; /* Puxa o avatar para cima da capa */
-  margin-bottom: 1rem;
-}
-
-.avatar-container {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  border: 5px solid #fff; /* Borda branca grossa para separar da capa */
-  background: #fff;
-  overflow: hidden;
-  position: relative;
-}
-
-.avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* 3. Botão da Câmera */
-.btn-camera {
-  position: absolute;
-  bottom: 5px;
-  right: 5px;
-  width: 40px;
-  height: 40px;
-  background-color: #fff;
-  color: var(--primary-color);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: 1px solid #e2e8f0;
-  font-size: 1.2rem;
-  z-index: 10;
-
-  &:hover {
-    background-color: var(--primary-color);
-    color: #fff;
-    transform: scale(1.1);
-  }
-
-  &:active {
-    transform: scale(0.95);
-  }
-}
-
-/* Animações */
-.fade-in {
-  animation: fadeIn 0.4s ease-out;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Placeholder image fix (opcional) */
-img[src=""] {
-  display: none;
-}
-
-.profile-tabs .nav-link {
-  color: #64748b;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-
-.profile-tabs .nav-link.active {
-  background: var(--primary-color);
-  border-color: var(--primary-color);
+.topo {
+  padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 1rem 4.5rem;
+  border-radius: 0 0 2rem 2rem;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(255, 255, 255, 0.18), transparent 40%),
+    linear-gradient(135deg, var(--pf-1), var(--pf-2));
   color: #fff;
 }
 
-.empresa-endereco {
-  min-height: 96px;
+.barra { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+
+.voltar {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 1.15rem;
+}
+
+.identidade { margin-top: 0.75rem; text-align: center; }
+
+.avatar-area { position: relative; width: 104px; margin: 0 auto 0.75rem; }
+
+.avatar {
+  display: grid; place-items: center; width: 104px; height: 104px; overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.85); border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2); font-size: 2.2rem; font-weight: 800;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+}
+
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar--novo { border-color: #fbbf24; }
+
+.camera {
+  position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center;
+  width: 44px; height: 44px; margin: 0; border: 3px solid #fff; border-radius: 50%;
+  background: #fff; color: var(--pf-1); font-size: 1.1rem; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+}
+
+.nome { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.01em; }
+.email { margin: 0.2rem 0 0; font-size: 0.9rem; opacity: 0.9; word-break: break-all; }
+.desde { margin: 0.15rem 0 0; font-size: 0.78rem; opacity: 0.75; }
+
+.conteudo { position: relative; margin-top: -3rem; padding: 0 1rem calc(2rem + env(safe-area-inset-bottom, 0px)); }
+
+.foto-nova { display: flex; align-items: center; gap: 0.5rem; }
+
+.aviso {
+  display: flex; gap: 0.75rem; padding: 0.9rem 1rem; border-radius: 1.1rem;
+  background: #fef3c7; font-size: 0.88rem; color: #78350f;
+}
+
+.abas {
+  display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 999px;
+  background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.abas button {
+  flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none;
+  font-weight: 700; color: #64748b;
+}
+
+.abas button.on { background: var(--pf-soft); color: var(--pf-strong); }
+
+.pct { color: var(--pf-strong); letter-spacing: 0; }
+
+.trilho { height: 8px; overflow: hidden; border-radius: 999px; background: #e2e8f0; }
+.trilho span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--pf-1), var(--pf-2)); }
+
+.item { display: flex; align-items: center; gap: 0.5rem; color: #475569; }
+.item i { font-size: 1.1rem; color: #cbd5e1; }
+.item--ok { color: #94a3b8; text-decoration: line-through; }
+.item--ok i { color: #16a34a; }
+
+.fixo {
+  display: flex; align-items: center; min-height: 48px; padding: 0 0.9rem;
+  border-radius: 0.9rem; background: #f1f5f9; color: #475569;
 }

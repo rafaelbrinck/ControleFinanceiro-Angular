@@ -73,25 +73,25 @@ export class LoginService {
       return false;
     }
 
-    const { data: userExistente } = await supabase
-      .from('usuarios')
-      .select('*')
-      .eq('username', user.username)
-      .single();
-    if (userExistente) {
-      this.alertaService.erro(
-        'Usuário já existe',
-        'Por favor, escolha outro nome de usuário.',
-      );
-      return false;
-    }
-
+    // A checagem de e-mail repetido é feita pelo próprio Supabase Auth: a
+    // tabela usuarios não é legível sem login (protege os dados de todos).
     const { data, error: authError } = await supabase.auth.signUp({
       email: user.username,
       password: user.password,
     });
 
-    if (authError) {
+    const jaExiste =
+      authError?.code === 'user_already_exists' ||
+      (!authError && !!data.user && (data.user.identities?.length ?? 0) === 0);
+    if (jaExiste) {
+      this.alertaService.erro(
+        'Usuário já existe',
+        'Este e-mail já tem conta. Use "Entrar" ou outro e-mail.',
+      );
+      return false;
+    }
+
+    if (authError || !data.user) {
       this.alertaService.erro('Erro', 'Erro ao registrar usuário');
       return false;
     }
