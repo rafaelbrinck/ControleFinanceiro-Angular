@@ -13,6 +13,8 @@ export interface Conta {
   is_fixa: boolean;
   pago_por?: number | null;
   id_grupo_parcelamento?: string | null;
+  /** Linha digitável do boleto (47/48 dígitos) para copiar e pagar. */
+  codigo_boleto?: string | null;
 }
 
 /** Conta enriquecida com dados de categoria para exibição. */
@@ -31,6 +33,7 @@ export interface ContaCreate {
   is_fixa?: boolean;
   pago_por?: number | null;
   id_grupo_parcelamento?: string | null;
+  codigo_boleto?: string | null;
 }
 
 export type ContaUpdate = Partial<

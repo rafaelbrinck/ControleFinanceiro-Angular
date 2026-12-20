@@ -134,19 +134,13 @@ export class BillsService {
       };
     });
 
-    const { data, error } = await supabase
-      .from('Contas')
-      .insert(payloads)
-      .select(
-        `
-        *,
-        categoria:CategoriasFamilias (
-          id,
-          nome,
-          cor
-        )
-      `,
-      );
+    let { data, error } = await this.inserirContas(payloads);
+
+    // Banco ainda sem a coluna do boleto (SQL 03 não rodado): salva sem o código.
+    if (error && colunaBoletoAusente(error) && payloads.some((p) => 'codigo_boleto' in p)) {
+      registrarErro('casa', 'Coluna codigo_boleto ausente: conta salva sem o código', error);
+      ({ data, error } = await this.inserirContas(payloads.map(semCodigoBoleto)));
+    }
 
     if (error || !data) {
       registrarErro('casa', 'Erro ao criar conta(s)', error);
@@ -174,7 +168,12 @@ export class BillsService {
       }
     }
 
-    const { error } = await supabase.from('Contas').update(conta).eq('id', id);
+    let { error } = await supabase.from('Contas').update(conta).eq('id', id);
+
+    if (error && colunaBoletoAusente(error) && 'codigo_boleto' in conta) {
+      registrarErro('casa', 'Coluna codigo_boleto ausente: conta salva sem o código', error);
+      ({ error } = await supabase.from('Contas').update(semCodigoBoleto(conta)).eq('id', id));
+    }
 
     if (error) {
       registrarErro('casa', 'Erro ao atualizar conta', error);
@@ -487,10 +486,28 @@ export class BillsService {
         raw['id_grupo_parcelamento'] != null
           ? String(raw['id_grupo_parcelamento'])
           : null,
+      codigo_boleto:
+        raw['codigo_boleto'] != null ? String(raw['codigo_boleto']) : null,
       categoria: (Array.isArray(categoria) ? categoria[0] : categoria) as
         | ContaDetalhada['categoria']
         | undefined,
     };
+  }
+
+  private inserirContas(payloads: object[]) {
+    return supabase
+      .from('Contas')
+      .insert(payloads)
+      .select(
+        `
+        *,
+        categoria:CategoriasFamilias (
+          id,
+          nome,
+          cor
+        )
+      `,
+      );
   }
 
   /** Limpa cache reativo (ex.: logout / troca de usuário). */
@@ -504,4 +521,14 @@ export class BillsService {
     this.contasSubject.next(contas);
     this.contas.set(contas);
   }
+}
+
+/** Erro da API quando a coluna codigo_boleto ainda não existe no banco. */
+function colunaBoletoAusente(error: { code?: string; message?: string }): boolean {
+  return error.code === 'PGRST204' && String(error.message ?? '').includes('codigo_boleto');
+}
+
+function semCodigoBoleto<T extends { codigo_boleto?: string | null }>(conta: T): Omit<T, 'codigo_boleto'> {
+  const { codigo_boleto: _, ...resto } = conta;
+  return resto;
 }

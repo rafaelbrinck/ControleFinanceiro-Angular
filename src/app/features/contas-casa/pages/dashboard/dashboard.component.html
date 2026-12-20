@@ -87,6 +87,7 @@
                 <span aria-hidden="true">·</span>
                 <span class="ponto" [style.background]="c.categoria?.cor || '#94a3b8'" aria-hidden="true"></span>
                 <span class="text-truncate">{{ c.categoria?.nome || 'Sem categoria' }}</span>
+                @if (c.codigo_boleto && !c.pago) { <i class="bi bi-upc flex-shrink-0" title="Tem código do boleto" aria-label="tem código do boleto"></i> }
               </small>
             </button>
             <span class="valor" [class.text-danger]="situacao(c) === 'vencida'">{{ reais(c.valor) }}</span>
@@ -146,9 +147,19 @@
             <dt>Categoria</dt>
             <dd><span class="ponto me-1" [style.background]="c.categoria?.cor || '#94a3b8'" aria-hidden="true"></span>{{ c.categoria?.nome || 'Sem categoria' }}</dd>
           </dl>
+          @if (c.codigo_boleto && !c.pago) {
+            <div class="codigo mb-3">
+              <small class="d-block text-muted mb-1">Código do boleto</small>
+              <p class="codigo-texto mb-2">{{ linha(c.codigo_boleto) }}</p>
+              <button type="button" class="btn rounded-pill fw-bold w-100 acao btn-casa" (click)="copiarCodigo(c)">
+                <i class="bi me-1" [class.bi-clipboard]="copiado() !== c.id" [class.bi-clipboard-check]="copiado() === c.id" aria-hidden="true"></i>
+                {{ copiado() === c.id ? 'Código copiado' : 'Copiar código para pagar' }}
+              </button>
+            </div>
+          }
           <div class="d-flex flex-column gap-2">
             @if (!c.pago) {
-              <button type="button" class="btn rounded-pill fw-bold acao btn-casa" (click)="pagar(c)">
+              <button type="button" class="btn rounded-pill fw-bold acao" [class.btn-casa]="!c.codigo_boleto" [class.btn-light]="!!c.codigo_boleto" (click)="pagar(c)">
                 <i class="bi bi-check2-circle me-1" aria-hidden="true"></i> Marcar como paga
               </button>
             } @else {

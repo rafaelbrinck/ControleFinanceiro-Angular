@@ -12,6 +12,7 @@ import { BillsService } from '../../services/bills.service';
 import { FamilyService } from '../../services/family.service';
 import { agruparContas, diaMes, hojeIso, nomeDoMembro, resumoMes, rotuloVencimento, situacaoConta } from '../../utils/casa-contas';
 import { MesRef, formatarReais, mesAtual, mesDoServico } from '../../utils/casa-mes';
+import { formatarLinha, soDigitos } from '../../utils/boleto';
 
 type Painel =
   | { modo: 'nova' }
@@ -53,6 +54,10 @@ export class ContasCasaDashboardComponent implements OnInit {
   protected readonly ocupado = signal(false);
   protected readonly sugerirImportacao = signal(false);
   protected readonly importando = signal(false);
+  /** Id da conta cujo código acabou de ser copiado (o botão mostra "Código copiado"). */
+  protected readonly copiado = signal<number | null>(null);
+  protected readonly linha = formatarLinha;
+  private timerCopiado?: ReturnType<typeof setTimeout>;
   protected readonly nomeFamiliaNova = signal('');
   protected readonly criandoFamilia = signal(false);
   /** Família já foi procurada ao menos uma vez (evita piscar "crie sua família"). */
@@ -196,6 +201,22 @@ export class ContasCasaDashboardComponent implements OnInit {
       const feito = await this.bills.deletar(c.id);
       if (!feito) this.alerta.erro('Não foi possível excluir', 'Confira a internet e tente de novo.');
     });
+  }
+
+  /** Copia só os números da linha digitável, que é o que o app do banco aceita. */
+  protected async copiarCodigo(c: ContaDetalhada): Promise<void> {
+    const codigo = soDigitos(c.codigo_boleto);
+    if (!codigo) return;
+    try {
+      await navigator.clipboard.writeText(codigo);
+    } catch {
+      this.alerta.info('Não deu para copiar', 'Toque e segure no código acima para copiar.');
+      return;
+    }
+    this.copiado.set(c.id);
+    clearTimeout(this.timerCopiado);
+    this.timerCopiado = setTimeout(() => this.copiado.set(null), 4000);
+    this.alerta.sucesso('Código copiado', 'No app do banco, vá em "Pagar boleto" e cole o código.');
   }
 
   protected situacao(c: ContaDetalhada): string {

@@ -239,3 +239,18 @@
 .dados dd {
   margin: 0;
 }
+
+.codigo {
+  padding: 0.85rem;
+  border-radius: 1rem;
+  background: var(--casa-accent-soft, #fce7f3);
+}
+
+.codigo-texto {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+  color: #1f2937;
+}

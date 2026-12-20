@@ -1,4 +1,40 @@
+@if (lendoBoleto()) {
+  <app-casa-leitor-boleto (lido)="usarBoleto($event)" (cancelado)="lendoBoleto.set(false)" />
+} @else {
 <form (submit)="$event.preventDefault(); salvar()" novalidate autocomplete="off">
+  <!-- Boleto -->
+  @if (boleto(); as b) {
+    <div class="boleto-ok mb-3" role="status">
+      <i class="bi bi-upc-scan" aria-hidden="true"></i>
+      <div class="flex-fill">
+        <strong class="d-block">Boleto lido</strong>
+        <small>{{ b.tipo === 'arrecadacao' ? 'Conta de consumo / imposto' : 'Boleto bancário' }} · confira os dados abaixo</small>
+        @for (a of avisosBoleto(); track a) {
+          <small class="d-block aviso">{{ a }}</small>
+        }
+      </div>
+      <button type="button" class="btn btn-link fw-semibold p-0 outro" (click)="lendoBoleto.set(true)">Ler outro</button>
+    </div>
+  } @else if (codigoBoleto()) {
+    <div class="boleto-ok mb-3">
+      <i class="bi bi-upc" aria-hidden="true"></i>
+      <div class="flex-fill">
+        <strong class="d-block">Código do boleto guardado</strong>
+        <button type="button" class="btn btn-link p-0 tirar" (click)="tirarCodigo()">Tirar o código</button>
+      </div>
+      <button type="button" class="btn btn-link fw-semibold p-0 outro" (click)="lendoBoleto.set(true)">Ler outro</button>
+    </div>
+  } @else {
+    <button type="button" class="boleto-ler mb-3" (click)="lendoBoleto.set(true)">
+      <i class="bi bi-upc-scan" aria-hidden="true"></i>
+      <span class="flex-fill text-start">
+        <strong class="d-block">Ler código de barras do boleto</strong>
+        <small>{{ editando() ? 'Atualiza valor e vencimento e guarda o código para pagar' : 'Preenche valor, vencimento e guarda o código para pagar' }}</small>
+      </span>
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
+  }
+
   <!-- Valor -->
   <label class="rotulo" for="contaValor">{{ tipo() === 'parcelada' && !editando() ? 'Valor de cada parcela' : 'Valor' }}</label>
   <div class="valor mb-3">
@@ -85,3 +121,4 @@
     </button>
   </div>
 </form>
+}
