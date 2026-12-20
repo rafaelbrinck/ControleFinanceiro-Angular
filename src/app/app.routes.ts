@@ -8,6 +8,12 @@ import { NEGOCIOS_FILHAS, NEGOCIOS_LEGADO } from '@app/features/negocios/negocio
 export const routes: Routes = [
   { path: '', redirectTo: 'hub', pathMatch: 'full' },
   { path: 'login', component: LoginComponent, canActivate: [LoginGuard] },
+  {
+    // Destino do link "Esqueci minha senha" (sem guard: a sessão vem do próprio link).
+    path: 'redefinir-senha',
+    loadComponent: () =>
+      import('./features/auth/pages/redefinir-senha/redefinir-senha.component').then((m) => m.RedefinirSenhaComponent),
+  },
 
   {
     path: 'hub',

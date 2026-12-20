@@ -1,0 +1,126 @@
+/* Telas de acesso (entrar / criar conta). Raiz: .acesso. Celular primeiro. */
+.acesso {
+  --ac-1: #4f46e5;
+  --ac-2: #7c3aed;
+  --ac-texto: #0f172a;
+  --ac-suave: #64748b;
+  --ac-borda: #e2e8f0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #f4f5fb;
+  color: var(--ac-texto);
+}
+
+/* ---------- Faixa da marca ---------- */
+.acesso .ac-marca {
+  position: relative;
+  overflow: hidden;
+  padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem 5.5rem;
+  border-radius: 0 0 2rem 2rem;
+  color: #fff;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(255, 255, 255, 0.18), transparent 40%),
+    radial-gradient(circle at 10% 120%, rgba(251, 191, 36, 0.25), transparent 45%),
+    linear-gradient(135deg, var(--ac-1), var(--ac-2));
+}
+.acesso .ac-logo { display: flex; align-items: center; gap: 0.6rem; font-weight: 800; font-size: 1.1rem; }
+.acesso .ac-logo img { width: 40px; height: 40px; border-radius: 0.8rem; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25); }
+.acesso .ac-chamada { margin: 1.25rem 0 0.35rem; font-size: 1.55rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
+.acesso .ac-sub { margin: 0; font-size: 0.92rem; opacity: 0.85; }
+.acesso .ac-modulos { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.acesso .ac-modulos li {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.65rem; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16); font-size: 0.78rem; font-weight: 600;
+}
+.acesso .ac-modulos small { display: none; }
+
+/* ---------- Cartão do formulário ---------- */
+.acesso .ac-painel { position: relative; margin-top: -4rem; padding: 0 1rem 1.5rem; }
+.acesso .ac-cartao {
+  max-width: 440px; margin: 0 auto; padding: 1.25rem; border-radius: 1.5rem; background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 18px 40px rgba(15, 23, 42, 0.1);
+}
+.acesso .ac-abas { display: flex; gap: 0.25rem; padding: 0.25rem; margin-bottom: 1.25rem; border-radius: 999px; background: #f1f5f9; }
+.acesso .ac-abas button {
+  flex: 1; min-height: 44px; border: 0; border-radius: 999px; background: none;
+  font-weight: 700; color: var(--ac-suave); transition: background 0.15s, color 0.15s;
+}
+.acesso .ac-abas button.on { background: #fff; color: var(--ac-1); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
+.acesso .ac-titulo { margin: 0 0 0.2rem; font-size: 1.3rem; font-weight: 800; }
+.acesso .ac-texto { margin: 0 0 1.1rem; font-size: 0.88rem; color: var(--ac-suave); }
+
+.acesso .ac-campo { margin-bottom: 0.85rem; }
+.acesso .ac-rotulo { display: block; margin: 0 0 0.3rem 0.15rem; font-size: 0.8rem; font-weight: 700; color: #475569; }
+.acesso .ac-entrada {
+  display: flex; align-items: center; min-height: 52px; padding-left: 0.9rem; border: 1.5px solid var(--ac-borda);
+  border-radius: 1rem; background: #f8fafc; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.acesso .ac-entrada:focus-within { border-color: var(--ac-1); background: #fff; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12); }
+.acesso .ac-entrada > i { color: #94a3b8; font-size: 1.05rem; }
+.acesso .ac-entrada input {
+  flex: 1; min-width: 0; height: 48px; padding: 0 0.75rem; border: 0; outline: 0; background: none;
+  font-size: 1rem; color: var(--ac-texto);
+}
+.acesso .ac-olho { width: 48px; height: 48px; flex: none; border: 0; background: none; color: var(--ac-suave); border-radius: 1rem; }
+
+.acesso .ac-forca { display: flex; gap: 0.25rem; margin: 0.45rem 0.15rem 0.2rem; }
+.acesso .ac-forca span { flex: 1; height: 4px; border-radius: 4px; background: #e2e8f0; }
+.acesso .ac-forca[data-nivel='1'] span:nth-child(-n + 1) { background: #ef4444; }
+.acesso .ac-forca[data-nivel='2'] span:nth-child(-n + 2) { background: #f59e0b; }
+.acesso .ac-forca[data-nivel='3'] span { background: #16a34a; }
+.acesso .ac-dica { margin: 0 0.15rem; font-size: 0.75rem; color: var(--ac-suave); }
+
+.acesso .ac-erro {
+  display: flex; gap: 0.5rem; align-items: flex-start; margin: 0 0 0.9rem; padding: 0.7rem 0.85rem;
+  border-radius: 0.9rem; background: #fef2f2; color: #b91c1c; font-size: 0.85rem; font-weight: 600;
+}
+.acesso .ac-botao {
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; min-height: 52px;
+  margin-top: 0.4rem; border: 0; border-radius: 999px; color: #fff; font-weight: 800; font-size: 1rem;
+  background: linear-gradient(135deg, var(--ac-1), var(--ac-2));
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3); transition: transform 0.15s, box-shadow 0.15s;
+}
+.acesso .ac-botao:active { transform: scale(0.98); }
+.acesso .ac-botao:disabled { opacity: 0.75; }
+.acesso .ac-troca { margin: 1rem 0 0; text-align: center; font-size: 0.88rem; color: var(--ac-suave); }
+.acesso .ac-link {
+  min-height: 44px; padding: 0 0.35rem; border: 0; background: none; font-weight: 700; color: var(--ac-1);
+}
+
+/* Depois de criar a conta */
+.acesso .ac-ok { text-align: center; }
+.acesso .ac-ok-icone {
+  display: grid; place-items: center; width: 72px; height: 72px; margin: 0.5rem auto 1rem; border-radius: 50%;
+  background: #eef2ff; color: var(--ac-1); font-size: 2rem;
+}
+.acesso .ac-ok strong { word-break: break-all; color: var(--ac-texto); }
+.acesso .ac-rodape { margin: 1.25rem 0 0; text-align: center; font-size: 0.75rem; color: #94a3b8; }
+
+.acesso .ac-anima { animation: acSobe 0.3s ease-out; }
+@keyframes acSobe { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .acesso .ac-anima { animation: none; } }
+
+/* ---------- Telas grandes: marca à esquerda, formulário à direita ---------- */
+@media (min-width: 992px) {
+  .acesso { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .acesso .ac-marca {
+    display: flex; flex-direction: column; justify-content: center; min-height: 100vh;
+    padding: 3rem clamp(2rem, 5vw, 5rem); border-radius: 0 2.5rem 2.5rem 0;
+  }
+  .acesso .ac-chamada { margin-top: 2.5rem; font-size: 2.6rem; max-width: 14ch; }
+  .acesso .ac-sub { font-size: 1.05rem; max-width: 34ch; }
+  .acesso .ac-modulos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 2.25rem; max-width: 520px; }
+  .acesso .ac-modulos li {
+    flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.85rem 1rem; border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.12); font-size: 0.92rem;
+  }
+  .acesso .ac-modulos li i { font-size: 1.2rem; }
+  .acesso .ac-modulos small { display: block; font-weight: 400; opacity: 0.8; font-size: 0.78rem; }
+  .acesso .ac-painel { display: flex; flex-direction: column; justify-content: center; margin: 0; padding: 2rem; }
+  .acesso .ac-cartao { width: 100%; padding: 2rem; }
+}
+
+/* Esqueci minha senha / voltar */
+.acesso .ac-esqueci { margin-top: 0.15rem; font-size: 0.85rem; }
+.acesso .ac-voltar { margin: -0.4rem 0 0.4rem -0.35rem; font-size: 0.9rem; color: var(--ac-suave); }
+.acesso .ac-ok-icone--alerta { background: #fff7ed; color: #c2410c; }

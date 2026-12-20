@@ -8,7 +8,7 @@ describe('Barra global do app', () => {
   });
 
   it('não aparece antes de saber a tela (abrindo o app) nem no login', () => {
-    for (const url of ['', '/', '/login', '/login?volta=/hub']) {
+    for (const url of ['', '/', '/login', '/login?volta=/hub', '/redefinir-senha', '/redefinir-senha#access_token=x']) {
       expect(deveExibirNavGlobal(url)).withContext(url).toBeFalse();
     }
   });

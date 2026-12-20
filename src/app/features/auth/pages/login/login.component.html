@@ -1,143 +1,167 @@
-<div class="min-vh-100 d-flex align-items-center justify-content-center bg-light-gradient p-3">
-  
-  <div class="card border-0 shadow-lg rounded-4 overflow-hidden login-card">
-    <div class="row g-0">
-      
-      <div class="col-md-5 d-none d-md-block bg-primary-gradient position-relative">
-        <div class="position-absolute top-50 start-50 translate-middle text-center text-white p-4">
-          <img src="icons/icon-192x192.png" alt="" width="96" height="96" class="mb-3 rounded-4 shadow">
-          <h3 class="fw-bold">{{ registrar ? 'Junte-se a nós!' : 'Bem-vindo de volta!' }}</h3>
-          <p class="small opacity-75">Sua vida organizada em um só lugar.</p>
-        </div>
-      </div>
+<div class="acesso">
+  <header class="ac-marca">
+    <div class="ac-logo">
+      <img src="icons/icon-192x192.png" alt="" width="40" height="40" />
+      <span>My Hub</span>
+    </div>
+    <h1 class="ac-chamada">Sua vida organizada em um só lugar.</h1>
+    <p class="ac-sub">Finanças, casa, veículos, dieta e trabalho num app só.</p>
+    <ul class="ac-modulos" aria-label="O que tem no My Hub">
+      @for (m of modulos; track m.nome) {
+        <li>
+          <i class="bi {{ m.icone }}" aria-hidden="true"></i>
+          <span>{{ m.nome }}</span>
+          <small>{{ m.texto }}</small>
+        </li>
+      }
+    </ul>
+  </header>
 
-      <div class="col-md-7">
-        <div class="card-body p-4 p-md-5">
-          
-          <div class="text-center mb-4 d-md-none">
-            <div class="icon-circle bg-primary-subtle text-primary mb-2 mx-auto">
-              <i class="bi bi-person-fill fs-3"></i>
+  <main class="ac-painel">
+    <div class="ac-cartao">
+      @if (contaCriada(); as emailNovo) {
+        <section class="ac-ok ac-anima" aria-live="polite">
+          <div class="ac-ok-icone"><i class="bi bi-envelope-check" aria-hidden="true"></i></div>
+          <h2 class="ac-titulo">Conta criada!</h2>
+          <p class="ac-texto">
+            Enviamos um link de confirmação para <strong>{{ emailNovo }}</strong>.
+            Abra o e-mail (olhe também o spam) e depois entre com sua senha.
+          </p>
+          <button type="button" class="ac-botao" (click)="voltarParaEntrar()">
+            Já confirmei, quero entrar <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </button>
+        </section>
+      } @else if (linkEnviado()) {
+        <section class="ac-ok ac-anima" aria-live="polite">
+          <div class="ac-ok-icone"><i class="bi bi-envelope-paper" aria-hidden="true"></i></div>
+          <h2 class="ac-titulo">Confira seu e-mail</h2>
+          <p class="ac-texto">
+            Se existir uma conta com <strong>{{ linkEnviado() }}</strong>, vai chegar um link para criar uma senha nova.
+            Pode levar alguns minutos (olhe também o spam).
+          </p>
+          <button type="button" class="ac-botao" (click)="voltarParaEntrar()">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar para o login
+          </button>
+        </section>
+      } @else if (modo() === 'recuperar') {
+        <form class="ac-anima" (submit)="$event.preventDefault(); enviar()" novalidate>
+          <button type="button" class="ac-link ac-voltar" (click)="trocarModo('entrar')">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Voltar
+          </button>
+          <h2 class="ac-titulo">Esqueceu a senha?</h2>
+          <p class="ac-texto">Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.</p>
+          <div class="ac-campo">
+            <label class="ac-rotulo" for="acEmailRec">E-mail</label>
+            <div class="ac-entrada">
+              <i class="bi bi-envelope" aria-hidden="true"></i>
+              <input id="acEmailRec" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"
+                placeholder="nome@exemplo.com" [value]="email()" (input)="digitar('email', $event)" [disabled]="carregando()" />
             </div>
-            <h2 class="fw-bold text-dark">{{ registrar ? 'Criar Conta' : 'Acessar Conta' }}</h2>
+          </div>
+          @if (erro(); as e) {
+            <p class="ac-erro" role="alert"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ e }}</p>
+          }
+          <button type="submit" class="ac-botao" [disabled]="carregando()">
+            @if (carregando()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Enviando...
+            } @else {
+              Enviar link <i class="bi bi-send" aria-hidden="true"></i>
+            }
+          </button>
+        </form>
+      } @else {
+        <div class="ac-abas" role="tablist" aria-label="Acesso">
+          <button type="button" role="tab" [attr.aria-selected]="modo() === 'entrar'" [class.on]="modo() === 'entrar'" (click)="trocarModo('entrar')">Entrar</button>
+          <button type="button" role="tab" [attr.aria-selected]="modo() === 'cadastro'" [class.on]="modo() === 'cadastro'" (click)="trocarModo('cadastro')">Criar conta</button>
+        </div>
+
+        <form class="ac-anima" (submit)="$event.preventDefault(); enviar()" novalidate>
+          @if (modo() === 'entrar') {
+            <h2 class="ac-titulo">Que bom te ver de novo</h2>
+            <p class="ac-texto">Entre com seu e-mail e senha.</p>
+          } @else {
+            <h2 class="ac-titulo">Crie sua conta</h2>
+            <p class="ac-texto">Leva menos de um minuto.</p>
+
+            <div class="ac-campo">
+              <label class="ac-rotulo" for="acNome">Nome</label>
+              <div class="ac-entrada">
+                <i class="bi bi-person" aria-hidden="true"></i>
+                <input id="acNome" type="text" autocomplete="name" autocapitalize="words" placeholder="Como quer ser chamado"
+                  [value]="nome()" (input)="digitar('nome', $event)" [disabled]="carregando()" />
+              </div>
+            </div>
+          }
+
+          <div class="ac-campo">
+            <label class="ac-rotulo" for="acEmail">E-mail</label>
+            <div class="ac-entrada">
+              <i class="bi bi-envelope" aria-hidden="true"></i>
+              <input id="acEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"
+                placeholder="nome@exemplo.com" [value]="email()" (input)="digitar('email', $event)" [disabled]="carregando()" />
+            </div>
           </div>
 
-          <h2 class="fw-bold text-primary mb-4 d-none d-md-block">
-            {{ registrar ? 'Criar Conta' : 'Login' }}
-          </h2>
-
-          <form *ngIf="!registrar" class="fade-in-up">
-            <div class="form-floating mb-3">
-              <input 
-                type="text" 
-                class="form-control rounded-3" 
-                id="loginEmail" 
-                placeholder="nome@exemplo.com"
-                [(ngModel)]="usuario.username" 
-                name="username"
-                [disabled]="loading"
-                required>
-              <label for="loginEmail">E-mail</label>
+          <div class="ac-campo">
+            <label class="ac-rotulo" for="acSenha">Senha</label>
+            <div class="ac-entrada">
+              <i class="bi bi-lock" aria-hidden="true"></i>
+              <input id="acSenha" [type]="verSenha() ? 'text' : 'password'"
+                [attr.autocomplete]="modo() === 'entrar' ? 'current-password' : 'new-password'"
+                [placeholder]="modo() === 'entrar' ? 'Sua senha' : 'Mínimo de ' + senhaMinima + ' caracteres'"
+                [value]="senha()" (input)="digitar('senha', $event)" [disabled]="carregando()" />
+              <button type="button" class="ac-olho" (click)="verSenha.set(!verSenha())"
+                [attr.aria-label]="verSenha() ? 'Esconder senha' : 'Mostrar senha'" [attr.aria-pressed]="verSenha()">
+                <i class="bi" [class.bi-eye]="!verSenha()" [class.bi-eye-slash]="verSenha()" aria-hidden="true"></i>
+              </button>
             </div>
+            @if (modo() === 'entrar') {
+              <div class="text-end"><button type="button" class="ac-link ac-esqueci" (click)="trocarModo('recuperar')">Esqueci minha senha</button></div>
+            }
+            @if (modo() === 'cadastro' && forca().nivel > 0) {
+              <div class="ac-forca" [attr.data-nivel]="forca().nivel" aria-hidden="true"><span></span><span></span><span></span></div>
+              <p class="ac-dica" aria-live="polite">Senha {{ forca().texto.charAt(0).toLowerCase() + forca().texto.slice(1) }}</p>
+            }
+          </div>
 
-            <div class="form-floating mb-4">
-              <input 
-                type="password" 
-                class="form-control rounded-3" 
-                id="loginPass" 
-                placeholder="Senha"
-                [(ngModel)]="usuario.password" 
-                name="password"
-                [disabled]="loading"
-                required>
-              <label for="loginPass">Senha</label>
-            </div>
-
-            <button type="submit" class="btn btn-primary btn-lg w-100 rounded-3 mb-3 shadow-sm hover-elevate" (click)="logar()" [disabled]="loading">
-              <span *ngIf="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-              {{ loading ? 'Entrando...' : 'Entrar' }}
-            </button>
-
-            <div class="text-center" *ngIf="!loading">
-              <span class="text-muted small">Não tem uma conta?</span>
-              <a role="button" class="text-primary fw-bold text-decoration-none ms-1" (click)="registrar = true">
-                Registre-se agora
-              </a>
-            </div>
-          </form>
-
-          <form *ngIf="registrar" class="fade-in-up">
-            <div class="form-floating mb-3">
-              <input 
-                type="text" 
-                class="form-control rounded-3" 
-                id="regNome" 
-                placeholder="Seu Nome"
-                [(ngModel)]="usuario.nome" 
-                name="nome"
-                [disabled]="loading"
-                required>
-              <label for="regNome">Nome Completo</label>
-            </div>
-
-            <div class="form-floating mb-3">
-              <input 
-                type="email" 
-                class="form-control rounded-3" 
-                id="regEmail" 
-                placeholder="nome@exemplo.com"
-                [(ngModel)]="usuario.username" 
-                name="username"
-                [disabled]="loading"
-                required>
-              <label for="regEmail">E-mail</label>
-            </div>
-
-            <div class="row g-2 mb-4">
-              <div class="col-6">
-                <div class="form-floating">
-                  <input 
-                    type="password" 
-                    class="form-control rounded-3" 
-                    id="regPass" 
-                    placeholder="Senha"
-                    [(ngModel)]="usuario.password" 
-                    name="password"
-                    [disabled]="loading"
-                    required>
-                  <label for="regPass">Senha</label>
-                </div>
-              </div>
-              <div class="col-6">
-                <div class="form-floating">
-                  <input 
-                    type="password" 
-                    class="form-control rounded-3" 
-                    id="regPassConf" 
-                    placeholder="Repetir"
-                    [(ngModel)]="usuario.validaPassword" 
-                    name="validaPassword"
-                    [disabled]="loading"
-                    required>
-                  <label for="regPassConf">Confirmar</label>
-                </div>
+          @if (modo() === 'cadastro') {
+            <div class="ac-campo">
+              <label class="ac-rotulo" for="acConfirma">Confirme a senha</label>
+              <div class="ac-entrada">
+                <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                <input id="acConfirma" [type]="verSenha() ? 'text' : 'password'" autocomplete="new-password" placeholder="Repita a senha"
+                  [value]="confirmacao()" (input)="digitar('confirmacao', $event)" [disabled]="carregando()" />
+                @if (confirmacao() && confirmacao() === senha()) {
+                  <i class="bi bi-check-circle-fill text-success me-3" aria-label="Senhas iguais"></i>
+                }
               </div>
             </div>
+          }
 
-            <button type="submit" class="btn btn-primary btn-lg w-100 rounded-3 mb-3 shadow-sm hover-elevate" (click)="inserir()" [disabled]="loading">
-              <span *ngIf="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-              {{ loading ? 'Cadastrando...' : 'Cadastrar' }}
-            </button>
+          @if (erro(); as e) {
+            <p class="ac-erro" role="alert"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i> {{ e }}</p>
+          }
 
-            <div class="text-center" *ngIf="!loading">
-              <span class="text-muted small">Já possui conta?</span>
-              <a role="button" class="text-primary fw-bold text-decoration-none ms-1" (click)="registrar = false">
-                Fazer Login
-              </a>
-            </div>
-          </form>
+          <button type="submit" class="ac-botao" [disabled]="carregando()">
+            @if (carregando()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+              {{ modo() === 'entrar' ? 'Entrando...' : 'Criando conta...' }}
+            } @else {
+              {{ modo() === 'entrar' ? 'Entrar' : 'Criar minha conta' }}
+              <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            }
+          </button>
 
-        </div>
-      </div>
+          <p class="ac-troca">
+            @if (modo() === 'entrar') {
+              Ainda não tem conta?<button type="button" class="ac-link" (click)="trocarModo('cadastro')">Criar conta</button>
+            } @else {
+              Já tem conta?<button type="button" class="ac-link" (click)="trocarModo('entrar')">Entrar</button>
+            }
+          </p>
+        </form>
+      }
     </div>
-  </div>
+    <p class="ac-rodape">© {{ ano }} My Hub</p>
+  </main>
 </div>

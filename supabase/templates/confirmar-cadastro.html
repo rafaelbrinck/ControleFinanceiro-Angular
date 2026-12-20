@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="x-apple-disable-message-reformatting" />
+  <meta name="color-scheme" content="light only" />
+  <title>Confirme seu cadastro no My Hub</title>
+  <style>
+    @media (max-width: 600px) {
+      .mh-caixa { padding: 28px 22px !important; }
+      .mh-topo { padding: 24px 22px !important; }
+      .mh-titulo { font-size: 24px !important; line-height: 30px !important; }
+      .mh-link-botao { display: block !important; }
+    }
+  </style>
+</head>
+<body style="margin:0; padding:0; background-color:#f4f5fb; -webkit-text-size-adjust:100%;">
+  <!-- Texto que aparece na lista de e-mails, ao lado do assunto -->
+  <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">Falta só um toque para ativar sua conta no My Hub.</div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f5fb;">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+
+          <!-- Faixa da marca -->
+          <tr>
+            <td class="mh-topo" style="padding:28px 36px; border-radius:24px 24px 0 0; background-color:#5b4ce6; background-image:linear-gradient(135deg,#4f46e5,#7c3aed); font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; color:#ffffff;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="vertical-align:middle;">
+                    <img src="{{ .SiteURL }}/icons/icon-192x192.png" width="40" height="40" alt="" style="display:block; width:40px; height:40px; border:0; border-radius:10px;" />
+                  </td>
+                  <td style="vertical-align:middle; padding-left:10px; font-size:18px; font-weight:800; color:#ffffff;">My Hub</td>
+                </tr>
+              </table>
+              <p style="margin:16px 0 0; font-size:14px; line-height:20px; color:#e0e7ff;">Finanças, casa, veículos, dieta e trabalho num app só.</p>
+            </td>
+          </tr>
+
+          <!-- Cartão -->
+          <tr>
+            <td style="padding:0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff; border-radius:0 0 24px 24px; box-shadow:0 18px 40px rgba(15,23,42,.08);">
+                <tr>
+                  <td class="mh-caixa" style="padding:36px 36px 32px; font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; color:#0f172a;">
+                    <div style="width:64px; height:64px; line-height:64px; margin:0 auto 18px; border-radius:50%; background-color:#eef2ff; text-align:center; font-size:30px;">&#127881;</div>
+                    <h1 class="mh-titulo" style="margin:0 0 12px; text-align:center; font-size:26px; line-height:32px; font-weight:800; color:#0f172a;">Quase lá!</h1>
+                    <p style="margin:0 0 12px; text-align:center; font-size:15px; line-height:24px; color:#475569;">Que bom ter você por aqui. Sua conta no <strong style="color:#0f172a;">My Hub</strong> já foi criada, falta só confirmar que este e-mail é seu.</p>
+                    <p style="margin:0 0 12px; text-align:center; font-size:15px; line-height:24px; color:#475569; margin-bottom:0;">Toque no botão abaixo para ativar a conta e começar a usar.</p>
+
+                    <!-- Botão -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px;">
+                      <tr>
+                        <td align="center">
+                          <a href="{{ .ConfirmationURL }}" class="mh-link-botao" target="_blank" style="display:inline-block; padding:16px 34px; border-radius:999px; background-color:#5b4ce6; background-image:linear-gradient(135deg,#4f46e5,#7c3aed); color:#ffffff; font-size:16px; font-weight:800; text-decoration:none; text-align:center;">Confirmar meu cadastro &rarr;</a>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <p style="margin:18px 0 0; text-align:center; font-size:13px; line-height:20px; color:#64748b;">Depois de confirmar, é só voltar ao app e entrar com seu e-mail e senha.</p>
+
+                    <!-- Link reserva -->
+                    <div style="margin:24px 0 0; padding:14px 16px; border-radius:12px; background-color:#f8fafc; font-size:12px; line-height:18px; color:#64748b;">
+                      O botão não funcionou? Copie e cole este endereço no navegador:<br />
+                      <a href="{{ .ConfirmationURL }}" target="_blank" style="color:#4f46e5; word-break:break-all;">{{ .ConfirmationURL }}</a>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Rodapé -->
+          <tr>
+            <td style="padding:24px 24px 8px; text-align:center; font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:12px; line-height:18px; color:#94a3b8;">
+              Não criou uma conta no My Hub? Pode ignorar este e-mail: nada será ativado.<br /><br />
+              Enviado para {{ .Email }} &middot; My Hub, sua vida organizada em um só lugar.
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -9,6 +9,13 @@ import { FamilyService } from '@app/features/contas-casa/services/family.service
 import { BillsService } from '@app/features/contas-casa/services/bills.service';
 import { VeiculosService } from '@app/features/veiculos/services/veiculos.service';
 import { DadosEmpresaService } from '@app/core/services/dados-empresa.service';
+import { registrarErro } from '@app/core/logs/registro-erros';
+
+export type ResultadoPedidoSenha = 'ok' | 'limite' | 'erro';
+export type ResultadoNovaSenha = 'ok' | 'mesma' | 'fraca' | 'sem-sessao' | 'erro';
+
+/** Tela que recebe o link do e-mail de recuperação (precisa estar nas Redirect URLs do Supabase). */
+export const ROTA_REDEFINIR_SENHA = '/redefinir-senha';
 
 @Injectable({
   providedIn: 'root',
@@ -159,6 +166,33 @@ export class LoginService {
     this.userSubject.next(usuario);
     this.orcamentoService.limparOrcamento();
     return true;
+  }
+
+  /**
+   * "Esqueci minha senha": o Supabase manda um e-mail com link para ROTA_REDEFINIR_SENHA.
+   * A resposta é a mesma exista ou não a conta (não revela quem tem cadastro).
+   */
+  async pedirRedefinicaoSenha(email: string): Promise<ResultadoPedidoSenha> {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}${ROTA_REDEFINIR_SENHA}`,
+    });
+    if (!error) return 'ok';
+    if (error.code === 'over_email_send_rate_limit' || error.status === 429) return 'limite';
+    registrarErro('acesso', 'Erro ao pedir link de nova senha', error.message);
+    return 'erro';
+  }
+
+  /** Troca a senha de quem abriu o link de recuperação (a sessão vem do próprio link). */
+  async redefinirSenha(novaSenha: string): Promise<ResultadoNovaSenha> {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) return 'sem-sessao';
+    const { error } = await supabase.auth.updateUser({ password: novaSenha });
+    if (!error) return 'ok';
+    if (error.code === 'same_password') return 'mesma';
+    if (error.code === 'weak_password') return 'fraca';
+    if (error.code === 'session_not_found' || error.name === 'AuthSessionMissingError') return 'sem-sessao';
+    registrarErro('acesso', 'Erro ao salvar nova senha', error.message);
+    return 'erro';
   }
 
   async restaurarSessao(): Promise<void> {
