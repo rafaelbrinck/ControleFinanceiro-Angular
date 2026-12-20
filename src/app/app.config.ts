@@ -1,6 +1,7 @@
 import {
   ApplicationConfig,
   ErrorHandler,
+  inject,
   provideAppInitializer,
   provideZoneChangeDetection,
   isDevMode,
@@ -12,6 +13,7 @@ import { routes } from './app.routes';
 import { provideServiceWorker } from '@angular/service-worker';
 import { ErroGlobalHandler } from './core/logs/erro-global.handler';
 import { iniciarRegistroErros } from './core/logs/registro-erros';
+import { TemaService } from './core/tema/tema.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -25,6 +27,8 @@ export const appConfig: ApplicationConfig = {
     // Log de erros: guarda erros não tratados e envia o que ficou pendente.
     { provide: ErrorHandler, useClass: ErroGlobalHandler },
     provideAppInitializer(() => iniciarRegistroErros()),
+    // Cores das áreas escolhidas no Perfil (salvas no aparelho).
+    provideAppInitializer(() => inject(TemaService).iniciar()),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

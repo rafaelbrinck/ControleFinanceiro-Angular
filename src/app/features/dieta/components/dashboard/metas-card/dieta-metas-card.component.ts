@@ -142,10 +142,10 @@ import { DietaSecaoEstadoComponent } from '../../secao-estado/dieta-secao-estado
     .meta-fill--ok { background: #10b981; }
     .peso-meta {
       width: 100%; display: flex; align-items: center; gap: 0.75rem; min-height: 56px; padding: 0.6rem 0.9rem;
-      border: 0; border-radius: 1rem; background: #f0fdf4; text-align: left;
+      border: 0; border-radius: 1rem; background: var(--area-fundo, #f0fdf4); text-align: left;
     }
-    .peso-meta--vazia { background: transparent; border: 2px dashed #a7f3d0; color: #047857; }
-    .peso-meta-icone { font-size: 1.15rem; color: #059669; }
+    .peso-meta--vazia { background: transparent; border: 2px dashed var(--area-borda, #a7f3d0); color: var(--area-forte, #047857); }
+    .peso-meta-icone { font-size: 1.15rem; color: var(--area, #059669); }
     .peso-meta--kcal { background: #fffbeb; }
     .peso-meta--kcal-vazia { background: transparent; border-color: #fde68a; color: #b45309; }
     .kcal-icone { color: #d97706; }

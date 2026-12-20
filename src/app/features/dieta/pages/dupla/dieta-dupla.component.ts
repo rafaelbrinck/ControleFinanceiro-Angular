@@ -222,16 +222,16 @@ const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long'
     .avatares { display: flex; flex-shrink: 0; }
     .avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800;
               color: #fff; border: 3px solid #fff; }
-    .avatar--eu { background: #059669; }
+    .avatar--eu { background: var(--area, #059669); }
     .avatar--par { background: #7c3aed; margin-left: -12px; }
     .min-w-0 { min-width: 0; }
     .desafio { padding: 0.8rem 1rem; border-radius: 1rem; background: #f0fdf4; }
     .trilho { height: 8px; border-radius: 999px; background: #dcfce7; overflow: hidden; }
-    .trilho-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #34d399, #059669); transition: width 0.6s ease; }
+    .trilho-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--area-claro, #34d399), var(--area, #059669)); transition: width 0.6s ease; }
     .linha { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0.5rem;
              padding: 0.55rem 0.25rem; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
     .linha--cab { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #94a3b8; }
-    .lider { font-weight: 800; color: #047857; }
+    .lider { font-weight: 800; color: var(--area-forte, #047857); }
     .codigo { font-size: 2rem; font-weight: 800; letter-spacing: 0.2em; color: #0f172a; font-variant-numeric: tabular-nums; }
     .icone-grande { width: 56px; height: 56px; border-radius: 1rem; display: grid; place-items: center; font-size: 1.6rem;
                     background: #ede9fe; color: #7c3aed; }

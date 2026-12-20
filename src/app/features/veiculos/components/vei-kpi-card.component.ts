@@ -25,14 +25,14 @@ export type VeiTom = 'azul' | 'verde' | 'vermelho' | 'laranja';
   `,
   styles: `
     .kpi {
-      --cor: #0284c7; --fundo: #e0f2fe;
+      --cor: var(--area, #0284c7); --fundo: var(--area-suave, #e0f2fe);
       display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border-radius: 1.1rem; background: #fff;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.05);
     }
     .kpi--verde { --cor: #059669; --fundo: #d1fae5; }
     .kpi--vermelho { --cor: #dc2626; --fundo: #fee2e2; }
     .kpi--laranja { --cor: #ea580c; --fundo: #ffedd5; }
-    .kpi--azul { --cor: #0284c7; --fundo: #e0f2fe; }
+    /* "azul" é o tom padrão dos Veículos: usa a cor da área (.kpi acima). */
     .kpi-icone {
       width: 32px; height: 32px; flex-shrink: 0; border-radius: 0.65rem;
       display: inline-flex; align-items: center; justify-content: center; color: var(--cor); background: var(--fundo);

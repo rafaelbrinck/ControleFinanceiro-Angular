@@ -2,9 +2,6 @@
 
 /* Cores de Veículos (as mesmas do cartão no Hub). Valem para todas as telas do módulo. */
 .vei-shell {
-  --vei-accent: #0284c7;
-  --vei-accent-strong: #0369a1;
-  --vei-accent-soft: #e0f2fe;
   --vei-tabbar-h: 64px;
   /* Altura da barra do topo no celular: telas com algo "grudado" no topo somam isto. */
   --vei-topo: 0px;
@@ -13,7 +10,7 @@
 .vei-marca {
   width: 32px;
   height: 32px;
-  background: linear-gradient(135deg, #0284c7, #38bdf8);
+  background: linear-gradient(135deg, var(--area), var(--area-2));
 }
 
 .sidebar-collapsed .vei-marca--lateral,
@@ -28,15 +25,6 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #94a3b8;
-}
-
-.vei-shell .module-nav-link.active {
-  background: var(--vei-accent-soft) !important;
-  color: var(--vei-accent-strong) !important;
-
-  i {
-    color: inherit;
-  }
 }
 
 .vei-btn-hub,

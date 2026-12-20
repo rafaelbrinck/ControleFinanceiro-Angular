@@ -1,0 +1,156 @@
+/*
+ * Cores das áreas do app: o ÚNICO lugar onde elas são definidas.
+ *
+ * Cada área tem uma escala de tons, do mais claro ao mais escuro:
+ *   -fundo  (50)  fundos bem leves        -suave (100) chips, ícones, item ativo
+ *   -borda  (200) bordas e trilhos        -claro (300) foco, botão desabilitado
+ *   -2            segunda cor do degradê  (base) a cor da área (botões, links)
+ *   -forte  (700) texto sobre fundo claro -escuro (800+) texto de destaque
+ *   -rgb          a cor base em "r, g, b" (sombras de foco do Bootstrap)
+ *
+ * Dentro de cada área, as telas usam o apelido genérico --area-*
+ * (definido abaixo para cada "shell"). Assim um componente compartilhado
+ * pega sozinho a cor da área onde está.
+ *
+ * As cores com significado (verde = pago/dentro da meta, vermelho = vencida,
+ * laranja = aviso) NÃO saem daqui: elas não mudam com a cor da área.
+ *
+ * Fase 1 do tema: estes valores passam a poder ser trocados pela pessoa
+ * (o app grava as variáveis no <html>, por cima destes padrões).
+ */
+:root {
+  /* Negócios · anil */
+  --tema-negocios-fundo: #eef2ff;
+  --tema-negocios-suave: #e0e7ff;
+  --tema-negocios-borda: #c7d2fe;
+  --tema-negocios-claro: #a5b4fc;
+  --tema-negocios-2: #7c3aed;
+  --tema-negocios: #4f46e5;
+  --tema-negocios-forte: #4338ca;
+  --tema-negocios-escuro: #3730a3;
+  --tema-negocios-rgb: 79, 70, 229;
+
+  /* Casa · rosa */
+  --tema-casa-fundo: #fdf2f8;
+  --tema-casa-suave: #fce7f3;
+  --tema-casa-borda: #fbcfe8;
+  --tema-casa-claro: #f9a8d4;
+  --tema-casa-2: #f472b6;
+  --tema-casa: #db2777;
+  --tema-casa-forte: #be185d;
+  --tema-casa-escuro: #831843;
+  --tema-casa-rgb: 219, 39, 119;
+
+  /* Veículos · azul */
+  --tema-veiculos-fundo: #f0f9ff;
+  --tema-veiculos-suave: #e0f2fe;
+  --tema-veiculos-borda: #bae6fd;
+  --tema-veiculos-claro: #7dd3fc;
+  --tema-veiculos-2: #38bdf8;
+  --tema-veiculos: #0284c7;
+  --tema-veiculos-forte: #0369a1;
+  --tema-veiculos-escuro: #075985;
+  --tema-veiculos-rgb: 2, 132, 199;
+
+  /* Dieta · verde */
+  --tema-dieta-fundo: #ecfdf5;
+  --tema-dieta-suave: #d1fae5;
+  --tema-dieta-borda: #a7f3d0;
+  --tema-dieta-claro: #6ee7b7;
+  --tema-dieta-2: #0d9488;
+  --tema-dieta: #059669;
+  --tema-dieta-forte: #047857;
+  --tema-dieta-escuro: #065f46;
+  --tema-dieta-rgb: 5, 150, 105;
+
+  /* Jornada · laranja */
+  --tema-jornada-fundo: #fff7ed;
+  --tema-jornada-suave: #ffedd5;
+  --tema-jornada-borda: #fed7aa;
+  --tema-jornada-claro: #fdba74;
+  --tema-jornada-2: #fb923c;
+  --tema-jornada: #ea580c;
+  --tema-jornada-forte: #c2410c;
+  --tema-jornada-escuro: #9a3412;
+  --tema-jornada-rgb: 234, 88, 12;
+}
+
+/*
+ * Apelido genérico: dentro de cada área, --area-* é a cor daquela área.
+ * Os nomes antigos de cada módulo (--casa-accent, --neg-accent, --jor...)
+ * continuam valendo e apontam para cá.
+ */
+.neg-shell {
+  --area-fundo: var(--tema-negocios-fundo);
+  --area-suave: var(--tema-negocios-suave);
+  --area-borda: var(--tema-negocios-borda);
+  --area-claro: var(--tema-negocios-claro);
+  --area-2: var(--tema-negocios-2);
+  --area: var(--tema-negocios);
+  --area-forte: var(--tema-negocios-forte);
+  --area-escuro: var(--tema-negocios-escuro);
+  --area-rgb: var(--tema-negocios-rgb);
+  --neg-accent: var(--area);
+  --neg-accent-strong: var(--area-forte);
+  --neg-accent-soft: var(--area-suave);
+}
+
+.casa-shell {
+  --area-fundo: var(--tema-casa-fundo);
+  --area-suave: var(--tema-casa-suave);
+  --area-borda: var(--tema-casa-borda);
+  --area-claro: var(--tema-casa-claro);
+  --area-2: var(--tema-casa-2);
+  --area: var(--tema-casa);
+  --area-forte: var(--tema-casa-forte);
+  --area-escuro: var(--tema-casa-escuro);
+  --area-rgb: var(--tema-casa-rgb);
+  --casa-accent: var(--area);
+  --casa-accent-strong: var(--area-forte);
+  --casa-accent-soft: var(--area-suave);
+}
+
+.vei-shell {
+  --area-fundo: var(--tema-veiculos-fundo);
+  --area-suave: var(--tema-veiculos-suave);
+  --area-borda: var(--tema-veiculos-borda);
+  --area-claro: var(--tema-veiculos-claro);
+  --area-2: var(--tema-veiculos-2);
+  --area: var(--tema-veiculos);
+  --area-forte: var(--tema-veiculos-forte);
+  --area-escuro: var(--tema-veiculos-escuro);
+  --area-rgb: var(--tema-veiculos-rgb);
+  --vei-accent: var(--area);
+  --vei-accent-strong: var(--area-forte);
+  --vei-accent-soft: var(--area-suave);
+}
+
+.dieta-shell {
+  --area-fundo: var(--tema-dieta-fundo);
+  --area-suave: var(--tema-dieta-suave);
+  --area-borda: var(--tema-dieta-borda);
+  --area-claro: var(--tema-dieta-claro);
+  --area-2: var(--tema-dieta-2);
+  --area: var(--tema-dieta);
+  --area-forte: var(--tema-dieta-forte);
+  --area-escuro: var(--tema-dieta-escuro);
+  --area-rgb: var(--tema-dieta-rgb);
+  --dieta-accent: var(--area);
+  --dieta-accent-strong: var(--area-forte);
+  --dieta-accent-soft: var(--area-suave);
+}
+
+.jor-shell {
+  --area-fundo: var(--tema-jornada-fundo);
+  --area-suave: var(--tema-jornada-suave);
+  --area-borda: var(--tema-jornada-borda);
+  --area-claro: var(--tema-jornada-claro);
+  --area-2: var(--tema-jornada-2);
+  --area: var(--tema-jornada);
+  --area-forte: var(--tema-jornada-forte);
+  --area-escuro: var(--tema-jornada-escuro);
+  --area-rgb: var(--tema-jornada-rgb);
+  --jor: var(--area);
+  --jor-forte: var(--area-forte);
+  --jor-suave: var(--area-fundo);
+}

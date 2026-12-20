@@ -2,9 +2,6 @@
 
 /* Tokens do módulo (herdados pelas páginas via CSS custom properties) */
 .dieta-shell {
-  --dieta-accent: #059669;
-  --dieta-accent-strong: #047857;
-  --dieta-accent-soft: #d1fae5;
   --dieta-xp: #7c3aed;
   --dieta-xp-soft: #ede9fe;
   --dieta-tabbar-h: 64px;
@@ -28,16 +25,6 @@
 
 .sidebar-collapsed .dieta-brand-icon--sidebar {
   display: none;
-}
-
-/* Destaque do item ativo na cor do módulo */
-.dieta-shell .module-nav-link.active {
-  background: var(--dieta-accent-soft) !important;
-  color: var(--dieta-accent-strong) !important;
-}
-
-.dieta-shell .module-nav-link.active i {
-  color: var(--dieta-accent);
 }
 
 /* Mobile: barra superior */

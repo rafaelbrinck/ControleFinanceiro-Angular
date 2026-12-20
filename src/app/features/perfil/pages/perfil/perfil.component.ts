@@ -7,6 +7,7 @@ import { AlertaService } from '@app/core/services/alerta.service';
 import { PerfilService } from '@app/core/services/perfil.service';
 import { PerfilEmpresaComponent } from '../../components/perfil-empresa.component';
 import { PerfilPixComponent } from '../../components/perfil-pix.component';
+import { PerfilCoresComponent } from '../../components/perfil-cores.component';
 import {
   NOME_MAX,
   iniciais,
@@ -20,11 +21,11 @@ import {
 
 type AbaPerfil = 'pessoal' | 'empresa';
 
-/** Meu perfil: foto, nome, Pix, empresa e conta. */
+/** Meu perfil: foto, nome, Pix, cores das áreas, empresa e conta. */
 @Component({
   selector: 'app-perfil',
   standalone: true,
-  imports: [FormsModule, RouterLink, PerfilPixComponent, PerfilEmpresaComponent],
+  imports: [FormsModule, RouterLink, PerfilPixComponent, PerfilCoresComponent, PerfilEmpresaComponent],
   templateUrl: './perfil.component.html',
   styleUrls: ['./perfil.component.css'],
 })

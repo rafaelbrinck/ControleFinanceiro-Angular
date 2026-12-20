@@ -8,7 +8,7 @@
 
 .status { padding: 1.25rem; text-align: center; }
 .status p { margin: 0; }
-.status--on { background: linear-gradient(135deg, var(--jor), #fb923c); color: #fff; }
+.status--on { background: linear-gradient(135deg, var(--jor), var(--area-2, #fb923c)); color: #fff; }
 
 .estado { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; font-weight: 700; opacity: 0.9; }
 .pulso { width: 9px; height: 9px; border-radius: 50%; background: #fff; animation: pulso 1.6s ease-in-out infinite; }

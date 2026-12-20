@@ -1,3 +1,4 @@
+import { corDoTema, corDoTemaComAlfa } from '@app/core/tema/cor-tema';
 import { Component, computed, input, signal } from '@angular/core';
 import { ChartConfiguration, ChartData } from 'chart.js';
 import { NgChartsModule } from 'ng2-charts';
@@ -99,9 +100,9 @@ export class DietaPesoGraficoComponent {
       {
         label: 'Peso',
         data: pts,
-        borderColor: '#059669',
-        backgroundColor: 'rgba(5, 150, 105, 0.12)',
-        pointBackgroundColor: '#059669',
+        borderColor: corDoTema('--tema-dieta', '#059669'),
+        backgroundColor: corDoTemaComAlfa('--tema-dieta-rgb', '5, 150, 105', 0.12),
+        pointBackgroundColor: corDoTema('--tema-dieta', '#059669'),
         pointRadius: pts.length > 40 ? 0 : 3,
         pointHoverRadius: 5,
         borderWidth: 2.5,

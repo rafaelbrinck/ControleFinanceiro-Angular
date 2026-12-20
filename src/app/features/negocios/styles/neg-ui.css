@@ -37,18 +37,18 @@
 /* Botão principal na cor do módulo */
 .btn-neg {
   --bs-btn-color: #fff;
-  --bs-btn-bg: #4f46e5;
-  --bs-btn-border-color: #4f46e5;
+  --bs-btn-bg: var(--area, #4f46e5);
+  --bs-btn-border-color: var(--area, #4f46e5);
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: #4338ca;
-  --bs-btn-hover-border-color: #4338ca;
+  --bs-btn-hover-bg: var(--area-forte, #4338ca);
+  --bs-btn-hover-border-color: var(--area-forte, #4338ca);
   --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: #3730a3;
-  --bs-btn-active-border-color: #3730a3;
+  --bs-btn-active-bg: var(--area-escuro, #3730a3);
+  --bs-btn-active-border-color: var(--area-escuro, #3730a3);
   --bs-btn-disabled-color: #fff;
-  --bs-btn-disabled-bg: #a5b4fc;
-  --bs-btn-disabled-border-color: #a5b4fc;
-  --bs-btn-focus-shadow-rgb: 79, 70, 229;
+  --bs-btn-disabled-bg: var(--area-claro, #a5b4fc);
+  --bs-btn-disabled-border-color: var(--area-claro, #a5b4fc);
+  --bs-btn-focus-shadow-rgb: var(--area-rgb, 79, 70, 229);
 }
 
 .neg-acao {
@@ -110,9 +110,9 @@
 }
 
 .neg-chip.ativo {
-  border-color: #4f46e5;
-  background: #eef2ff;
-  color: #4338ca;
+  border-color: var(--area, #4f46e5);
+  background: var(--area-fundo, #eef2ff);
+  color: var(--area-forte, #4338ca);
 }
 
 .neg-chip.ativo.entrada {
@@ -136,7 +136,7 @@ select.neg-chip {
 }
 
 select.neg-chip.ativo {
-  background-color: #eef2ff;
+  background-color: var(--area-fundo, #eef2ff);
 }
 
 /* Controle segmentado (ex.: Entrada | Saída) */
@@ -165,7 +165,7 @@ select.neg-chip.ativo {
 
 .neg-segmento > button.ativo {
   background: #fff;
-  color: #4338ca;
+  color: var(--area-forte, #4338ca);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
 }
 
@@ -202,8 +202,8 @@ button.neg-linha:hover {
   display: grid;
   place-items: center;
   font-size: 1.05rem;
-  color: #4f46e5;
-  background: #eef2ff;
+  color: var(--area, #4f46e5);
+  background: var(--area-fundo, #eef2ff);
 }
 
 .neg-icone.entrada {
@@ -244,8 +244,8 @@ button.neg-linha:hover {
 }
 
 .neg-campo:focus {
-  border-color: #818cf8;
-  box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.15);
+  border-color: var(--area-claro, #818cf8);
+  box-shadow: 0 0 0 0.2rem rgba(var(--area-rgb, 79, 70, 229), 0.15);
 }
 
 .neg-campo.is-invalid {

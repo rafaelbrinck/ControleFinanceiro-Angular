@@ -71,7 +71,7 @@ textarea,
 .custom-select-btn:hover,
 .custom-select-btn:focus {
   background-color: #f1f5f9 !important;
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15) !important; /* Anel Indigo */
+  box-shadow: 0 0 0 4px rgba(var(--area-rgb, 99, 102, 241), 0.15) !important; /* Anel Indigo */
 }
 
 /* Garante que a setinha do dropdown fique alinhada à direita */
@@ -111,8 +111,8 @@ textarea,
 
 /* Estilo do item que está selecionado */
 .active-item {
-  background-color: #e0e7ff !important;
-  color: #4f46e5 !important;
+  background-color: var(--area-suave, #e0e7ff) !important;
+  color: var(--area, #4f46e5) !important;
   font-weight: 700 !important;
 }
 
@@ -135,8 +135,8 @@ textarea,
 .form-control:focus,
 .form-select:focus {
   background-color: #ffffff !important;
-  border-color: #c7d2fe !important; /* Borda Azul clara */
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15) !important; /* Anel Indigo/Primary */
+  border-color: var(--area-borda, #c7d2fe) !important; /* Borda Azul clara */
+  box-shadow: 0 0 0 4px rgba(var(--area-rgb, 99, 102, 241), 0.15) !important; /* Anel Indigo/Primary */
 }
 
 /* Rótulos Flutuantes (Form-Floating) */

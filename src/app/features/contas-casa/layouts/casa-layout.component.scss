@@ -1,10 +1,7 @@
 @use '../../../shared/styles/module-shell';
 
-/* Cores da Casa (as mesmas do cartão no Hub). Valem para todas as telas do módulo. */
+/* Cores da Casa: core/tema/temas.css. */
 .casa-shell {
-  --casa-accent: #db2777;
-  --casa-accent-strong: #be185d;
-  --casa-accent-soft: #fce7f3;
   --casa-tabbar-h: 64px;
   /* Altura da barra do topo no celular: telas com algo "grudado" no topo somam isto. */
   --casa-topo: 0px;
@@ -13,7 +10,7 @@
 .casa-marca {
   width: 32px;
   height: 32px;
-  background: linear-gradient(135deg, #db2777, #f472b6);
+  background: linear-gradient(135deg, var(--area), var(--area-2));
 }
 
 .sidebar-collapsed .casa-marca--lateral,
@@ -28,15 +25,6 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #94a3b8;
-}
-
-.casa-shell .module-nav-link.active {
-  background: var(--casa-accent-soft) !important;
-  color: var(--casa-accent-strong) !important;
-
-  i {
-    color: inherit;
-  }
 }
 
 .casa-btn-hub,

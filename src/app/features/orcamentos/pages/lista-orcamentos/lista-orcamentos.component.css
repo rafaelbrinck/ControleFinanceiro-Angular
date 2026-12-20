@@ -31,8 +31,8 @@ li + li {
 }
 
 .tom-aberto {
-  background: #e0e7ff;
-  color: #4338ca;
+  background: var(--area-suave, #e0e7ff);
+  color: var(--area-forte, #4338ca);
 }
 
 .tom-aguardando {
@@ -72,9 +72,9 @@ li + li {
 }
 
 .formas > button.ativo {
-  border-color: #4f46e5;
-  background: #eef2ff;
-  color: #4338ca;
+  border-color: var(--area, #4f46e5);
+  background: var(--area-fundo, #eef2ff);
+  color: var(--area-forte, #4338ca);
 }
 
 .principal {

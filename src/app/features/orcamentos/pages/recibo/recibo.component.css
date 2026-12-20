@@ -57,7 +57,7 @@
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  color: #4f46e5;
+  color: var(--area, #4f46e5);
 }
 
 .partes {

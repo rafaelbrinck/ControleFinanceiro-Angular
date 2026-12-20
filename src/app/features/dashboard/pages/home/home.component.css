@@ -44,8 +44,8 @@
   color: #fff;
   background:
     radial-gradient(circle at 90% 0%, rgba(255, 255, 255, 0.18), transparent 45%),
-    linear-gradient(135deg, var(--neg-accent, #4f46e5), #7c3aed);
-  box-shadow: 0 14px 30px -12px rgba(79, 70, 229, 0.55);
+    linear-gradient(135deg, var(--neg-accent, #4f46e5), var(--area-2, #7c3aed));
+  box-shadow: 0 14px 30px -12px rgba(var(--area-rgb, 79, 70, 229), 0.55);
 }
 
 .saldo-rotulo {

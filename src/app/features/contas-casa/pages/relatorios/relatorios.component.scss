@@ -25,7 +25,7 @@
   padding: 0.85rem 1rem;
   border-radius: 1rem;
   background: var(--casa-accent-soft, #fce7f3);
-  color: #831843;
+  color: var(--area-escuro, #831843);
 }
 
 .pix + .pix {
@@ -144,7 +144,7 @@
 .barra-v span {
   width: 100%;
   border-radius: 0.5rem 0.5rem 0.2rem 0.2rem;
-  background: #fbcfe8;
+  background: var(--area-borda, #fbcfe8);
 }
 
 .coluna--atual {

@@ -1,7 +1,7 @@
 .filhas {
   margin-left: 1.4rem;
   padding-left: 0.6rem;
-  border-left: 2px solid #eef2ff;
+  border-left: 2px solid var(--area-fundo, #eef2ff);
 }
 
 .filhas .neg-linha {

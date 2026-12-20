@@ -75,8 +75,8 @@
   gap: 0.6rem;
   padding: 0.75rem;
   border-radius: 1rem;
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--area-fundo, #ecfdf5);
+  color: var(--area-escuro, #065f46);
   font-size: 0.85rem;
 }
 

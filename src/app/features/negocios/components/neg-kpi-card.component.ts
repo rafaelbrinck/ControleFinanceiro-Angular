@@ -25,7 +25,7 @@ export type NegTom = 'indigo' | 'verde' | 'vermelho' | 'laranja' | 'azul';
   `,
   styles: `
     .kpi {
-      --cor: #4f46e5; --fundo: #e0e7ff;
+      --cor: var(--area, #4f46e5); --fundo: var(--area-suave, #e0e7ff);
       display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border-radius: 1.1rem; background: #fff;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.05);
     }

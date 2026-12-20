@@ -99,7 +99,7 @@
 
 .parte-comb,
 .ponto--comb {
-  background: #7dd3fc;
+  background: var(--area-claro, #7dd3fc);
 }
 
 .parte-man,

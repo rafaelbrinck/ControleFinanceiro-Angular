@@ -114,6 +114,8 @@
 
         <app-perfil-pix [qr]="usuario()?.qrcode_pix || null" />
 
+        <app-perfil-cores />
+
         <section class="pf-cartao" aria-labelledby="tituloConta">
           <h2 id="tituloConta" class="pf-secao"><i class="bi bi-shield-check" aria-hidden="true"></i> Conta</h2>
           <button type="button" class="btn btn-outline-danger rounded-pill fw-semibold w-100 pf-acao" (click)="sair()" [disabled]="saindo()">

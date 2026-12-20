@@ -25,7 +25,7 @@ export type CasaTom = 'rosa' | 'verde' | 'vermelho' | 'laranja' | 'azul';
   `,
   styles: `
     .kpi {
-      --cor: #db2777; --fundo: #fce7f3;
+      --cor: var(--area, #db2777); --fundo: var(--area-suave, #fce7f3);
       display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; border-radius: 1.1rem; background: #fff;
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 6px 18px rgba(15, 23, 42, 0.05);
     }

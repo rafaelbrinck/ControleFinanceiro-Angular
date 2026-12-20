@@ -17,7 +17,7 @@
   --bs-btn-disabled-color: #fff;
   --bs-btn-disabled-bg: var(--vei-accent, #0284c7);
   --bs-btn-disabled-border-color: transparent;
-  --bs-btn-focus-shadow-rgb: 2, 132, 199;
+  --bs-btn-focus-shadow-rgb: var(--area-rgb, 2, 132, 199);
 }
 
 /* Telas antigas que ainda usam "primary" ficam azuis dentro de Veículos */
@@ -32,8 +32,8 @@
 
 .vei-shell .form-check-input:focus,
 .vei-shell .form-control:focus {
-  border-color: #7dd3fc;
-  box-shadow: 0 0 0 0.2rem rgba(2, 132, 199, 0.15);
+  border-color: var(--area-claro, #7dd3fc);
+  box-shadow: 0 0 0 0.2rem rgba(var(--area-rgb, 2, 132, 199), 0.15);
 }
 
 .vei-shell .vei-pagina {

@@ -10,8 +10,8 @@ li + li {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: #e0e7ff;
-  color: #4338ca;
+  background: var(--area-suave, #e0e7ff);
+  color: var(--area-forte, #4338ca);
   font-size: 0.85rem;
   font-weight: 800;
 }
@@ -70,7 +70,7 @@ li + li {
   font-weight: 700;
 }
 
-.tom-aberto { background: #e0e7ff; color: #4338ca; }
+.tom-aberto { background: var(--area-suave, #e0e7ff); color: var(--area-forte, #4338ca); }
 .tom-aguardando { background: #fef3c7; color: #92400e; }
 .tom-pago { background: #d1fae5; color: #047857; }
 .tom-cancelado { background: #f1f5f9; color: #64748b; }

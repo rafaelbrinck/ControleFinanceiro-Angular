@@ -85,7 +85,7 @@ const PADRAO = 2000;
     .input-group .form-control, .input-group-text { min-height: 48px; }
     .acao { min-height: 48px; }
     .calcular { display: flex; align-items: center; gap: 0.25rem; min-height: 60px; border-radius: 1rem;
-                background: #f0fdf4; border: 1px solid #bbf7d0; color: #047857; text-align: left; }
+                background: var(--area-fundo, #f0fdf4); border: 1px solid var(--area-borda, #bbf7d0); color: var(--area-forte, #047857); text-align: left; }
   `,
 })
 export class DietaCaloriasMetaFormComponent implements OnInit {

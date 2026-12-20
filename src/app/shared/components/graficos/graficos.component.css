@@ -1,6 +1,6 @@
 /* Variáveis de apoio */
 :host {
-  --primary-color: #4f46e5;
+  --primary-color: var(--area, #4f46e5);
   --success-color: #10b981;
 }
 

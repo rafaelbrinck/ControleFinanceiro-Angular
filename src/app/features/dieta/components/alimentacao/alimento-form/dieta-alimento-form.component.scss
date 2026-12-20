@@ -103,7 +103,7 @@ fieldset {
 }
 
 .selo-base {
-  color: #047857;
+  color: var(--area-forte, #047857);
   font-weight: 600;
 }
 
@@ -151,7 +151,7 @@ fieldset {
 .resultado-kcal {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #047857;
+  color: var(--area-forte, #047857);
 }
 
 .link-ambar {
@@ -170,5 +170,5 @@ fieldset {
 .btn-codigo {
   min-width: 52px;
   font-size: 1.25rem;
-  color: #047857;
+  color: var(--area-forte, #047857);
 }

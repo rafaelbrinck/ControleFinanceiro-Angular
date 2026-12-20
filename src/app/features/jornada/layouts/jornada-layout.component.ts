@@ -25,7 +25,6 @@ import { RouterLink, RouterOutlet } from '@angular/router';
   `,
   styles: `
     :host { display: block; min-height: 100vh; background: #f8fafc; }
-    .jor-shell { --jor: #ea580c; --jor-forte: #c2410c; --jor-suave: #fff7ed; }
     .topo {
       position: sticky; top: 0; z-index: 10; padding: env(safe-area-inset-top, 0px) 1rem 0;
       background: #fff; border-bottom: 1px solid #e2e8f0;
@@ -34,7 +33,7 @@ import { RouterLink, RouterOutlet } from '@angular/router';
     .limite { max-width: 720px; margin: 0 auto; }
     .marca {
       display: grid; place-items: center; width: 32px; height: 32px; border-radius: 0.6rem;
-      background: linear-gradient(135deg, #ea580c, #fb923c); color: #fff;
+      background: linear-gradient(135deg, var(--area), var(--area-2)); color: #fff;
     }
     .hub { min-height: 44px; }
     .conteudo { padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom, 0px)); }

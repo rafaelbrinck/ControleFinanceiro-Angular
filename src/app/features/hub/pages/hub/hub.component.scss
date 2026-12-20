@@ -3,7 +3,6 @@
   min-height: 100vh;
   background: #f4f5fb;
   --marca-1: #4f46e5;
-  --marca-2: #7c3aed;
 }
 
 .topo {
@@ -12,7 +11,7 @@
   background:
     radial-gradient(circle at 85% 10%, rgba(255, 255, 255, 0.18), transparent 40%),
     radial-gradient(circle at 10% 120%, rgba(251, 191, 36, 0.25), transparent 45%),
-    linear-gradient(135deg, var(--marca-1), var(--marca-2));
+    linear-gradient(135deg, var(--marca-1), #7c3aed);
   padding: calc(0.9rem + env(safe-area-inset-top, 0px)) 1.25rem 4.75rem;
   border-radius: 0 0 2rem 2rem;
   overflow: hidden;
@@ -122,8 +121,6 @@
 }
 
 .card-modulo {
-  --cor: #4f46e5;
-  --fundo: #eef2ff;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -180,11 +177,11 @@
   }
 }
 
-.card-modulo--negocios { --cor: #4f46e5; --fundo: #eef2ff; }
-.card-modulo--casa     { --cor: #db2777; --fundo: #fdf2f8; }
-.card-modulo--veiculos { --cor: #0284c7; --fundo: #e0f2fe; }
-.card-modulo--jornada  { --cor: #ea580c; --fundo: #fff7ed; }
-.card-modulo--dieta    { --cor: #059669; --fundo: #ecfdf5; }
+.card-modulo--negocios { --cor: var(--tema-negocios); --fundo: var(--tema-negocios-fundo); }
+.card-modulo--casa     { --cor: var(--tema-casa); --fundo: var(--tema-casa-fundo); }
+.card-modulo--veiculos { --cor: var(--tema-veiculos); --fundo: var(--tema-veiculos-suave); }
+.card-modulo--jornada  { --cor: var(--tema-jornada); --fundo: var(--tema-jornada-fundo); }
+.card-modulo--dieta    { --cor: var(--tema-dieta); --fundo: var(--tema-dieta-fundo); }
 
 .icone {
   width: 48px;

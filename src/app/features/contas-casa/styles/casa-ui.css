@@ -17,7 +17,7 @@
   --bs-btn-disabled-color: #fff;
   --bs-btn-disabled-bg: var(--casa-accent, #db2777);
   --bs-btn-disabled-border-color: transparent;
-  --bs-btn-focus-shadow-rgb: 219, 39, 119;
+  --bs-btn-focus-shadow-rgb: var(--area-rgb, 219, 39, 119);
 }
 
 /* Telas antigas que ainda usam "primary" ficam rosa dentro da Casa */
@@ -32,8 +32,8 @@
 
 .casa-shell .form-check-input:focus,
 .casa-shell .form-control:focus {
-  border-color: #f9a8d4;
-  box-shadow: 0 0 0 0.2rem rgba(219, 39, 119, 0.15);
+  border-color: var(--area-claro, #f9a8d4);
+  box-shadow: 0 0 0 0.2rem rgba(var(--area-rgb, 219, 39, 119), 0.15);
 }
 
 .casa-shell .casa-pagina {

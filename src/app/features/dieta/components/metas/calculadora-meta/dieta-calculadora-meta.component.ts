@@ -144,12 +144,12 @@ import { lerNumeroDecimal } from '../../../utils/dieta-validacoes';
     fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
     .rotulo { font-size: 0.8rem; font-weight: 600; color: #64748b; margin-bottom: 0.35rem; }
     .chip { min-height: 44px; border-radius: 0.9rem; background: #f8fafc; border: 2px solid transparent; color: #475569; }
-    .chip--ativo { background: #d1fae5; border-color: #059669; color: #047857; }
+    .chip--ativo { background: var(--area-suave, #d1fae5); border-color: var(--area, #059669); color: var(--area-forte, #047857); }
     .opcao { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; min-height: 46px;
              text-align: left; border-radius: 0.9rem; background: #f8fafc; border: 2px solid transparent; }
-    .opcao--ativa { background: #d1fae5; border-color: #059669; }
+    .opcao--ativa { background: var(--area-suave, #d1fae5); border-color: var(--area, #059669); }
     .resultado { padding: 0.8rem 1rem; border-radius: 1rem; background: #f0fdf4; }
-    .meta { font-size: 1.4rem; font-weight: 800; color: #047857; }
+    .meta { font-size: 1.4rem; font-weight: 800; color: var(--area-forte, #047857); }
     .acao { min-height: 48px; }
   `,
 })

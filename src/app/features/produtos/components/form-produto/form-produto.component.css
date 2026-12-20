@@ -65,6 +65,6 @@
 }
 
 .opcao-preco:focus-within {
-  border-color: #818cf8;
-  box-shadow: 0 0 0 0.2rem rgba(79, 70, 229, 0.15);
+  border-color: var(--area-claro, #818cf8);
+  box-shadow: 0 0 0 0.2rem rgba(var(--area-rgb, 79, 70, 229), 0.15);
 }

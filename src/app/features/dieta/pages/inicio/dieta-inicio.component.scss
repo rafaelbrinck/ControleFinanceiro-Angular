@@ -9,8 +9,8 @@
 
 .hero {
   color: #fff;
-  background: linear-gradient(135deg, #047857 0%, #059669 60%, #0d9488 100%);
-  box-shadow: 0 12px 28px rgba(4, 120, 87, 0.22);
+  background: linear-gradient(135deg, var(--area-forte, #047857) 0%, var(--area, #059669) 60%, var(--area-2, #0d9488) 100%);
+  box-shadow: 0 12px 28px rgba(var(--area-rgb, 4, 120, 87), 0.22);
 }
 
 .hero-title {
@@ -94,8 +94,8 @@
 }
 
 .acao--peso .acao-icone {
-  background: #d1fae5;
-  color: #059669;
+  background: var(--area-suave, #d1fae5);
+  color: var(--area, #059669);
 }
 
 .acao--exercicio .acao-icone {
